@@ -10,6 +10,19 @@ resolves to the latest version.
 
 ## [Unreleased]
 
+### Added
+
+- dpic parity: the variables `dptextratio` (0.66) and `dpPPI` (96) are
+  predefined, as in dpic's SVG backend, so sources that size text with them
+  (`textht = 11/72*dptextratio`) evaluate. They are plain variables: rpic's
+  own text metrics do not read them back.
+
+### Fixed
+
+- `examples/dpic/manual/man31.pic` carries the corrected third line supplied
+  by Dwight Aplevich (the distributed copy fails under `dpic -v`); the file
+  now compiles under dpic and joins the parity set (55 / 55).
+
 ## [0.19.1] - 2026-11-13
 
 ### Changed

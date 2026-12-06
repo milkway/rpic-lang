@@ -707,6 +707,13 @@ pub(super) fn install_dpic_compat_vars(vars: &mut HashMap<String, f64>) {
         vars.insert(name.to_string(), val);
     }
     vars.insert("dpicopt".to_string(), 9.0);
+    // dpic's SVG metrics (oracle: `print dptextratio` → 0.66, `print dpPPI`
+    // → 96 under `dpic -v`). dpic sources size text with them
+    // (`textht = 11/72*dptextratio`, the fix for manual/man31.pic), so they
+    // must resolve. They are plain variables here: rpic's own text metrics
+    // do not read them back.
+    vars.insert("dptextratio".to_string(), 0.66);
+    vars.insert("dpPPI".to_string(), 96.0);
 }
 
 /// Map a linear-style `.start`/`.end` anchor to the box/ellipse compass

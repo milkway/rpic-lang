@@ -1,6 +1,7 @@
 .PS
 # man31.src
-if dpicopt == optSVG then { svg_font(monospace,11bp__) }
+if dpicopt == optSVG then { textht=11/72*dptextratio
+   command "<g style=\"font-family:monospace\" >" }
   x[5] = 1
   P[0]: (0,0)
   P[1]: (x[5],0)

@@ -1930,6 +1930,18 @@ fn dpicopt_defaults_to_svg_backend() {
 }
 
 #[test]
+fn dpic_svg_metric_variables_resolve() {
+    // oracle: dpic 2025.08.01 `-v` prints dptextratio = 0.66, dpPPI = 96.
+    assert_eq!(scalar("dptextratio").unwrap(), 0.66);
+    assert_eq!(scalar("dpPPI").unwrap(), 96.0);
+    // The line Dwight Aplevich gave for manual/man31.pic must evaluate.
+    let d = draw(
+        "if dpicopt == optSVG then { textht=11/72*dptextratio\n command \"<g style=\\\"font-family:monospace\\\" >\" }\nbox",
+    );
+    assert!(matches!(d.shapes[0], Shape::Box { .. }));
+}
+
+#[test]
 fn exec_defines_persist_after_the_exec() {
     // a `define` inside exec'd text must register in the caller's macro
     // table (dpic behaviour) — it used to land in a discarded clone
