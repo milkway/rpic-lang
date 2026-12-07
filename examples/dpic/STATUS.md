@@ -11,7 +11,7 @@ Current compile/render status:
 | Corpus | Command | Status |
 |---|---|---|
 | `examples/dpic/**/*.pic` | `./target/debug/rpic --svg <file>` | **56 / 56 pass** |
-| `examples/dpic/**/*.pic` where local `dpic -v` succeeds | element-count + `stroke-dasharray` parity | **54 / 54 match** |
+| `examples/dpic/**/*.pic` where local `dpic -v` succeeds | element-count + `stroke-dasharray` parity | **55 / 55 match** |
 
 The latest pass was run after restoring several classic pic semantics from
 Brian W. Kernighan's paper/manual:
@@ -62,17 +62,31 @@ under rpic and dpic. For presentation-oriented rpic documents outside this
 oracle corpus, prefer the documented canvas margin extension or an explicit
 geometry margin when extra framing is desired.
 
-Two files sit outside the dpic-eligible set in the table above, for different
-reasons. `manual/man31.pic` genuinely fails under `dpic -v`: its
-`svg_font(...)` guard errors at parse time. `3d/EscherCube.pic` is not a dpic
-failure at all: dpic resolves `copy "libdp3D.pic"` relative to the working
-directory, not the source file, so it compiles cleanly when dpic is invoked
-from `3d/` — and, run that way, it matches rpic on the parity metric
-(element counts and `stroke-dasharray`: 11 polylines + 45 lines, no dashes,
-both sides; checked against dpic 2025.08.01). The parity harness runs from
-the repository root, which is why the table counts 54; running the oracle
-per-directory would make it 55. Both files remain covered by the rpic render
-pass above.
+One file sits outside the dpic-eligible set in the table above.
+`3d/EscherCube.pic` is not a dpic failure: dpic resolves
+`copy "libdp3D.pic"` relative to the working directory, not the source file,
+so it compiles cleanly when dpic is invoked from `3d/` — and, run that way,
+it matches rpic on the parity metric (element counts and `stroke-dasharray`:
+11 polylines + 45 lines, no dashes, both sides; checked against dpic
+2025.08.01). The parity harness runs from the repository root, which is why
+the table counts 55; running the oracle per-directory would make it 56. The
+file remains covered by the rpic render pass above.
+
+`manual/man31.pic` used to sit outside the set too: the copy in the dpic
+distribution has a bug on its third line (the `svg_font(...)` guard errors
+at parse time under `dpic -v`). Dwight Aplevich confirmed the bug and
+supplied the replacement (2026-12-06), which this corpus now carries:
+
+```pic
+if dpicopt == optSVG then { textht=11/72*dptextratio
+   command "<g style=\"font-family:monospace\" >" }
+```
+
+With it the file compiles under dpic and matches rpic on the parity metric
+(1 polyline + 12 text elements, no dashes, both sides). rpic evaluates the
+line — `dptextratio` (0.66) and `dpPPI` (96) are predefined as in dpic — but,
+as with every `command`, does not inject the raw `<g>` into its output, so
+the monospace face applies under dpic only.
 
 Credits: the language and original examples trace back to **Brian W.
 Kernighan**'s pic; the reference implementation and this corpus come from

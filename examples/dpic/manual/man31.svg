@@ -1,13 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="354.666667" height="174.213333" viewBox="0 0 354.666667 174.213333" font-family="sans-serif" font-size="14.666667" fill="none">
 <g id="s0">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="1.066667" y="119.68" text-anchor="middle"></text>
-</g>
-<g id="s1">
 <polyline points="1.066667,162.84 97.066667,162.84 97.066667,66.84 1.066667,66.84 1.066667,162.84" fill="none" stroke="black" stroke-width="1.066667"/>
 </g>
-<g id="s2">
+<g id="s1">
 </g>
-<g id="s3">
+<g id="s2">
 <text font-size="11pt" stroke-width="0.266667" fill="black" x="123.733333" y="10.213333" text-anchor="start">.PS</text>
 <text font-size="11pt" stroke-width="0.266667" fill="black" x="123.733333" y="24.88" text-anchor="start">    x[5] = 1</text>
 <text font-size="11pt" stroke-width="0.266667" fill="black" x="123.733333" y="39.546667" text-anchor="start">    P[0]: (0,0)</text>
