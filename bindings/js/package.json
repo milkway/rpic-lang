@@ -1,6 +1,6 @@
 {
   "name": "@strategicprojects/rpic",
-  "version": "0.19.1",
+  "version": "0.19.2",
   "description": "The pic graphics language compiled to SVG with animation manifests, via WebAssembly. Browser + Node. A Rust reimplementation of pic that follows dpic (J. D. Aplevich).",
   "type": "module",
   "main": "./index.js",
