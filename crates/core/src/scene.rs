@@ -1136,6 +1136,16 @@ impl<'a> Sc<'a> {
             line_to(&mut cubics, cur, q2);
             cur = q2;
             minor_arc_cubics(cur, geom.px, r - geom.lwi, !ccw, &mut cubics);
+        } else if style.arrow_notched {
+            start = geom.px;
+            cur = start;
+            minor_arc_cubics(cur, geom.ai, r, ccw, &mut cubics);
+            cur = geom.ai;
+            minor_arc_cubics(cur, point, r, !ccw, &mut cubics);
+            cur = point;
+            minor_arc_cubics(cur, geom.ao, r, ccw, &mut cubics);
+            cur = geom.ao;
+            minor_arc_cubics(cur, start, r, !ccw, &mut cubics);
         } else {
             start = (geom.ao + geom.ai) * 0.5;
             cur = start;
