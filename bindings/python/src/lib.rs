@@ -23,6 +23,7 @@ create_exception!(
 /// "unrestricted" (default, the CLI behavior), "sandboxed" (only files
 /// inside `base`; absolute paths and `..`/symlink escapes are errors) or
 /// "deny" (no filesystem includes). `copy "circuits"` always works.
+#[allow(clippy::too_many_arguments)]
 fn opts(
     circuits: bool,
     texlabels: bool,
@@ -31,6 +32,7 @@ fn opts(
     max_loop_iterations: Option<u64>,
     max_shapes: Option<usize>,
     preludes: Option<Vec<Bound<'_, PyAny>>>,
+    m4: Option<Bound<'_, PyAny>>,
 ) -> PyResult<rpic_core::CompileOptions> {
     let includes = match include_policy.unwrap_or("unrestricted") {
         "unrestricted" => rpic_core::IncludePolicy::Unrestricted,
@@ -50,8 +52,69 @@ fn opts(
         max_loop_iterations,
         max_shapes,
         preludes: preludes_from(preludes)?,
+        m4: m4_from(m4)?,
         ..Default::default()
     })
+}
+
+/// `m4` as Python passes it: `True` for the defaults, or a dict with any of
+/// `include` (directories `include` searches), `files` (name → text or
+/// bytes, read before the file system), `inputs` (files processed before the
+/// source, e.g. `["svg.m4"]`), `define` (name → value), `call_limit` and
+/// `name` (what m4's diagnostics call the source). `None`/`False`: no m4.
+fn m4_from(m4: Option<Bound<'_, PyAny>>) -> PyResult<Option<rpic_core::M4Options>> {
+    let Some(m4) = m4 else {
+        return Ok(None);
+    };
+    if m4.is_none() {
+        return Ok(None);
+    }
+    if let Ok(on) = m4.extract::<bool>() {
+        return Ok(on.then(rpic_core::M4Options::default));
+    }
+    let bad = |what: &str| pyo3::exceptions::PyTypeError::new_err(format!("m4: {what}"));
+    let d = m4
+        .cast::<PyDict>()
+        .map_err(|_| bad("expected True or a dict of options"))?;
+    let mut out = rpic_core::M4Options::default();
+    for (key, value) in d.iter() {
+        let key: String = key.extract().map_err(|_| bad("option names are strings"))?;
+        match key.as_str() {
+            "include" => out.include_dirs = value.extract::<Vec<PathBuf>>()?,
+            "inputs" => out.inputs = value.extract::<Vec<String>>()?,
+            "name" => out.source_name = value.extract::<Option<String>>()?,
+            "call_limit" => out.call_limit = value.extract::<Option<u64>>()?,
+            "define" => {
+                let defs = value
+                    .cast::<PyDict>()
+                    .map_err(|_| bad("`define` is a dict of name → value"))?;
+                for (name, v) in defs.iter() {
+                    out.defines
+                        .push((name.extract::<String>()?, v.str()?.to_string()));
+                }
+            }
+            "files" => {
+                let files = value
+                    .cast::<PyDict>()
+                    .map_err(|_| bad("`files` is a dict of name → text or bytes"))?;
+                for (name, v) in files.iter() {
+                    let data = match v.extract::<String>() {
+                        Ok(text) => text.into_bytes(),
+                        Err(_) => v
+                            .extract::<Vec<u8>>()
+                            .map_err(|_| bad("`files` values are str or bytes"))?,
+                    };
+                    out.files.push((name.extract::<String>()?, data));
+                }
+            }
+            other => {
+                return Err(pyo3::exceptions::PyValueError::new_err(format!(
+                    "m4: unknown option '{other}' (include, files, inputs, define, call_limit, name)"
+                )));
+            }
+        }
+    }
+    Ok(Some(out))
 }
 
 /// `preludes` as Python passes it: a list of `{"name": str, "text": str}`
@@ -121,6 +184,7 @@ fn compile_drawing(
     max_loop_iterations: Option<u64>,
     max_shapes: Option<usize>,
     preludes: Option<Vec<Bound<'_, PyAny>>>,
+    m4: Option<Bound<'_, PyAny>>,
 ) -> PyResult<rpic_core::Drawing> {
     let opts = opts(
         circuits,
@@ -130,13 +194,14 @@ fn compile_drawing(
         max_loop_iterations,
         max_shapes,
         preludes,
+        m4,
     )?;
     rpic_core::compile_with_diagnostics(src, &opts).map_err(|e| err(py, e))
 }
 
 /// Render pic source to an SVG string.
 #[pyfunction]
-#[pyo3(signature = (src, circuits = false, texlabels = false, base = None, include_policy = None, max_loop_iterations = None, max_shapes = None, preludes = None))]
+#[pyo3(signature = (src, circuits = false, texlabels = false, base = None, include_policy = None, max_loop_iterations = None, max_shapes = None, preludes = None, m4 = None))]
 #[allow(clippy::too_many_arguments)]
 fn render_svg(
     py: Python<'_>,
@@ -148,6 +213,7 @@ fn render_svg(
     max_loop_iterations: Option<u64>,
     max_shapes: Option<usize>,
     preludes: Option<Vec<Bound<'_, PyAny>>>,
+    m4: Option<Bound<'_, PyAny>>,
 ) -> PyResult<String> {
     Ok(rpic_core::to_svg(&compile_drawing(
         py,
@@ -159,12 +225,13 @@ fn render_svg(
         max_loop_iterations,
         max_shapes,
         preludes,
+        m4,
     )?))
 }
 
 /// Render pic source to PNG bytes (scale 1.0 = 96 dpi).
 #[pyfunction]
-#[pyo3(signature = (src, scale = 1.0, circuits = false, texlabels = false, base = None, include_policy = None, max_loop_iterations = None, max_shapes = None, preludes = None))]
+#[pyo3(signature = (src, scale = 1.0, circuits = false, texlabels = false, base = None, include_policy = None, max_loop_iterations = None, max_shapes = None, preludes = None, m4 = None))]
 #[allow(clippy::too_many_arguments)]
 fn render_png<'py>(
     py: Python<'py>,
@@ -177,6 +244,7 @@ fn render_png<'py>(
     max_loop_iterations: Option<u64>,
     max_shapes: Option<usize>,
     preludes: Option<Vec<Bound<'_, PyAny>>>,
+    m4: Option<Bound<'_, PyAny>>,
 ) -> PyResult<Bound<'py, PyBytes>> {
     if !scale.is_finite() || scale <= 0.0 {
         return Err(pyo3::exceptions::PyValueError::new_err(
@@ -193,6 +261,7 @@ fn render_png<'py>(
         max_loop_iterations,
         max_shapes,
         preludes,
+        m4,
     )?);
     let png = rpic_render::to_png(&svg, scale).map_err(pyo3::exceptions::PyValueError::new_err)?;
     Ok(PyBytes::new(py, &png))
@@ -200,7 +269,7 @@ fn render_png<'py>(
 
 /// Render pic source to PDF bytes.
 #[pyfunction]
-#[pyo3(signature = (src, circuits = false, texlabels = false, base = None, include_policy = None, max_loop_iterations = None, max_shapes = None, preludes = None))]
+#[pyo3(signature = (src, circuits = false, texlabels = false, base = None, include_policy = None, max_loop_iterations = None, max_shapes = None, preludes = None, m4 = None))]
 #[allow(clippy::too_many_arguments)]
 fn render_pdf<'py>(
     py: Python<'py>,
@@ -212,6 +281,7 @@ fn render_pdf<'py>(
     max_loop_iterations: Option<u64>,
     max_shapes: Option<usize>,
     preludes: Option<Vec<Bound<'_, PyAny>>>,
+    m4: Option<Bound<'_, PyAny>>,
 ) -> PyResult<Bound<'py, PyBytes>> {
     let svg = rpic_core::to_svg(&compile_drawing(
         py,
@@ -223,6 +293,7 @@ fn render_pdf<'py>(
         max_loop_iterations,
         max_shapes,
         preludes,
+        m4,
     )?);
     let pdf = rpic_render::to_pdf(&svg).map_err(pyo3::exceptions::PyValueError::new_err)?;
     Ok(PyBytes::new(py, &pdf))
@@ -257,7 +328,7 @@ fn json_loads<'py>(py: Python<'py>, json: &str) -> PyResult<Bound<'py, PyAny>> {
 /// own `scene_unsupported` warnings are emitted via `warnings.warn`;
 /// `compile(..., scene=True)["warnings"]` carries them structured.
 #[pyfunction]
-#[pyo3(signature = (src, flatten = None, outline = false, circuits = false, texlabels = false, base = None, include_policy = None, max_loop_iterations = None, max_shapes = None, preludes = None))]
+#[pyo3(signature = (src, flatten = None, outline = false, circuits = false, texlabels = false, base = None, include_policy = None, max_loop_iterations = None, max_shapes = None, preludes = None, m4 = None))]
 #[allow(clippy::too_many_arguments)]
 fn scene<'py>(
     py: Python<'py>,
@@ -271,6 +342,7 @@ fn scene<'py>(
     max_loop_iterations: Option<u64>,
     max_shapes: Option<usize>,
     preludes: Option<Vec<Bound<'_, PyAny>>>,
+    m4: Option<Bound<'_, PyAny>>,
 ) -> PyResult<Bound<'py, PyAny>> {
     let d = compile_drawing(
         py,
@@ -282,6 +354,7 @@ fn scene<'py>(
         max_loop_iterations,
         max_shapes,
         preludes,
+        m4,
     )?;
     let out = rpic_core::scene_json(&d, &scene_opts(flatten, outline)?);
     // "never silent": surface the scene's own warnings through Python's
@@ -317,7 +390,7 @@ fn scene<'py>(
 /// `src`, after `circuits`/`texlabels`, in order: positions inside one carry
 /// `file` = its name and the caller's own positions never shift.
 #[pyfunction]
-#[pyo3(signature = (src, circuits = false, texlabels = false, base = None, include_policy = None, max_loop_iterations = None, max_shapes = None, preludes = None, scene = false, flatten = None, outline = false))]
+#[pyo3(signature = (src, circuits = false, texlabels = false, base = None, include_policy = None, max_loop_iterations = None, max_shapes = None, preludes = None, m4 = None, scene = false, flatten = None, outline = false))]
 #[allow(clippy::too_many_arguments)]
 fn compile<'py>(
     py: Python<'py>,
@@ -329,6 +402,7 @@ fn compile<'py>(
     max_loop_iterations: Option<u64>,
     max_shapes: Option<usize>,
     preludes: Option<Vec<Bound<'_, PyAny>>>,
+    m4: Option<Bound<'_, PyAny>>,
     scene: bool,
     flatten: Option<f64>,
     outline: bool,
@@ -343,6 +417,7 @@ fn compile<'py>(
         max_loop_iterations,
         max_shapes,
         preludes,
+        m4,
     )?;
     let scene_out = if scene || flatten.is_some() {
         Some(rpic_core::scene_json(&d, &scene_opts(flatten, outline)?))
@@ -478,7 +553,7 @@ fn compile<'py>(
 /// (or `{ "error": ..., "error_info": {...} }`). Parse with `json.loads`;
 /// prefer `compile` for an already-parsed dict.
 #[pyfunction]
-#[pyo3(signature = (src, circuits = false, texlabels = false, base = None, include_policy = None, max_loop_iterations = None, max_shapes = None, preludes = None))]
+#[pyo3(signature = (src, circuits = false, texlabels = false, base = None, include_policy = None, max_loop_iterations = None, max_shapes = None, preludes = None, m4 = None))]
 #[allow(clippy::too_many_arguments)]
 fn compile_json(
     src: &str,
@@ -489,6 +564,7 @@ fn compile_json(
     max_loop_iterations: Option<u64>,
     max_shapes: Option<usize>,
     preludes: Option<Vec<Bound<'_, PyAny>>>,
+    m4: Option<Bound<'_, PyAny>>,
 ) -> PyResult<String> {
     let opts = opts(
         circuits,
@@ -498,6 +574,7 @@ fn compile_json(
         max_loop_iterations,
         max_shapes,
         preludes,
+        m4,
     )?;
     Ok(rpic_core::compile_json_with_options(src, &opts))
 }
@@ -574,7 +651,7 @@ fn geo_options(
 /// Animations cannot ride into GeoJSON: a source with `animate` statements
 /// adds an `ignored` warning naming how many timelines were dropped.
 #[pyfunction]
-#[pyo3(signature = (src, circuits = false, texlabels = false, base = None, include_policy = None, max_loop_iterations = None, max_shapes = None, preludes = None, frame = None, anchor = None, scale = None, bearing = None, features = None, flatten = 1e-3, view_scale = None, screen_classes = None))]
+#[pyo3(signature = (src, circuits = false, texlabels = false, base = None, include_policy = None, max_loop_iterations = None, max_shapes = None, preludes = None, m4 = None, frame = None, anchor = None, scale = None, bearing = None, features = None, flatten = 1e-3, view_scale = None, screen_classes = None))]
 #[allow(clippy::too_many_arguments)]
 fn geo_compile<'py>(
     py: Python<'py>,
@@ -586,6 +663,7 @@ fn geo_compile<'py>(
     max_loop_iterations: Option<u64>,
     max_shapes: Option<usize>,
     preludes: Option<Vec<Bound<'_, PyAny>>>,
+    m4: Option<Bound<'_, PyAny>>,
     frame: Option<&str>,
     anchor: Option<(f64, f64)>,
     scale: Option<f64>,
@@ -605,6 +683,7 @@ fn geo_compile<'py>(
         max_loop_iterations,
         max_shapes,
         preludes,
+        m4,
     )?;
     let gopts = geo_options(
         frame,

@@ -46,7 +46,14 @@ svg = rpic.render_svg('copy "shim.pic"\nbox', base="figs/")
 
 # compiling untrusted source? fence or disable filesystem includes
 svg = rpic.render_svg(src, base="jobs/42", include_policy="sandboxed")  # or "deny"
+
+# an m4 source (Circuit_macros): expanded by the built-in m4 first
+svg = rpic.render_svg(src, m4={"include": [circuit_macros_dir], "inputs": ["svg.m4"]})
 ```
+
+Every compile function takes `m4`: `True`, or a dict with `include`,
+`inputs`, `define`, `files`, `call_limit` and `name` — see
+[Circuit_macros with m4](/docs/circuit-macros).
 
 With `include_policy="sandboxed"`, only files inside `base` resolve —
 absolute paths and `..`/symlink escapes are structured errors

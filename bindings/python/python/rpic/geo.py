@@ -36,7 +36,7 @@ __all__ = [
     "to_geodataframe",
 ]
 
-_COMPILE_KEYS = ("circuits", "texlabels", "base", "include_policy", "max_loop_iterations", "max_shapes", "preludes")
+_COMPILE_KEYS = ("circuits", "texlabels", "base", "include_policy", "max_loop_iterations", "max_shapes", "preludes", "m4")
 
 
 class GeoWarning(UserWarning):

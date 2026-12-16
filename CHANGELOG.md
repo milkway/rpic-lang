@@ -19,6 +19,8 @@ resolves to the latest version.
   first, and `--m4-expand` prints the pic text. The built-in m4 reads files
   and runs nothing. In the library: `CompileOptions::m4` and `M4Options`,
   behind the `m4` cargo feature of `rpic-core`.
+  Python: every compile function takes `m4=True` or `m4={"include": […],
+  "inputs": ["svg.m4"], "define": {…}, "files": {…}, "call_limit": n}`.
 - The CLI reads the source from standard input when no file is given and
   something is piped in, or when the file is `-`: `m4 svg.m4 fig.m4 | rpic`,
   `rpic < fig.pic`. Diagnostics name it `<stdin>`; `copy "file"` resolves

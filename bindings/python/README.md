@@ -65,7 +65,18 @@ svg = rpic.render_svg(user_source, base="jobs/42", include_policy="sandboxed")
 
 # you can also cap evaluator work for pasted/shared documents:
 svg = rpic.render_svg(user_source, max_loop_iterations=10_000, max_shapes=50_000)
+
+# m4 sources (Circuit_macros): expanded by a built-in m4 before pic
+svg = rpic.render_svg(open("circuit.m4").read(),
+                      m4={"include": [circuit_macros_dir], "inputs": ["svg.m4"]})
 ```
+
+`m4=True` is plain m4; the dict takes `include` (directories), `inputs`
+(files read before the source), `define`, `files` (name → text, for when
+there is no file system), `call_limit` and `name`. The built-in m4 reads
+files under `include_policy` (its `include` directories stay readable when
+sandboxed) and runs no commands. An m4 failure is a `CompileError` of kind
+`"m4"`; its warnings are in `compile(...)["warnings"]`.
 
 Compile errors raise `rpic.CompileError` (a `ValueError` subclass, so old
 `except ValueError` code keeps working). `str(exc)` is the readable message;
