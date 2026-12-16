@@ -211,7 +211,7 @@ fn main() -> ExitCode {
                 println!("rpic {}", env!("CARGO_PKG_VERSION"));
                 return ExitCode::SUCCESS;
             }
-            s if s.starts_with('-') => {
+            s if s.starts_with('-') && s != "-" => {
                 eprintln!("rpic: unknown option `{s}`");
                 return ExitCode::FAILURE;
             }
@@ -246,23 +246,55 @@ fn main() -> ExitCode {
         }
     }
 
-    let Some(path) = path else {
+    // The source comes from the named file, or from standard input when the
+    // file is `-` or when no file is given and stdin is not a terminal
+    // (`m4 … | rpic`, `rpic < file.pic`).
+    let implicit_stdin = path.is_none();
+    let from_stdin = match path.as_deref() {
+        Some("-") => true,
+        Some(_) => false,
+        None => !std::io::IsTerminal::is_terminal(&std::io::stdin()),
+    };
+    let path = if from_stdin {
+        "<stdin>".to_string()
+    } else if let Some(path) = path {
+        path
+    } else {
         print_help();
         return ExitCode::FAILURE;
     };
 
-    let src = match std::fs::read_to_string(&path) {
-        Ok(s) => s,
-        Err(e) => {
-            eprintln!("rpic: cannot read `{path}`: {e}");
+    let src = if from_stdin {
+        let mut s = String::new();
+        if let Err(e) = std::io::Read::read_to_string(&mut std::io::stdin(), &mut s) {
+            eprintln!("rpic: cannot read standard input: {e}");
             return ExitCode::FAILURE;
         }
+        // no file and nothing piped in (a closed or empty stdin, as under a
+        // process spawner): that is a missing argument, not an empty picture
+        if implicit_stdin && s.trim().is_empty() {
+            print_help();
+            return ExitCode::FAILURE;
+        }
+        s
+    } else {
+        match std::fs::read_to_string(&path) {
+            Ok(s) => s,
+            Err(e) => {
+                eprintln!("rpic: cannot read `{path}`: {e}");
+                return ExitCode::FAILURE;
+            }
+        }
     };
+    // what the input's location means for `copy`, preludes and titles: a
+    // source read from stdin has none, so everything resolves against the
+    // working directory
+    let file = (!from_stdin).then(|| std::path::Path::new(&path));
 
     // relative prelude files resolve against the input's directory, like
     // `copy "file"` (an input with no directory part: the working directory)
-    let input_dir = std::path::Path::new(&path)
-        .parent()
+    let input_dir = file
+        .and_then(|f| f.parent())
         .filter(|p| !p.as_os_str().is_empty());
     let mut preludes = Vec::with_capacity(prelude_args.len());
     for arg in &prelude_args {
@@ -277,9 +309,7 @@ fn main() -> ExitCode {
     let opts = rpic_core::CompileOptions {
         circuits,
         texlabels,
-        base: std::path::Path::new(&path)
-            .parent()
-            .map(|p| p.to_path_buf()),
+        base: file.and_then(|f| f.parent()).map(|p| p.to_path_buf()),
         // the CLI keeps full filesystem access for includes
         includes: rpic_core::IncludePolicy::Unrestricted,
         // `--prelude NAME=FILE` units, in command-line order
@@ -287,15 +317,15 @@ fn main() -> ExitCode {
         ..Default::default()
     };
     // the page title for `--html`: the input file's stem
-    let title = std::path::Path::new(&path)
-        .file_stem()
+    let title = file
+        .and_then(|f| f.file_stem())
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_else(|| "rpic".to_string());
     let sopts = rpic_core::SceneOptions {
         flatten,
         outline,
-        source: std::path::Path::new(&path)
-            .file_name()
+        source: file
+            .and_then(|f| f.file_name())
             .map(|s| s.to_string_lossy().into_owned()),
     };
     let result = run(&src, &mode, scale, &opts, &sopts, &geo, &title);
@@ -444,7 +474,9 @@ fn emit_diagnostics(d: &rpic_core::Drawing) {
 fn print_help() {
     eprintln!(
         "rpic — pic graphics language → SVG / PNG / PDF\n\n\
-         USAGE:\n    rpic [MODE] [-o FILE] [--scale N] <file.pic>\n\n\
+         USAGE:\n    rpic [MODE] [-o FILE] [--scale N] <file.pic>\n    \
+         rpic [MODE] … -            read the source from standard input\n    \
+         … | rpic [MODE] …          same, when no file is given\n\n\
          MODES:\n    \
          --svg       render to SVG (default)\n    \
          --png       render to PNG (raster)\n    \
