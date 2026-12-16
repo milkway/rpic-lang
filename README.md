@@ -22,7 +22,7 @@
 > It was written with the assistance of AI coding tools.
 
 <p align="center">
-  <strong>📖 Documentation: <a href="https://rpic.dev">rpic.dev</a></strong> — language tour, every extension with live examples, spec and the pic-family history.
+  <strong>📖 Documentation: <a href="https://rpic.dev">https://rpic.dev</a></strong> — language tour, every extension with live examples, spec and the pic-family history.
 </p>
 
 <p align="center">

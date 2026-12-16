@@ -37,10 +37,16 @@ corpus of 72 manual figures renders at parity, and the
 [compatibility audit](https://github.com/milkway/rpic-lang/blob/main/docs/dpic-compat-audit.md)
 tracks every boundary (e.g. `command`/`sh` are tolerated but never executed).
 
+The implementations do not share one syntax: GNU pic does not duplicate AT&T
+pic, and dpic does not duplicate GNU pic. A source that uses only the common
+core runs everywhere; anything else has to be checked against the program
+that will read it.
+
 **Pikchr (Hipp).** The web-era reimagining: SVG-only, embeddable, with a
 documented grammar and pragmatic new features — but it deliberately drops
 classic constructs (`copy`, `sh`, `for`, `if`) and changes variable scoping,
-so it is not a drop-in pic. rpic adopts Pikchr's best ideas as **explicit,
+so it is not a drop-in pic. Without loops or branching it is comparable to
+pic for box-and-arrow diagrams, not equivalent to it. rpic adopts Pikchr's best ideas as **explicit,
 opt-in extensions** (`fit`, `behind`, margins, `close`) while keeping the
 classic language intact — the
 [adoption matrix](https://github.com/milkway/rpic-lang/blob/main/docs/pikchr.md)

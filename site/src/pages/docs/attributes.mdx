@@ -69,10 +69,16 @@ B: box wid 2 ht 0.55 at last line.e + (1.4, 0)
 "rjust" rjust at B.e - (0.06, 0)
 .PE`} />
 
+A justified string does not touch its point: it sits `textoffset` away from
+it (2 pt by default), as in dpic, so `"x" ljust at B.w` is the same as
+`"x" ljust at B.w + (textoffset, 0)`. GNU pic behaves as `textoffset = 0`.
+
 ## Arrowheads
 
 `->`, `<-` and `<->` put heads on either end of any path;
-`arrowht`/`arrowwid` size them, and `arrowhead` picks filled vs open.
+`arrowht`/`arrowwid` size them, and `arrowhead` picks the shape: `0` open,
+`1` and `2` (the default) filled, `3` dpic's filled head with a notched back.
+A number after the arrow sets it for one object: `line -> 3`.
 
 <PicExample code={`.PS
 margin = 0.15
@@ -84,6 +90,8 @@ line <-> right 0.9 "<->" above
 move right 0.3
 arrowht = 0.16; arrowwid = 0.12
 line -> right 0.9 "big head" above
+move right 0.3
+line -> 3 right 0.9 "-> 3" above
 .PE`} />
 
 ## Where to go next

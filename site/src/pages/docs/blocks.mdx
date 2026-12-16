@@ -53,11 +53,28 @@ arrow from Chip.Out right 0.5
 This is how the circuit library models multi-terminal devices: `bi_tr` and
 `opamp` are blocks exposing their pins as labels.
 
-## Variables stay global
+## Variables are scoped by blocks
 
-Unlike labels, plain variables are **not** scoped by blocks — an assignment
-inside propagates out (dpic semantics). Treat blocks as geometric grouping,
-not lexical scope.
+As in dpic, the scope of a variable is the block where it is assigned and
+that block's sub-blocks. `x = 5` inside `[ ]` creates a variable local to the
+block, even when an outer `x` exists; `x := 5` assigns to the existing outer
+one. The bodies of `if` and `for` are not blocks: an assignment there belongs
+to the enclosing scope.
+
+<PicExample code={String.raw`.PS
+x = 1
+[ x = 5; box sprintf("inside: %g", x) ]
+move
+box sprintf("outside: %g", x)
+move
+[ x := 7; box invis ]
+box sprintf("after :=  %g", x) with .w at last box.e
+.PE`} />
+
+Macros are different: a `define` is global from where it appears to the end
+of the file, across pictures. A variable cannot be read from outside its
+scope; to hand one to a macro, pass its name as an argument (section 3.2.2 of
+dpic's manual).
 
 ## Where to go next
 

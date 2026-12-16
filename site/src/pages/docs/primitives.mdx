@@ -45,6 +45,20 @@ move right 0.3
 spline right 0.5 then up 0.4 then right 0.5 then down 0.4 then right 0.5
 .PE`} />
 
+A `spline` is a smooth curve *guided* by its points, not through them. dpic
+adds a **tension** parameter right after the keyword (`spline 0.55 …`), which
+changes how closely the curve follows the control polygon; rpic draws the
+same curve as dpic for it.
+
+<PicExample code={`.PS
+define zig { right 0.5 then up 0.5 then right 0.5 then down 0.5 then right 0.5 }
+line dashed zig
+spline zig with .start at last line.start
+move right 0.3
+line dashed zig
+spline 0.55 zig with .start at last line.start
+.PE`} />
+
 `arc` draws a quarter-circle by default, counter-clockwise; `cw` flips it.
 
 <PicExample code={`.PS

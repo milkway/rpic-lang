@@ -38,8 +38,10 @@ arrow from 1st box.s down 0.3
 line dashed from last circle.n up 0.25
 .PE`} />
 
-`last` on its own matches the most recent object of *any* kind; `last box`
-filters by kind. This is exactly dpic's behavior.
+`last box` filters by kind, as in every pic. `last` **on its own** — the most
+recent object of *any* kind — is an rpic extension: dpic requires an object
+after `last`. It exists because rpic has no m4 in front, and a pic macro that
+labels "the element just drawn" cannot know its kind.
 
 ## Here
 
