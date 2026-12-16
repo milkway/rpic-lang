@@ -6,7 +6,8 @@ collection was written for **circuit_macros** (the `m4` macro package by
 J. D. Aplevich), which is part of the *pic* family; the rest were PStricks.
 
 The circuit_macros figures that **rpic renders** are collected here, one `.pic`
-per figure (the numbers match the figures in the original `Figuras.pdf`).
+per figure, in the order of the M4/Pic part of the original `Figuras.pdf`
+(which starts at its Figura 80; `fig01` here is the first of them).
 
 **Figures that draw with raw primitives** (line/circle/…) are self-contained —
 render with plain rpic:
@@ -31,7 +32,9 @@ prefixed with a small **circuit_macros-compatibility shim**
 
 - neutralises `include(libcct.m4)` and `cct_init` (no-ops);
 - defines the base dimension `dimen_` and the direction aliases
-  `right_`/`left_`/`up_`/`down_`;
+  `right_`/`left_`/`up_`/`down_`. In the figures that draw with raw primitives
+  `dimen_` is a macro for `linewid`, as in circuit_macros, so `dimen_=dimen_*.5`
+  rescales `linewid` exactly as the original did;
 - adapts the circuit_macros **direction+length element API** to rpic's native
   **two-point** circuit library — *reusing the same native geometry*. Each
   linear element (`resistor`/`capacitor`/`inductor`/`diode`) draws an invisible
@@ -44,17 +47,27 @@ In addition:
 
 - **PStricks colour directives** (`\newrgbcolor`, `\psset`, …) are removed — rpic
   targets SVG, so the geometry renders but the original colours are not applied.
-- **LaTeX math labels** (`"$\omega$"`, `"$Q_4$"`, …) render as **literal text**
-  here (rpic typesets them under `-t`/texlabels). A label passed *unquoted*
-  through a macro (e.g. `dimension_(…, $\beta V$, …)`) keeps its source
-  spacing when spliced.
+- **LaTeX math labels** (`"$\omega$"`, `"$Q_4$"`, …) are typeset: every figure
+  sets `texlabels = 1`, and the element labels of the shim (`rlabel`, `llabel`,
+  `dlabel`) are math, as in circuit_macros. Text-mode wrappers were rewritten
+  with rpic's font attributes: `{\small …}` → `small`, `{\tiny …}` →
+  `fontsize 6`, `{\tt …}` → `mono`; colour wrappers (`\blue{…}`) were dropped.
 
-So these are **geometry-faithful** renderings of the originals, not pixel-perfect
-reproductions.
+## How faithful they are
+
+- The **27 figures drawn with raw primitives** were checked one by one against
+  `Figuras.pdf` and against the same source run through the real circuit_macros
+  (`m4 svg.m4 … | dpic -v`): same geometry, without the colours.
+- The **21 figures that go through the shim** are approximations. The native
+  elements have other proportions than circuit_macros' (transistors, op-amps,
+  the zigzag of a resistor), labels are not placed relative to the drawing
+  direction, and a few come out with the wrong topology (`fig05`, `fig21`,
+  `fig27`–`fig29`, `fig45`). Tracked in
+  [#488](https://github.com/milkway/rpic-lang/issues/488).
 
 ## Coverage
 
-**All 48** of the collection's circuit_macros figures render. 27 draw with raw
+**All 48** of the collection's circuit_macros figures compile. 27 draw with raw
 primitives; the other 21 exercise the element-API compatibility shim:
 
 - linear elements, bipolar transistors (`bi_tr`), op-amps (`opamp`), element
@@ -66,10 +79,10 @@ primitives; the other 21 exercise the element-API compatibility shim:
 
 ## A few highlights
 
-![fig01](fig01.svg)
-![fig30](fig30.svg)
-![fig33](fig33.svg)
-![fig45](fig45.svg)
+![fig02](fig02.svg)
+![fig16](fig16.svg)
+![fig38](fig38.svg)
+![fig43](fig43.svg)
 
 ## Credit
 

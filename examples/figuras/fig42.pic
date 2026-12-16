@@ -1,11 +1,12 @@
 define include {}
 define cct_init {}
-dimen_ = 0.1
+define dimen_ {linewid}
 define right_ {right}
 define left_ {left}
 define up_ {up}
 define down_ {down}
 .PS
+texlabels = 1
 include(libcct.m4)
 cct_init
 linethick=linethick*(1.5)
@@ -31,8 +32,8 @@ line from C4.se to C7.nw
 "$1$" at C5.c
 "$2$" at C6.c
 "$m$" at C7.c
-"{\small entradas}" at C1.w - (.4,0)
-T1:"{\small saídas}" at C5.e + (.3,0)
-line "{\small unidade de processamento}" above from (T1.e.x+dimen_,-2*dimen_) left_ to (C4.c.x,-2*dimen_);
+"entradas" small at C1.w - (.4,0)
+T1:"saídas" small at C5.e + (.3,0)
+line "unidade de processamento" small above from (T1.e.x+dimen_,-2*dimen_) left_ to (C4.c.x,-2*dimen_);
 line -> up_ to C4.s - (0,.1);
 .PE

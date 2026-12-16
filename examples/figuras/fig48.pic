@@ -1,5 +1,6 @@
 copy "circuit_macros.pic"
 .PS
+texlabels = 1
 include(libcct.m4)
 cct_init
 linethick=linethick*(1.5)
@@ -25,6 +26,6 @@ dimension_(from C2.c to C1.c,-.2,"$^{0.2}$");
 dimension_(from C3.c to C1.c,.2,"$^{0.2}$");
 line from (0.5*2*dimen_,3.7*dimen_) to (2.8*dimen_,1.55*dimen_)
 C4:circle radius .05 with .c at (.8*2*dimen_,2.5*dimen_)
-"classe $1$" at (2,2)
-"classe $2$" at (.4,.5)
+"classe 1" at (2,2)
+"classe 2" at (.4,.5)
 .PE

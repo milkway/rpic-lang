@@ -1,11 +1,12 @@
 define include {}
 define cct_init {}
-dimen_ = 0.1
+define dimen_ {linewid}
 define right_ {right}
 define left_ {left}
 define up_ {up}
 define down_ {down}
 .PS
+texlabels = 1
 include(libcct.m4)
 cct_init
 linethick=linethick*(1.5)
@@ -29,11 +30,11 @@ circle radius .05 with .c at (0,-1.25)/2
 D1:line dashed from (2,-2.5)/2 to (-1,4)/2
 D2:line dashed from (-3,-1)/2 to (2,3)/2
 D3:line dashed from (-3.5,.2)/2 to (3,-.1)/2
-"{\small Classe $0$}" at (-3,2)/2
-"{\small Classe $1$}" at (0,-2)/2
-"{\small Classe $2$}" at (2,2)/2
-move to D1.w; "{\tiny Reta de Decisão para nó $1$}" ljust
-move to D2.w; "{\tiny Reta de Decisão para nó $0$}" rjust
-move to D3.w; "{\tiny Reta de Decisão para nó $2$}" rjust
-"{ }" at (0,3)
+"Classe 0" small at (-3,2)/2
+"Classe 1" small at (0,-2)/2
+"Classe 2" small at (2,2)/2
+move to D1.w; "Reta de Decisão para nó 1" fontsize 6 ljust
+move to D2.w; "Reta de Decisão para nó 0" fontsize 6 rjust
+move to D3.w; "Reta de Decisão para nó 2" fontsize 6 rjust
+move to (0,3)
 .PE

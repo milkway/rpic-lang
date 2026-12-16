@@ -1,11 +1,12 @@
 define include {}
 define cct_init {}
-dimen_ = 0.1
+define dimen_ {linewid}
 define right_ {right}
 define left_ {left}
 define up_ {up}
 define down_ {down}
 .PS
+texlabels = 1; margin = 0.12
 include(libcct.m4)
 cct_init
 linethick=linethick*(1.5)

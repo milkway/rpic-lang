@@ -58,9 +58,9 @@ define opamp { [ line invis $1; oosx = 1; if (last line.end.x - last line.start.
 # element labels (right/left/below the centre of the last drawn object). Using
 # untyped `last` (not `last line`) lets a label follow any element — including a
 # `dot` (circle) — not just a line.
-define rlabel { "$2" at last.c + (dimen_/3, 0) ljust }
-define llabel { "$2" at last.c - (dimen_/3, 0) rjust }
-define dlabel { "$2" at last.c below }
+define rlabel { if "$2" != "" then { "$$2$" at last.c + (dimen_/3, 0) ljust } }
+define llabel { if "$2" != "" then { "$$2$" at last.c - (dimen_/3, 0) rjust } }
+define dlabel { if "$2" != "" then { "$$2$" at last.c below } }
 
 # dimension annotation (libgen.m4): `dimension_(linespec, offset, label, tick)`.
 # Draws witness lines from the two endpoints of `linespec`, a double-headed
