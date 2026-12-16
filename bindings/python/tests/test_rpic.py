@@ -249,3 +249,55 @@ def test_prelude_errors():
         rpic.compile("box", preludes=[{"name": "x"}])
     with pytest.raises(TypeError):
         rpic.compile("box", preludes=[42])
+
+
+# ---- m4 before pic (rpic-core's `m4` feature) -------------------------------
+
+M4_SRC = ".PS\ninclude(`shapes.m4')dnl\nlabelled(`one'); arrow; labelled(`two')\n.PE\n"
+M4_LIB = {"lib/shapes.m4": "define(`labelled', `box \"$1\" wid WIDTH')dnl\n"}
+M4_PLAIN = '.PS\nbox "one" wid 1.5; arrow; box "two" wid 1.5\n.PE\n'
+
+
+def test_m4_expands_before_pic():
+    m4 = {"files": M4_LIB, "include": ["lib"], "define": {"WIDTH": 1.5}}
+    assert rpic.render_svg(M4_SRC, m4=m4, include_policy="deny") == rpic.render_svg(M4_PLAIN)
+    out = rpic.compile(M4_SRC, m4=m4, include_policy="deny")
+    assert out["svg"] == rpic.render_svg(M4_PLAIN)
+    assert out["warnings"] == []
+
+
+def test_m4_true_is_plain_m4_and_false_is_none():
+    assert rpic.render_svg("define(`b', `box')b\n", m4=True).startswith("<svg")
+    with pytest.raises(rpic.CompileError):
+        rpic.render_svg("define(`b', `box')b\n", m4=False)
+
+
+def test_m4_reads_files_through_the_include_policy(tmp_path):
+    (tmp_path / "lib").mkdir()
+    (tmp_path / "lib" / "shapes.m4").write_text(M4_LIB["lib/shapes.m4"])
+    m4 = {"include": [str(tmp_path / "lib")], "define": {"WIDTH": "1.5"}}
+    assert rpic.render_svg(M4_SRC, m4=m4) == rpic.render_svg(M4_PLAIN)
+    with pytest.raises(rpic.CompileError) as e:
+        rpic.render_svg(M4_SRC, m4=m4, include_policy="deny")
+    assert e.value.info["kind"] == "m4"
+    assert e.value.info["line"] == 2
+    assert "file includes are disabled" in str(e.value)
+
+
+def test_m4_warnings_and_runaway_macros():
+    out = rpic.compile("box wid len(`a', `b')\n", m4=True)
+    assert [w["kind"] for w in out["warnings"]] == ["m4"]
+    # nothing is run, and recursion without end is an error, not a crash
+    assert rpic.render_svg("syscmd(`exit 3')box\n", m4=True).startswith("<svg")
+    with pytest.raises(rpic.CompileError) as e:
+        rpic.render_svg("define(`f', `f(f($1))')f(x)\n", m4=True)
+    assert "stack overflow" in str(e.value)
+    with pytest.raises(rpic.CompileError):
+        rpic.render_svg("define(`f', `f')f\n", m4={"call_limit": 1000})
+
+
+def test_m4_rejects_unknown_options():
+    with pytest.raises(ValueError):
+        rpic.render_svg("box\n", m4={"includes": []})
+    with pytest.raises(TypeError):
+        rpic.render_svg("box\n", m4="yes")

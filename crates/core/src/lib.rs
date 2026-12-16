@@ -14,6 +14,7 @@ pub mod eval;
 pub mod geom;
 pub mod ir;
 pub mod lexer;
+pub mod m4;
 mod math;
 pub mod parser;
 pub mod scene;
@@ -25,6 +26,7 @@ pub use diagnostic::{CompileError, Diagnostic, Span};
 pub use eval::{EvalError, EvalLimits, eval, eval_with_limits};
 pub use ir::Drawing;
 pub use lexer::{LexError, lex};
+pub use m4::M4Options;
 pub use math::{MathSpan, set_math_renderer};
 pub use parser::{ParseError, parse, parse_in_dir, parse_with_prelude};
 pub use scene::{SCENE_VERSION, SceneOptions, SceneOutput, scene_json};
@@ -328,6 +330,23 @@ pub struct CompileOptions {
     /// resolves against [`CompileOptions::base`]), so a prelude cannot be
     /// used to escape a sandbox.
     pub preludes: Vec<Prelude>,
+    /// Expand the source with m4 before parsing it (Circuit_macros
+    /// sources); see [`M4Options`]. The expansion needs the `m4` cargo
+    /// feature: without it, `Some` is an `invalid_options` error. After
+    /// the expansion, positions in diagnostics are those of the expanded
+    /// text ([`m4::expand`] returns it).
+    pub m4: Option<M4Options>,
+    /// In-memory files for `copy "name"`, as `(name, text)`: a `copy` finds
+    /// one here before it looks at the filesystem, and under every
+    /// [`IncludePolicy`] — `Deny` included, since the text is given, not
+    /// read. This is how an embedder with no filesystem (wasm) supplies a
+    /// library that sources `copy`, such as Circuit_macros' `dpictools.pic`.
+    /// A `copy` matches the name as written, else the name that equals the
+    /// last component of its path (`copy "/any/dir/dpictools.pic"` finds
+    /// `dpictools.pic`); the first match wins. Positions inside the file
+    /// carry `file` = the name as the `copy` wrote it. The reserved
+    /// `copy "circuits"` is not affected.
+    pub files: Vec<(String, String)>,
 }
 
 /// A named source unit for [`CompileOptions::preludes`].
@@ -396,11 +415,25 @@ impl CompileOptions {
 /// Parse pic source with [`CompileOptions`] (circuits, texlabels, preludes,
 /// include policy) into the AST, without evaluating it — the CLI's `--ast`.
 pub fn parse_with_options(src: &str, opts: &CompileOptions) -> Result<ast::Picture, CompileError> {
+    parse_expanded(src, opts).map(|(picture, _)| picture)
+}
+
+/// [`parse_with_options`], plus what m4 reported without failing.
+fn parse_expanded(
+    src: &str,
+    opts: &CompileOptions,
+) -> Result<(ast::Picture, Vec<Diagnostic>), CompileError> {
     opts.validate()?;
-    parse_options(src, opts).map_err(|e| CompileError {
+    let expansion = m4::expand(src, opts)?;
+    let (src, warnings) = match &expansion {
+        Some(e) => (e.text.as_str(), e.warnings.clone()),
+        None => (src, Vec::new()),
+    };
+    let picture = parse_options(src, opts).map_err(|e| CompileError {
         message: e.to_string(),
         info: Box::new(e.diagnostic()),
-    })
+    })?;
+    Ok((picture, warnings))
 }
 
 /// Compile pic source with [`CompileOptions`] into a [`Drawing`].
@@ -412,8 +445,8 @@ pub fn compile_with_options(src: &str, opts: &CompileOptions) -> Result<Drawing,
 /// [`CompileError`] (flat message + [`Diagnostic`]) instead of a bare string —
 /// for bindings that attach position data to exceptions/conditions.
 pub fn compile_with_diagnostics(src: &str, opts: &CompileOptions) -> Result<Drawing, CompileError> {
-    let picture = parse_with_options(src, opts)?;
-    eval::eval_with_limits(&picture, opts.eval_limits()).map_err(|e| {
+    let (picture, m4_warnings) = parse_expanded(src, opts)?;
+    let mut drawing = eval::eval_with_limits(&picture, opts.eval_limits()).map_err(|e| {
         // Eval errors carry their own diagnostic when the failure site had
         // one (deferred-parse errors, unknown labels, ordinals — with spans
         // straight from the failing reference's tokens, includes included).
@@ -425,7 +458,10 @@ pub fn compile_with_diagnostics(src: &str, opts: &CompileOptions) -> Result<Draw
             message: e.msg,
             info,
         }
-    })
+    })?;
+    // what m4 said comes first: it happened first
+    drawing.warnings.splice(0..0, m4_warnings);
+    Ok(drawing)
 }
 
 /// Render pic source to SVG with [`CompileOptions`].
@@ -436,7 +472,7 @@ pub fn render_svg_with_options(src: &str, opts: &CompileOptions) -> Result<Strin
 fn parse_options(src: &str, opts: &CompileOptions) -> Result<ast::Picture, ParseError> {
     parser::parse_units(
         src,
-        ast::IncludeCtx::with_policy(opts.base.clone(), opts.includes),
+        ast::IncludeCtx::with_policy(opts.base.clone(), opts.includes).with_files(&opts.files),
         opts.circuits,
         opts.texlabels,
         &opts.preludes,
@@ -1457,6 +1493,70 @@ mod tests {
         assert!(compile_with_options("copy \"../outside.pic\"\nbox", &open).is_ok());
 
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn copy_finds_in_memory_files_under_every_policy() {
+        let lib = "define twin { box \"$1\"; box \"$1\" }\n";
+        for includes in [
+            IncludePolicy::Deny,
+            IncludePolicy::SandboxedToBase,
+            IncludePolicy::Unrestricted,
+        ] {
+            let opts = CompileOptions {
+                includes,
+                files: vec![("lib.pic".into(), lib.into())],
+                ..Default::default()
+            };
+            // by the name as written, and by the last component of a path
+            for copy in ["lib.pic", "/no/such/dir/lib.pic", "..\\x\\lib.pic"] {
+                let d = compile_with_options(&format!("copy \"{copy}\"\ntwin(a)"), &opts)
+                    .unwrap_or_else(|e| panic!("{includes:?} {copy}: {e}"));
+                assert_eq!(d.shapes.len(), 2, "{includes:?} {copy}");
+            }
+            // anything else is still the policy's business
+            if includes == IncludePolicy::Deny {
+                let j = compile_json_with_options("copy \"other.pic\"\nbox", &opts);
+                assert!(j.contains("\"kind\":\"include_denied\""), "{j}");
+            }
+        }
+    }
+
+    #[test]
+    fn in_memory_files_copy_each_other_and_report_their_own_positions() {
+        let opts = CompileOptions {
+            includes: IncludePolicy::Deny,
+            files: vec![
+                ("a.pic".into(), "copy \"b.pic\"\nbox\n".into()),
+                ("b.pic".into(), "circle\n".into()),
+                ("bad.pic".into(), "box\nbxo\n".into()),
+                ("loop.pic".into(), "copy \"loop.pic\"\n".into()),
+                // an exact name wins over a last-component match
+                ("x/lib.pic".into(), "box; box; box\n".into()),
+                ("lib.pic".into(), "box\n".into()),
+            ],
+            ..Default::default()
+        };
+        let d = compile_with_options("copy \"a.pic\"\narrow", &opts).unwrap();
+        assert_eq!(d.shapes.len(), 3);
+        assert_eq!(
+            compile_with_options("copy \"x/lib.pic\"", &opts)
+                .unwrap()
+                .shapes
+                .len(),
+            3
+        );
+        let e = compile_with_diagnostics("box\ncopy \"bad.pic\"\n", &opts).unwrap_err();
+        assert_eq!(e.info.file.as_deref(), Some("bad.pic"), "{e:?}");
+        assert_eq!(e.info.line, Some(2), "{e:?}");
+        // a file that copies itself is an error, not a hang
+        assert!(compile_with_options("copy \"loop.pic\"", &opts).is_err());
+        // without files nothing changes
+        let plain = CompileOptions {
+            includes: IncludePolicy::Deny,
+            ..Default::default()
+        };
+        assert!(compile_with_options("copy \"a.pic\"", &plain).is_err());
     }
 
     #[test]

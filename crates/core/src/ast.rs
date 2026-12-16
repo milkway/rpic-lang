@@ -70,6 +70,9 @@ pub struct IncludeCtx {
     /// The texts this compilation lexed, for recovering macro arguments
     /// as written. Shared by `child` contexts; reset per compilation.
     pub(crate) sources: crate::lexer::SourceTable,
+    /// In-memory `copy` targets ([`crate::CompileOptions::files`]), looked
+    /// up before the filesystem and under every policy.
+    pub(crate) files: std::sync::Arc<Vec<(String, String)>>,
 }
 
 impl IncludeCtx {
@@ -80,6 +83,7 @@ impl IncludeCtx {
             policy: IncludePolicy::Unrestricted,
             fence: None,
             sources: Default::default(),
+            files: Default::default(),
         }
     }
 
@@ -97,6 +101,7 @@ impl IncludeCtx {
             policy,
             fence,
             sources: Default::default(),
+            files: Default::default(),
         }
     }
 
@@ -107,7 +112,33 @@ impl IncludeCtx {
             policy: self.policy,
             fence: self.fence.clone(),
             sources: self.sources.clone(),
+            files: self.files.clone(),
         }
+    }
+
+    /// Give the context the in-memory `copy` targets of a compilation.
+    pub(crate) fn with_files(mut self, files: &[(String, String)]) -> Self {
+        if !files.is_empty() {
+            self.files = std::sync::Arc::new(files.to_vec());
+        }
+        self
+    }
+
+    /// The in-memory file `copy "fname"` names: the name as written, else
+    /// the one whose name is the last component of `fname` (m4 output
+    /// writes `copy "<dir>/dpictools.pic"` with whatever directory it was
+    /// told). The first match wins.
+    pub(crate) fn memory_file(&self, fname: &str) -> Option<&str> {
+        let find = |n: &str| {
+            self.files
+                .iter()
+                .find(|(name, _)| name == n)
+                .map(|(_, text)| text.as_str())
+        };
+        find(fname).or_else(|| {
+            let last = fname.rsplit(['/', '\\']).next()?;
+            (last != fname).then(|| find(last)).flatten()
+        })
     }
 }
 

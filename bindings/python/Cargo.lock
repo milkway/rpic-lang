@@ -988,6 +988,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "rm4"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c4ccbc797b05ce6b14196959d9177f04c3cb6680e94fabffb1d8b3b2ea021d95"
+
+[[package]]
 name = "roxmltree"
 version = "0.20.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1005,6 +1011,9 @@ dependencies = [
 [[package]]
 name = "rpic-core"
 version = "0.19.2"
+dependencies = [
+ "rm4",
+]
 
 [[package]]
 name = "rpic-python"

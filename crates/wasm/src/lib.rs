@@ -112,6 +112,56 @@ pub fn compile_preludes(
     }
 }
 
+/// Like [`compile_preludes`], plus in-memory files for `copy "name"`
+/// (`file_names[i]` ↔ `file_texts[i]`, `CompileOptions::files`): wasm has no
+/// filesystem, so this is how a source's `copy "dpictools.pic"` is served.
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn compile_files(
+    src: &str,
+    circuits: bool,
+    texlabels: bool,
+    names: Vec<String>,
+    texts: Vec<String>,
+    file_names: Vec<String>,
+    file_texts: Vec<String>,
+    scene: bool,
+    flatten: Option<f64>,
+    outline: bool,
+) -> String {
+    if names.len() != texts.len() {
+        return invalid_options_json(&format!(
+            "preludes: {} names but {} texts",
+            names.len(),
+            texts.len()
+        ));
+    }
+    if file_names.len() != file_texts.len() {
+        return invalid_options_json(&format!(
+            "files: {} names but {} texts",
+            file_names.len(),
+            file_texts.len()
+        ));
+    }
+    let mut opts = wasm_options(circuits, texlabels);
+    opts.preludes = names
+        .into_iter()
+        .zip(texts)
+        .map(|(n, t)| rpic_core::Prelude::new(n, t))
+        .collect();
+    opts.files = file_names.into_iter().zip(file_texts).collect();
+    if scene {
+        let sopts = rpic_core::SceneOptions {
+            flatten: flatten.filter(|f| f.is_finite() && *f > 0.0),
+            outline,
+            source: None,
+        };
+        rpic_core::compile_json_all_with_options(src, &opts, &sopts)
+    } else {
+        rpic_core::compile_json_with_options(src, &opts)
+    }
+}
+
 /// `{error, error_info: {kind: "invalid_options"}, warnings: []}` — the
 /// bundle's error shape, built by hand (the lean build has no serde).
 fn invalid_options_json(msg: &str) -> String {
@@ -151,6 +201,36 @@ mod geo;
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn copy_reads_the_files_given_in_memory() {
+        let call = |src: &str, names: Vec<String>, texts: Vec<String>| {
+            super::compile_files(
+                src,
+                false,
+                false,
+                vec![],
+                vec![],
+                names,
+                texts,
+                false,
+                None,
+                false,
+            )
+        };
+        let lib = "define twin { box; box }\n".to_string();
+        let j = call(
+            "copy \"/lib/tools.pic\"\ntwin",
+            vec!["tools.pic".into()],
+            vec![lib.clone()],
+        );
+        assert!(j.starts_with("{\"svg\""), "{j}");
+        assert_eq!(j.matches("\"kind\":\"box\"").count(), 2, "{j}");
+        let j = call("copy \"other.pic\"", vec!["tools.pic".into()], vec![lib]);
+        assert!(j.contains("\"kind\":\"include_denied\""), "{j}");
+        let j = call("box", vec!["a".into()], vec![]);
+        assert!(j.contains("files: 1 names but 0 texts"), "{j}");
+    }
+
     #[test]
     fn mismatched_prelude_lists_are_invalid_options() {
         let j = super::compile_preludes(

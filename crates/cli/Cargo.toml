@@ -14,7 +14,7 @@ name = "rpic"
 path = "src/main.rs"
 
 [dependencies]
-rpic-core = { version = "0.19.2", path = "../core" }
+rpic-core = { version = "0.19.2", path = "../core", features = ["m4"] }
 rpic-render = { version = "0.19.2", path = "../render" }
 geopic-core = { version = "0.19.2", path = "../geopic-core" }
 

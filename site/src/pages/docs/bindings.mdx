@@ -46,7 +46,14 @@ svg = rpic.render_svg('copy "shim.pic"\nbox', base="figs/")
 
 # compiling untrusted source? fence or disable filesystem includes
 svg = rpic.render_svg(src, base="jobs/42", include_policy="sandboxed")  # or "deny"
+
+# an m4 source (Circuit_macros): expanded by the built-in m4 first
+svg = rpic.render_svg(src, m4={"include": [circuit_macros_dir], "inputs": ["svg.m4"]})
 ```
+
+Every compile function takes `m4`: `True`, or a dict with `include`,
+`inputs`, `define`, `files`, `call_limit` and `name` — see
+[Circuit_macros with m4](/docs/circuit-macros).
 
 With `include_policy="sandboxed"`, only files inside `base` resolve —
 absolute paths and `..`/symlink escapes are structured errors
@@ -115,6 +122,22 @@ try {
 }
 compile('box "a" dashd').warnings; // [{ kind: "ignored_attribute", hint: "did you mean `dashed`?", … }]
 ```
+
+### Files for `copy` in the browser
+
+The wasm build has no filesystem, so `copy "file"` is refused there
+(`include_denied`). Hand the files over as text and `copy` reads them:
+
+```js
+const out = compile(src, {
+  files: { 'dpictools.pic': dpictoolsText },
+});
+```
+
+A `copy` finds a file by the name as written, else by the last component
+of its path, so the `copy "/some/dir/dpictools.pic"` that Circuit_macros'
+m4 writes finds `dpictools.pic`. In Rust this is `CompileOptions::files`
+(a list of `(name, text)`), honoured under every include policy.
 
 ### Named preludes (all bindings)
 

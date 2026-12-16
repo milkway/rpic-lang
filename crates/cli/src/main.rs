@@ -17,6 +17,8 @@ enum Mode {
     Json,
     /// `--json=all`: the compile bundle plus the `scene` key.
     JsonAll,
+    /// `--m4-expand`: the pic text m4 makes of the source, and nothing else.
+    Expand,
     /// `--scene`: the scene document alone (docs/scene.md).
     Scene,
     /// `--geojson`: the scene georeferenced as a GeoJSON FeatureCollection
@@ -98,8 +100,11 @@ fn main() -> ExitCode {
     // rpic `texlabels` extension: wire the RaTeX math renderer into the core.
     rpic_core::set_math_renderer(rpic_render::math::render_math);
     let args: Vec<String> = std::env::args().collect();
-    let mut path: Option<String> = None;
+    let mut paths: Vec<String> = Vec::new();
     let mut out: Option<String> = None;
+    // `--m4`: expand with m4 first; `-I`/`-D` are m4's
+    let mut m4 = false;
+    let mut m4_opts = rpic_core::M4Options::default();
     let mut scale: f32 = 1.0;
     let mut mode = Mode::Svg;
     let mut circuits = false;
@@ -173,6 +178,32 @@ fn main() -> ExitCode {
                 Some(Err(e)) => return fail(&e),
                 None => return fail(&format!("rpic: `{a}` needs NAME=LON,LAT")),
             },
+            "--m4" => m4 = true,
+            "--m4-expand" => {
+                m4 = true;
+                mode = Mode::Expand;
+            }
+            "-I" | "--include" => match string_arg(&args, &mut i, a, "a directory") {
+                Ok(v) => m4_opts.include_dirs.push(v.into()),
+                Err(e) => return fail(&e),
+            },
+            "-D" | "--define" => match string_arg(&args, &mut i, a, "NAME[=VALUE]") {
+                Ok(v) => {
+                    let (name, value) = v.split_once('=').unwrap_or((&v, ""));
+                    m4_opts.defines.push((name.to_string(), value.to_string()));
+                }
+                Err(e) => return fail(&e),
+            },
+            s if s.len() > 2 && (s.starts_with("-I") || s.starts_with("-D")) => {
+                // m4's joined forms: -Idir, -DNAME=VALUE
+                let v = &s[2..];
+                if s.starts_with("-I") {
+                    m4_opts.include_dirs.push(v.into());
+                } else {
+                    let (name, value) = v.split_once('=').unwrap_or((v, ""));
+                    m4_opts.defines.push((name.to_string(), value.to_string()));
+                }
+            }
             "--prelude" => match string_arg(&args, &mut i, a, "NAME=FILE") {
                 Ok(v) => prelude_args.push(v),
                 Err(e) => return fail(&e),
@@ -215,14 +246,28 @@ fn main() -> ExitCode {
                 eprintln!("rpic: unknown option `{s}`");
                 return ExitCode::FAILURE;
             }
-            s => {
-                if let Err(e) = set_input_path(&mut path, s) {
-                    eprintln!("rpic: {e}");
-                    return ExitCode::FAILURE;
-                }
-            }
+            s => paths.push(s.to_string()),
         }
         i += 1;
+    }
+
+    // A source named `*.m4` is m4, with or without `--m4`. With m4 the
+    // files are m4's: every one before the last is read first (`svg.m4`,
+    // a macro library), the last is the source.
+    m4 |= paths.last().is_some_and(|p| p.ends_with(".m4"));
+    let mut path: Option<String> = None;
+    if m4 {
+        path = paths.pop();
+        m4_opts.inputs = paths;
+    } else {
+        if !m4_opts.include_dirs.is_empty() || !m4_opts.defines.is_empty() {
+            return fail("rpic: `-I` and `-D` are m4's: they need `--m4` or a source named `*.m4`");
+        }
+        for p in &paths {
+            if let Err(e) = set_input_path(&mut path, p) {
+                return fail(&format!("rpic: {e}"));
+            }
+        }
     }
 
     if text_scale.is_some() && !maplibre {
@@ -306,7 +351,7 @@ fn main() -> ExitCode {
 
     // `-c`/`-t` become compile options (not text prepended to the source), so
     // diagnostic positions stay relative to the user's own file.
-    let opts = rpic_core::CompileOptions {
+    let mut opts = rpic_core::CompileOptions {
         circuits,
         texlabels,
         // standard input has no directory of its own: `copy "file"` is
@@ -321,6 +366,45 @@ fn main() -> ExitCode {
         preludes,
         ..Default::default()
     };
+    // m4 runs here, once, whatever the mode: what it reports goes to
+    // standard error and every mode then sees the pic text
+    let src = if m4 {
+        // as m4 itself: `-I` is taken from the working directory, and
+        // M4PATH adds directories after the `-I` ones
+        let cwd = std::env::current_dir().unwrap_or_default();
+        let from_env = std::env::var_os("M4PATH");
+        let env_dirs = from_env.iter().flat_map(std::env::split_paths);
+        m4_opts.include_dirs = std::mem::take(&mut m4_opts.include_dirs)
+            .into_iter()
+            .chain(env_dirs)
+            .filter(|d| !d.as_os_str().is_empty())
+            .map(|d| cwd.join(d))
+            .collect();
+        // a file named on the command line is where it was named
+        for input in &mut m4_opts.inputs {
+            let here = cwd.join(&*input);
+            if here.is_file() {
+                *input = here.to_string_lossy().into_owned();
+            }
+        }
+        m4_opts.source_name = Some(
+            file.and_then(|f| f.file_name())
+                .map_or_else(|| "stdin".to_string(), |s| s.to_string_lossy().into_owned()),
+        );
+        opts.m4 = Some(m4_opts);
+        let expansion = match rpic_core::m4::expand(&src, &opts) {
+            Ok(e) => e.expect("m4 was asked for"),
+            Err(e) => return fail(&format!("rpic: {path}: {}", e.message)),
+        };
+        for w in &expansion.warnings {
+            eprintln!("{}", w.message);
+        }
+        opts.m4 = None;
+        expansion.text
+    } else {
+        src
+    };
+    let opts = opts;
     // the page title for `--html`: the input file's stem
     let title = file
         .and_then(|f| f.file_stem())
@@ -409,6 +493,7 @@ fn run(
             }
             Ok(Output::Text(s))
         }
+        Mode::Expand => Ok(Output::Text(src.to_string())),
         Mode::Ast => {
             let pic = rpic_core::parse_with_options(src, opts).map_err(|e| e.message)?;
             Ok(Output::Text(format!("{pic:#?}\n")))
@@ -490,6 +575,7 @@ fn print_help() {
         "rpic — pic graphics language → SVG / PNG / PDF\n\n\
          USAGE:\n    rpic [MODE] [-o FILE] [--scale N] <file.pic>\n    \
          rpic [MODE] … -            read the source from standard input\n    \
+         rpic --m4 -I DIR [lib.m4 …] <file.m4>   expand with m4 first (Circuit_macros)\n    \
          … | rpic [MODE] …          same, when no file is given\n\n\
          MODES:\n    \
          --svg       render to SVG (default)\n    \
@@ -507,6 +593,11 @@ fn print_help() {
      -t, --texlabels     typeset $…$ labels as TeX math (sets texlabels = 1)\n    \
          --prelude NAME=FILE load FILE as a named unit before the input (repeatable; positions in it report NAME;\n    \
          \x20                   a relative FILE resolves against the input file's directory, like `copy`)\n    \
+         --m4                expand the source with m4 (built in, GNU m4 compatible) before pic;\n    \
+         \x20                   implied by a source named *.m4. Files before the last are read first\n    \
+         -I DIR              m4: a directory `include` searches (repeatable; M4PATH adds more)\n    \
+         -D NAME[=VALUE]     m4: define a macro (repeatable)\n    \
+         --m4-expand         print the pic text m4 produces, and stop\n    \
          -o, --output FILE   write to FILE (default: stdout)\n    \
          --scale N           PNG scale factor, 1.0 = 96 dpi (default 1.0)\n    \
          --flatten TOL       scene: deliver curves as polylines within TOL inches\n    \

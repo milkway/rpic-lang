@@ -1515,6 +1515,17 @@ fn include_file(
         }
         return Ok(expanded);
     }
+    // A file the embedder gave in memory (`CompileOptions::files`): read
+    // before the filesystem and under every policy — it is text handed
+    // over, not a file opened. Its own `copy`s resolve like the includer's.
+    if let Some(content) = includes.memory_file(fname) {
+        let toks = lex_in(content, Some(fname), &includes.sources)?;
+        let mut expanded = expand(&toks, macros, depth + 1, includes)?;
+        if matches!(expanded.last().map(|s| &s.tok), Some(Token::Eof)) {
+            expanded.pop();
+        }
+        return Ok(expanded);
+    }
     if includes.policy == IncludePolicy::Deny {
         return Err(denied(
             "filesystem includes are disabled by the include policy",
