@@ -285,6 +285,14 @@ export interface CompileOptions {
    * `invalid_options` error).
    */
   preludes?: Prelude[];
+  /**
+   * In-memory files for `copy "name"`, as `{ name: text }`. There is no
+   * filesystem here, so this is how a library that a source copies (such
+   * as Circuit_macros' `dpictools.pic`) is supplied. A `copy` matches the
+   * name as written, else the last component of its path. Without it every
+   * `copy` but `copy "circuits"` is an `include_denied` error.
+   */
+  files?: Record<string, string>;
 }
 
 /** A named source unit for `CompileOptions.preludes`. */

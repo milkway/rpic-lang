@@ -93,8 +93,13 @@ function ensure() {
  * never shift, and objects drawn by a prelude macro called from `src` keep
  * the call's provenance. A bad name throws with `errorInfo.kind ===
  * 'invalid_options'`.
+ *
+ * `files: { name: text }` are in-memory files for `copy "name"` — there is
+ * no filesystem here, so this is how a library a source copies (such as
+ * Circuit_macros' `dpictools.pic`) is supplied. A `copy` matches the name
+ * as written, else the last component of its path.
  * @param {string} src
- * @param {{circuits?: boolean, texlabels?: boolean, scene?: boolean, flatten?: number, outline?: boolean, preludes?: {name: string, text: string}[]}} [opts]
+ * @param {{circuits?: boolean, texlabels?: boolean, scene?: boolean, flatten?: number, outline?: boolean, preludes?: {name: string, text: string}[], files?: Record<string, string>}} [opts]
  */
 export function compile(src, opts = {}) {
   ensure();
@@ -103,7 +108,21 @@ export function compile(src, opts = {}) {
   }
   const preludes = normalizePreludes(opts.preludes);
   const scene = !!opts.scene || opts.flatten !== undefined;
-  const json = preludes.length
+  const files = normalizeFiles(opts.files);
+  const json = files.length
+    ? wasm.compile_files(
+        src,
+        !!opts.circuits,
+        !!opts.texlabels,
+        preludes.map((p) => p.name),
+        preludes.map((p) => p.text),
+        files.map((f) => f[0]),
+        files.map((f) => f[1]),
+        scene,
+        opts.flatten,
+        !!opts.outline,
+      )
+    : preludes.length
     ? wasm.compile_preludes(
         src,
         !!opts.circuits,
@@ -132,6 +151,19 @@ export function compile(src, opts = {}) {
  * `preludes` as `[{ name, text }]` with string fields (the engine validates
  * the names); `undefined`/`null` = none.
  */
+function normalizeFiles(files) {
+  if (files == null) return [];
+  if (typeof files !== 'object' || Array.isArray(files)) {
+    throw new TypeError('rpic: files must be an object of { name: text }');
+  }
+  return Object.entries(files).map(([name, text]) => {
+    if (typeof text !== 'string') {
+      throw new TypeError(`rpic: files[${JSON.stringify(name)}] must be a string`);
+    }
+    return [name, text];
+  });
+}
+
 function normalizePreludes(preludes) {
   if (preludes == null) return [];
   if (!Array.isArray(preludes)) {

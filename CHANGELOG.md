@@ -21,6 +21,11 @@ resolves to the latest version.
   behind the `m4` cargo feature of `rpic-core`.
   Python: every compile function takes `m4=True` or `m4={"include": […],
   "inputs": ["svg.m4"], "define": {…}, "files": {…}, "call_limit": n}`.
+- In-memory files for `copy`: `CompileOptions::files` (`(name, text)`
+  pairs) are read by `copy "name"` before the filesystem and under every
+  include policy. JS: `compile(src, { files: { name: text } })`, so a source
+  that copies Circuit_macros' `dpictools.pic` compiles in the browser. A
+  `copy` matches the name as written, else the last component of its path.
 - The CLI reads the source from standard input when no file is given and
   something is piped in, or when the file is `-`: `m4 svg.m4 fig.m4 | rpic`,
   `rpic < fig.pic`. Diagnostics name it `<stdin>`; `copy "file"` resolves

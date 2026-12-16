@@ -247,6 +247,27 @@ assert.throws(() => compile('box', { flatten: 0 }), /flatten must be a positive 
 assert.throws(() => compile('box', { flatten: -1 }), /flatten/);
 assert.throws(() => compile('box', { flatten: NaN }), /flatten/);
 
+// in-memory files for `copy` (no filesystem here): by name as written and by
+// the last component of a path; anything else stays denied
+{
+  const files = { 'tools.pic': 'define twin { box; box }\n' };
+  assert.equal(compile('copy "tools.pic"\ntwin', { files }).objects.length, 2);
+  const out = compile('copy "/usr/lib/cm/tools.pic"\ntwin; arrow', { files, scene: true });
+  assert.equal(out.objects.length, 3);
+  assert.ok(out.scene);
+  assert.throws(
+    () => compile('copy "other.pic"', { files }),
+    (e) => e.errorInfo.kind === 'include_denied',
+  );
+  assert.throws(
+    () => compile('box\ncopy "bad.pic"', { files: { 'bad.pic': 'box\nbxo\n' } }),
+    (e) => e.errorInfo.file === 'bad.pic' && e.errorInfo.line === 2,
+  );
+  assert.deepEqual(compile('box', { files: {} }), compile('box'));
+  assert.throws(() => compile('box', { files: ['a'] }), /files must be an object/);
+  assert.throws(() => compile('box', { files: { a: 1 } }), /must be a string/);
+}
+
 // #450: named preludes are their own source units — user positions never
 // shift, positions inside the prelude carry its name
 {

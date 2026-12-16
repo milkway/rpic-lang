@@ -336,6 +336,17 @@ pub struct CompileOptions {
     /// the expansion, positions in diagnostics are those of the expanded
     /// text ([`m4::expand`] returns it).
     pub m4: Option<M4Options>,
+    /// In-memory files for `copy "name"`, as `(name, text)`: a `copy` finds
+    /// one here before it looks at the filesystem, and under every
+    /// [`IncludePolicy`] — `Deny` included, since the text is given, not
+    /// read. This is how an embedder with no filesystem (wasm) supplies a
+    /// library that sources `copy`, such as Circuit_macros' `dpictools.pic`.
+    /// A `copy` matches the name as written, else the name that equals the
+    /// last component of its path (`copy "/any/dir/dpictools.pic"` finds
+    /// `dpictools.pic`); the first match wins. Positions inside the file
+    /// carry `file` = the name as the `copy` wrote it. The reserved
+    /// `copy "circuits"` is not affected.
+    pub files: Vec<(String, String)>,
 }
 
 /// A named source unit for [`CompileOptions::preludes`].
@@ -461,7 +472,7 @@ pub fn render_svg_with_options(src: &str, opts: &CompileOptions) -> Result<Strin
 fn parse_options(src: &str, opts: &CompileOptions) -> Result<ast::Picture, ParseError> {
     parser::parse_units(
         src,
-        ast::IncludeCtx::with_policy(opts.base.clone(), opts.includes),
+        ast::IncludeCtx::with_policy(opts.base.clone(), opts.includes).with_files(&opts.files),
         opts.circuits,
         opts.texlabels,
         &opts.preludes,
@@ -1482,6 +1493,70 @@ mod tests {
         assert!(compile_with_options("copy \"../outside.pic\"\nbox", &open).is_ok());
 
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn copy_finds_in_memory_files_under_every_policy() {
+        let lib = "define twin { box \"$1\"; box \"$1\" }\n";
+        for includes in [
+            IncludePolicy::Deny,
+            IncludePolicy::SandboxedToBase,
+            IncludePolicy::Unrestricted,
+        ] {
+            let opts = CompileOptions {
+                includes,
+                files: vec![("lib.pic".into(), lib.into())],
+                ..Default::default()
+            };
+            // by the name as written, and by the last component of a path
+            for copy in ["lib.pic", "/no/such/dir/lib.pic", "..\\x\\lib.pic"] {
+                let d = compile_with_options(&format!("copy \"{copy}\"\ntwin(a)"), &opts)
+                    .unwrap_or_else(|e| panic!("{includes:?} {copy}: {e}"));
+                assert_eq!(d.shapes.len(), 2, "{includes:?} {copy}");
+            }
+            // anything else is still the policy's business
+            if includes == IncludePolicy::Deny {
+                let j = compile_json_with_options("copy \"other.pic\"\nbox", &opts);
+                assert!(j.contains("\"kind\":\"include_denied\""), "{j}");
+            }
+        }
+    }
+
+    #[test]
+    fn in_memory_files_copy_each_other_and_report_their_own_positions() {
+        let opts = CompileOptions {
+            includes: IncludePolicy::Deny,
+            files: vec![
+                ("a.pic".into(), "copy \"b.pic\"\nbox\n".into()),
+                ("b.pic".into(), "circle\n".into()),
+                ("bad.pic".into(), "box\nbxo\n".into()),
+                ("loop.pic".into(), "copy \"loop.pic\"\n".into()),
+                // an exact name wins over a last-component match
+                ("x/lib.pic".into(), "box; box; box\n".into()),
+                ("lib.pic".into(), "box\n".into()),
+            ],
+            ..Default::default()
+        };
+        let d = compile_with_options("copy \"a.pic\"\narrow", &opts).unwrap();
+        assert_eq!(d.shapes.len(), 3);
+        assert_eq!(
+            compile_with_options("copy \"x/lib.pic\"", &opts)
+                .unwrap()
+                .shapes
+                .len(),
+            3
+        );
+        let e = compile_with_diagnostics("box\ncopy \"bad.pic\"\n", &opts).unwrap_err();
+        assert_eq!(e.info.file.as_deref(), Some("bad.pic"), "{e:?}");
+        assert_eq!(e.info.line, Some(2), "{e:?}");
+        // a file that copies itself is an error, not a hang
+        assert!(compile_with_options("copy \"loop.pic\"", &opts).is_err());
+        // without files nothing changes
+        let plain = CompileOptions {
+            includes: IncludePolicy::Deny,
+            ..Default::default()
+        };
+        assert!(compile_with_options("copy \"a.pic\"", &plain).is_err());
     }
 
     #[test]

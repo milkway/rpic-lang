@@ -949,3 +949,11 @@ read — though a `copy` inside a prelude obeys it. Bindings: JS
 compile function and `rpic.geo`, C `rpic_compile_json_opts(src, opts,
 "{\"preludes\": [...]}")`. With no preludes, output is byte-identical to
 earlier releases.
+
+**Files for `copy`.** `CompileOptions::files` is a list of `(name, text)`
+that `copy "name"` reads before the filesystem and under every include
+policy, `Deny` included: the text is given, not read. It is how an embedder
+with no filesystem (wasm) serves a library a source copies, such as
+Circuit_macros' `dpictools.pic`. A `copy` matches the name as written, else
+the last component of its path; the first match wins; `copy "circuits"`
+stays reserved. JS: `compile(src, { files: { name: text } })`.
