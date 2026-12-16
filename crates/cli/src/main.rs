@@ -342,7 +342,16 @@ fn main() -> ExitCode {
                     return ExitCode::FAILURE;
                 }
             } else {
-                print!("{s}");
+                use std::io::Write;
+                // a reader that has had enough (`| head`) is not an error
+                match std::io::stdout().write_all(s.as_bytes()) {
+                    Ok(()) => {}
+                    Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => {}
+                    Err(e) => {
+                        eprintln!("rpic: cannot write to standard output: {e}");
+                        return ExitCode::FAILURE;
+                    }
+                }
             }
             ExitCode::SUCCESS
         }

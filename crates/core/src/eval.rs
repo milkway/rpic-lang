@@ -1090,21 +1090,26 @@ impl State {
                 }
                 PrintItem::Pos(pos) => {
                     let p = self.eval_pos(pos)?;
-                    self.diagnostics
-                        .push(format!("({},{})", fmt_num(p.x), fmt_num(p.y)));
+                    self.print_pos(p);
                 }
-                PrintItem::ExprOrPos(e, pos) => match self.eval_expr(e) {
-                    Ok(v) => self.diagnostics.push(fmt_num(v)),
-                    // not variables: labels; when it is neither, the
-                    // scalar error is the one to report
-                    Err(scalar) => match self.eval_pos(pos) {
-                        Ok(p) => {
-                            self.diagnostics
-                                .push(format!("({},{})", fmt_num(p.x), fmt_num(p.y)))
+                // Decided before anything is evaluated: evaluating both
+                // ways would run a side effect (`A[(i=i+1)]`) twice.
+                PrintItem::ExprOrPos(e, pos) => {
+                    if self.names_are_variables(e) {
+                        let v = self.eval_expr(e)?;
+                        self.diagnostics.push(fmt_num(v));
+                    } else {
+                        match self.eval_pos(pos) {
+                            Ok(p) => self.print_pos(p),
+                            // a name that is nothing at all: the scalar
+                            // reading gives the error to report
+                            Err(pe) if pe.msg.starts_with("unknown label") => {
+                                return Err(self.eval_expr(e).err().unwrap_or(pe));
+                            }
+                            Err(pe) => return Err(pe),
                         }
-                        Err(_) => return Err(scalar),
-                    },
-                },
+                    }
+                }
             },
             Stmt::Exec { command, arg_frame } => {
                 let src = unescape_exec_source(&self.eval_stringexpr(command)?);
@@ -1567,6 +1572,28 @@ impl State {
     fn expr_dim(&mut self, e: &Expr) -> ER<f64> {
         let v = self.eval_expr(e)?;
         self.to_internal_dim(v)
+    }
+
+    /// A position as `print` shows it: in user units, like `A.x`.
+    fn print_pos(&mut self, p: Point) {
+        let (x, y) = (self.to_user_dim(p.x), self.to_user_dim(p.y));
+        self.diagnostics
+            .push(format!("({},{})", fmt_num(x), fmt_num(y)));
+    }
+
+    /// Whether every name in `e` is a variable that exists; a name that is
+    /// not one makes the expression a position (`print A+B` with labels).
+    fn names_are_variables(&self, e: &Expr) -> bool {
+        match e {
+            Expr::Var(name, None) => self.vars.contains_key(name),
+            Expr::Var(name, Some(_)) => {
+                let prefix = format!("{name}[");
+                self.vars.keys().any(|k| k.starts_with(&prefix))
+            }
+            Expr::Unary(_, a) => self.names_are_variables(a),
+            Expr::Bin(_, a, b) => self.names_are_variables(a) && self.names_are_variables(b),
+            _ => true,
+        }
     }
 
     /// Convert an internal geometric length back to pic's current user units.
@@ -2034,6 +2061,12 @@ impl State {
                 Attr::Thin => s.thick = Some(self.env.get(EnvVar::Linethick) * 2.0 / 3.0),
                 Attr::Arrowhead(_, Some(e)) => {
                     let kind = self.eval_expr(e)?.round() as i64;
+                    s.arrow_filled = kind != 0;
+                    s.arrow_notched = kind == 3;
+                }
+                // a later arrow without a number is the default head again
+                Attr::Arrowhead(_, None) => {
+                    let kind = self.env.get(EnvVar::Arrowhead).round() as i64;
                     s.arrow_filled = kind != 0;
                     s.arrow_notched = kind == 3;
                 }
