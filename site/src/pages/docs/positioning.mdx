@@ -51,10 +51,28 @@ box "with .sw" ht 0.4 with .sw at A.ne + (0.9, 0)
 circle rad 0.035 fill 0 at A.ne + (0.9, 0)
 .PE`} />
 
+Open objects are placed the same way: `line up 0.5 with .n at P` moves the
+whole path so that corner lands on `P`, and a bare `at P` means `with .c`.
+circuit_macros places its elements like this.
+
+### Corners of lines and arcs
+
+pic never said what the compass corners of a multi-segment line are, so each
+implementation had to choose. rpic follows dpic:
+
+- **Lines, arrows, splines.** `.start` and `.end` are the two ends; `.c` is
+  the **midpoint between them** (not the centre of the bounding box); `.n`,
+  `.e`, `.sw`, … are the vertex that lies farthest in that direction.
+- **Arcs.** The corners are those of the **defining circle**, so `.c` is the
+  circle's centre and `last arc.n` can lie off the arc — even off the drawing.
+
 ## from / to, and expressions on positions
 
 Open objects take explicit endpoints. Positions compose with vector
-arithmetic — `A.e + (0.2, -0.1)` — and with `between`:
+arithmetic — `A.e + (0.2, -0.1)` — and with `between`. As in dpic, any two
+positions add and subtract, and a position scales by a number: `A.e + B`,
+`M: B + (C - B)/4`. That keeps computed points free of intermediate
+variables.
 
 <PicExample code={`.PS
 A: circle "A" rad 0.25
@@ -73,7 +91,8 @@ arrow from M + (0, -0.45) to M "midpoint" ljust
 `chop` shortens a line by a **fixed length at each end** — it is not
 boundary-aware. Bare `chop` trims `circlerad` (default 0.25 in), which lands
 exactly on the boundary of default-sized circles; for anything else, say how
-much: `chop expr` for both ends, or `chop a chop b` for start and end.
+much: `chop expr` for both ends, or `chop a chop b` for start and end. A
+**negative** value extends the line past its end instead (`chop 0 chop -0.1`).
 
 <PicExample code={`.PS
 A: circle "A" rad 0.3

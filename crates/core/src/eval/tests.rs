@@ -3855,3 +3855,122 @@ fn labelled_call_body_may_start_with_any_statement_form() {
         assert_eq!(place_at(&d, "C"), (1.125, 0.0), "{first}");
     }
 }
+
+#[test]
+fn linear_objects_are_placed_by_a_corner() {
+    // #497 (values from dpic 2025.08.01): `with .corner at P` translates the
+    // whole path; a bare `at P` is `with .c`.
+    let d = draw(
+        "L: line from (1,1) right 1\n\
+         S: line up 1 with .n at L.e\n\
+         A: S.start\n\
+         T: line right 1 with .c at (0,0)\n\
+         B: T.start\n\
+         U: line down 1 right 1 with .start at (5,5)\n\
+         C: U.end\n\
+         V: line right 1 up 1 at (5,5)\n\
+         D: V.start\n\
+         W: line right 1 then up 1 with .ne at (5,5)\n\
+         E: W.start\n\
+         X: line from (0,0) to (1,0) with .c at (5,5)\n\
+         F: X.start\n\
+         Y: spline right 1 then up 1 with .start at (5,5)\n\
+         G: Y.end\n\
+         Z: move right 1 with .e at (5,5)\n\
+         H: Z.start",
+    );
+    assert_eq!(place_at(&d, "A"), (2.0, 0.0));
+    assert_eq!(place_at(&d, "B"), (-0.5, 0.0));
+    assert_eq!(place_at(&d, "C"), (6.0, 4.0));
+    assert_eq!(place_at(&d, "D"), (4.5, 4.5));
+    assert_eq!(place_at(&d, "E"), (4.0, 4.0));
+    assert_eq!(place_at(&d, "F"), (4.5, 5.0));
+    assert_eq!(place_at(&d, "G"), (6.0, 6.0));
+    assert_eq!(place_at(&d, "H"), (4.0, 5.0));
+
+    // the pen ends at the translated end, and `chop` applies after placement
+    let d = draw(
+        "L: arrow right 1 with .end at (5,5) chop 0.1\nA: L.start\nB: L.end\n\
+         line right 1 with .c at (5,5); box\nC: last box.w",
+    );
+    assert_eq!(place_at(&d, "A"), (4.1, 5.0));
+    assert_eq!(place_at(&d, "B"), (4.9, 5.0));
+    assert_eq!(place_at(&d, "C"), (5.5, 5.0));
+}
+
+#[test]
+fn then_after_to_adds_no_vertex() {
+    // #492: `to P then to Q` is `to P to Q` (dpic); the repeated vertex made
+    // a spline pass through P with a corner.
+    let a = draw("spline from (0,0) to (1,1) then to (2,0) then to (3,1)");
+    let b = draw("spline from (0,0) to (1,1) to (2,0) to (3,1)");
+    assert_eq!(a.shapes, b.shapes);
+    let Shape::Spline { pts, .. } = &a.shapes[0] else {
+        panic!()
+    };
+    assert_eq!(pts.len(), 4);
+    let a = draw("line from (0,0) to (1,1) then to (2,0)");
+    let Shape::Path { pts, .. } = &a.shapes[0] else {
+        panic!()
+    };
+    assert_eq!(pts.len(), 3);
+    // a direction after `then` still starts a new segment
+    let a = draw("line right 1 then up 1 then to (5,5)");
+    let Shape::Path { pts, .. } = &a.shapes[0] else {
+        panic!()
+    };
+    assert_eq!(pts.len(), 4);
+    // a zero-length segment that was asked for keeps its vertex (dpic): the
+    // repeated control point is how a spline is given a corner
+    let a = draw("spline right 1 then up 1 then up 0 then right 1");
+    let Shape::Spline { pts, .. } = &a.shapes[0] else {
+        panic!()
+    };
+    assert_eq!(pts.len(), 5);
+    assert_eq!(pts[2], pts[3]);
+    let a = draw("spline from (0,0) to (1,1) then up 0 then to (2,0)");
+    let Shape::Spline { pts, .. } = &a.shapes[0] else {
+        panic!()
+    };
+    assert_eq!(pts.len(), 4);
+}
+
+#[test]
+fn print_accepts_a_position() {
+    // #495: dpic prints a position as `(x,y)`
+    let d = draw(
+        "A:(0.5,2)\nB: box\nprint A\nprint B.ne\nprint (1,2)+(3,4)\n\
+         print 0.5 between A and B.c\nprint A.x\nprint (1+2)*3\nprint Here\nprint B",
+    );
+    assert_eq!(
+        d.diagnostics,
+        [
+            "(0.5,2)",
+            "(0.75,0.25)",
+            "(4,6)",
+            "(0.4375,1)",
+            "0.5",
+            "9",
+            "(0.75,0)",
+            "(0.375,0)"
+        ]
+    );
+    // a capitalised variable is still a number
+    let d = draw("Total = 3\nprint Total");
+    assert_eq!(d.diagnostics, ["3"]);
+    // ... also when the assignment is out of the parser's sight: only the
+    // run knows whether a name is a variable or a label
+    let d = draw("flag = 1\nif flag then { Total = 3 }\nprint Total\nprint Total+1");
+    assert_eq!(d.diagnostics, ["3", "4"]);
+    let d = draw("for i = 1 to 2 do { T[i] = i*2; print T[i] }");
+    assert_eq!(d.diagnostics, ["2", "4"]);
+    // position arithmetic on labels (values from dpic)
+    let d = draw("A:(1,2); B:(3,4)\nprint A+B\nprint A/2\nprint A-B");
+    assert_eq!(d.diagnostics, ["(4,6)", "(0.5,1)", "(-2,-2)"]);
+    // neither a variable nor a label: the scalar error, as before
+    let e = eval(&parse("print Nope").unwrap()).unwrap_err();
+    assert!(e.to_string().contains("variable not found"), "{e}");
+    // subscripted labels and subscripted variables
+    let d = draw("for k = 1 to 3 do { P[k]: (k,k*k) }\nx[2] = 7\nprint P[3]\nprint x[2]");
+    assert_eq!(d.diagnostics, ["(3,9)", "7"]);
+}

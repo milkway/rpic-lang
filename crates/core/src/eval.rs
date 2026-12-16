@@ -432,6 +432,44 @@ struct Placed {
     group_members: Vec<(String, usize)>,
 }
 
+/// A compass corner of an open multi-segment path: `.c` is the midpoint of
+/// the two ends, the others the extreme vertex in that direction (dpic).
+fn open_path_corner(points: &[Point], c: Corner) -> Point {
+    match c {
+        Corner::Center => (points[0] + *points.last().unwrap()) * 0.5,
+        Corner::Start => points[0],
+        Corner::End => *points.last().unwrap(),
+        _ => {
+            let mut best = points[0];
+            for p in points.iter().skip(1) {
+                let better = match c {
+                    Corner::N => p.y > best.y,
+                    Corner::S => p.y < best.y,
+                    Corner::E => p.x > best.x,
+                    Corner::W => p.x < best.x,
+                    Corner::Ne => {
+                        (p.y > best.y && p.x >= best.x) || (p.y >= best.y && p.x > best.x)
+                    }
+                    Corner::Se => {
+                        (p.y < best.y && p.x >= best.x) || (p.y <= best.y && p.x > best.x)
+                    }
+                    Corner::Sw => {
+                        (p.y < best.y && p.x <= best.x) || (p.y <= best.y && p.x < best.x)
+                    }
+                    Corner::Nw => {
+                        (p.y > best.y && p.x <= best.x) || (p.y >= best.y && p.x < best.x)
+                    }
+                    Corner::Center | Corner::Start | Corner::End => false,
+                };
+                if better {
+                    best = *p;
+                }
+            }
+            best
+        }
+    }
+}
+
 impl Placed {
     fn corner(&self, c: Corner) -> Point {
         match self.kind {
@@ -492,39 +530,7 @@ impl Placed {
                 _ => self.bbox_corner(c),
             };
         }
-        match c {
-            Corner::Center => (self.points[0] + *self.points.last().unwrap()) * 0.5,
-            Corner::Start => self.points[0],
-            Corner::End => *self.points.last().unwrap(),
-            _ => {
-                let mut best = self.points[0];
-                for p in self.points.iter().skip(1) {
-                    let better = match c {
-                        Corner::N => p.y > best.y,
-                        Corner::S => p.y < best.y,
-                        Corner::E => p.x > best.x,
-                        Corner::W => p.x < best.x,
-                        Corner::Ne => {
-                            (p.y > best.y && p.x >= best.x) || (p.y >= best.y && p.x > best.x)
-                        }
-                        Corner::Se => {
-                            (p.y < best.y && p.x >= best.x) || (p.y <= best.y && p.x > best.x)
-                        }
-                        Corner::Sw => {
-                            (p.y < best.y && p.x <= best.x) || (p.y <= best.y && p.x < best.x)
-                        }
-                        Corner::Nw => {
-                            (p.y > best.y && p.x <= best.x) || (p.y >= best.y && p.x < best.x)
-                        }
-                        Corner::Center | Corner::Start | Corner::End => false,
-                    };
-                    if better {
-                        best = *p;
-                    }
-                }
-                best
-            }
-        }
+        open_path_corner(&self.points, c)
     }
 
     fn brace_corner(&self, c: Corner) -> Point {
@@ -1082,6 +1088,23 @@ impl State {
                     let s = self.eval_stringexpr(se)?;
                     self.diagnostics.push(s);
                 }
+                PrintItem::Pos(pos) => {
+                    let p = self.eval_pos(pos)?;
+                    self.diagnostics
+                        .push(format!("({},{})", fmt_num(p.x), fmt_num(p.y)));
+                }
+                PrintItem::ExprOrPos(e, pos) => match self.eval_expr(e) {
+                    Ok(v) => self.diagnostics.push(fmt_num(v)),
+                    // not variables: labels; when it is neither, the
+                    // scalar error is the one to report
+                    Err(scalar) => match self.eval_pos(pos) {
+                        Ok(p) => {
+                            self.diagnostics
+                                .push(format!("({},{})", fmt_num(p.x), fmt_num(p.y)))
+                        }
+                        Err(_) => return Err(scalar),
+                    },
+                },
             },
             Stmt::Exec { command, arg_frame } => {
                 let src = unescape_exec_source(&self.eval_stringexpr(command)?);
@@ -1899,6 +1922,7 @@ impl State {
             // `arrowhead = 0` draws an open (two-stroke) head; anything else
             // (default 2) is a filled triangle.
             arrow_filled: self.env.get(EnvVar::Arrowhead).round() as i64 != 0,
+            arrow_notched: self.env.get(EnvVar::Arrowhead).round() as i64 == 3,
             ..Default::default()
         };
         let lt = self.env.get(EnvVar::Linethick);
@@ -2009,7 +2033,9 @@ impl State {
                 // pikchr-flavoured `thin`: a lighter stroke, ⅔ of `linethick`.
                 Attr::Thin => s.thick = Some(self.env.get(EnvVar::Linethick) * 2.0 / 3.0),
                 Attr::Arrowhead(_, Some(e)) => {
-                    s.arrow_filled = self.eval_expr(e)?.round() as i64 != 0;
+                    let kind = self.eval_expr(e)?.round() as i64;
+                    s.arrow_filled = kind != 0;
+                    s.arrow_notched = kind == 3;
                 }
                 _ => {}
             }

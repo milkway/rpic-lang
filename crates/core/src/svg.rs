@@ -660,9 +660,25 @@ impl Svg {
             let t = self.p(tip);
             let f = self.p(from);
             if style.arrow_filled {
-                let Some((l, p, r, _)) = filled_arrowhead_points(t, f, style) else {
+                let Some((l, p, r, se)) = filled_arrowhead_points(t, f, style) else {
                     return;
                 };
+                if style.arrow_notched {
+                    let n = arrowhead_notch(l, p, r, se);
+                    out.push_str(&format!(
+                        "<polygon stroke-width=\"0\" points=\"{},{} {},{} {},{} {},{}\" fill=\"{}\"/>\n",
+                        num(n.x),
+                        num(n.y),
+                        num(l.x),
+                        num(l.y),
+                        num(p.x),
+                        num(p.y),
+                        num(r.x),
+                        num(r.y),
+                        color
+                    ));
+                    return;
+                }
                 out.push_str(&format!(
                     "<polygon stroke-width=\"0\" points=\"{},{} {},{} {},{}\" fill=\"{}\"/>\n",
                     num(l.x),
@@ -1616,6 +1632,19 @@ fn filled_arrowhead_points(
         style.arrow_wid * PPI,
         thick_px(style),
     )
+}
+
+/// The back vertex of dpic's type-3 head: on the axis, two thirds of the
+/// head's height behind the tip, or where the shortened stroke ends when
+/// that is farther back (thick lines).
+pub(crate) fn arrowhead_notch(l: Point, p: Point, r: Point, stroke_end: Point) -> Point {
+    let back = (l + r) * 0.5 - p;
+    let ht = back.len();
+    if ht < 1e-12 {
+        return p;
+    }
+    let d = (ht * 2.0 / 3.0).max((stroke_end - p).len()).min(ht);
+    p + back / ht * d
 }
 
 pub(crate) fn filled_arrowhead_points_model(
@@ -2900,5 +2929,22 @@ mod tests {
                 "attribute not neutralised in `{src}`: {s}"
             );
         }
+    }
+
+    #[test]
+    fn arrowhead_type_3_is_notched() {
+        // #491: dpic's type 3 — points are dpic 2025.08.01's, byte for byte
+        let want = "points=\"42.666667,2.933333 39.466667,0.533333 49.066667,2.933333 39.466667,5.333333\"";
+        assert!(svg("line -> 3").contains(want));
+        assert!(svg("arrowhead = 3\narrow").contains(want));
+        // a thick line ends behind the two-thirds point: the notch follows it
+        assert!(
+            svg("linethick = 3\nline -> 3")
+                .contains("points=\"43.753789,4.4 42.4,2 52,4.4 42.4,6.8\"")
+        );
+        // types 1 and 2 keep the plain triangle
+        let tri = "points=\"39.466667,0.533333 49.066667,2.933333 39.466667,5.333333\"";
+        assert!(svg("line -> 1").contains(tri));
+        assert!(svg("arrow").contains(tri));
     }
 }

@@ -26,8 +26,25 @@ move
 box "same"
 .PE`} />
 
-Variables are **global** — an assignment inside a block or macro propagates
-out, exactly as in dpic.
+A variable lives in the block where it is assigned and in that block's
+sub-blocks, as in dpic; `:=` assigns to an existing outer variable. See
+[Blocks](/docs/blocks#variables-are-scoped-by-blocks).
+
+### Subscripts
+
+Variables and labels take a subscript in brackets, which can be any
+expression. It is a dpic extension of the original pic and the natural way
+to keep computed points:
+
+<PicExample code={`.PS
+n = 5
+for i = 1 to n do {
+  r[i] = 0.08 + 0.03*i
+  P[i]: (0.6*i, 0.4*sin(i*1.3))
+}
+for i = 1 to n do { circle rad r[i] at P[i] }
+for i = 1 to n-1 do { line from P[i] to P[i+1] chop r[i] chop r[i+1] }
+.PE`} />
 
 ## Expressions
 
@@ -43,7 +60,9 @@ for i = 0 to n-1 do {
 
 ## define
 
-Macros take up to nine arguments (`$1`…`$9`) and expand inline — they are
+Macros take any number of arguments (`$1`, `$2`, … `$10`, `$11`, … — like
+dpic, and unlike the original pic and GNU pic, which stop at `$9`) and expand
+inline — they are
 the reuse mechanism for geometry *and* for styles:
 
 <PicExample code={`.PS

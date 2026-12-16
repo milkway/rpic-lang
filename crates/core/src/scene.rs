@@ -1058,10 +1058,14 @@ impl<'a> Sc<'a> {
         let mut heads: Vec<String> = Vec::new();
         let mut head = |at: &str, tip: Point, from: Point| {
             if style.arrow_filled {
-                if let Some((l, p, r, _)) = svg::filled_arrowhead_points_model(tip, from, style) {
-                    heads.push(format!(
-                        "{{\"at\":\"{at}\",\"filled\":true,\"points\":{}}}",
+                if let Some((l, p, r, se)) = svg::filled_arrowhead_points_model(tip, from, style) {
+                    let pts = if style.arrow_notched {
+                        spoints(&[svg::arrowhead_notch(l, p, r, se), l, p, r])
+                    } else {
                         spoints(&[l, p, r])
+                    };
+                    heads.push(format!(
+                        "{{\"at\":\"{at}\",\"filled\":true,\"points\":{pts}}}"
                     ));
                 }
             } else if let Some((l, p, r)) = svg::open_arrowhead_points_model(tip, from, style) {

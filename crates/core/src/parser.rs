@@ -1772,7 +1772,12 @@ enum StmtForm {
 
 /// Whether `t` ends a statement (incl. the end of a labelled call's group).
 fn at_stmt_end(t: &Token) -> bool {
-    matches!(t, Token::Newline | Token::Eof | Token::CallClose)
+    // `]` and `}` end a statement too: `[right]`, `{ up }`, `[box; right]`
+    // are valid dpic (#490).
+    matches!(
+        t,
+        Token::Newline | Token::Eof | Token::CallClose | Token::RightBrack | Token::RightBrace
+    )
 }
 
 struct Parser {
@@ -2168,6 +2173,9 @@ impl Parser {
         let span = Some(self.cur_span());
         let label = self.parse_label()?;
         self.expect(&Token::Colon)?;
+        // dpic lets newlines separate a label from its object; circuit_macros
+        // emits that for every labelled element (#498).
+        self.skip_newlines();
         if self.at(&Token::CallOpen) {
             let call_site = self.toks[self.idx].call_site.clone();
             self.bump();
@@ -2285,7 +2293,26 @@ impl Parser {
         let item = if self.at_string_start() {
             PrintItem::Str(self.parse_stringexpr()?)
         } else {
-            PrintItem::Expr(self.parse_expr()?)
+            // A scalar first (`print A.x`, `print (1+2)*3`); when that does
+            // not parse to the end of the statement, a position
+            // (`print B.ne`, `print (1,2)+(3,4)`), as dpic accepts (#495).
+            // `print A` and `print A+B` parse both ways, and the run decides.
+            let save = self.idx;
+            let scalar = self.parse_expr();
+            let scalar_end = self.idx;
+            let scalar_ok = scalar.is_ok() && at_stmt_end(self.cur());
+            self.idx = save;
+            let pos = self.parse_position();
+            let pos_ok = pos.is_ok() && at_stmt_end(self.cur());
+            match (scalar, pos) {
+                (Ok(e), Ok(p)) if scalar_ok && pos_ok => PrintItem::ExprOrPos(e, p),
+                (_, Ok(p)) if pos_ok && !scalar_ok => PrintItem::Pos(p),
+                (Ok(e), _) => {
+                    self.idx = scalar_end;
+                    PrintItem::Expr(e)
+                }
+                (Err(e), _) => return Err(e),
+            }
         };
         Ok(Stmt::Print(item))
     }
@@ -4680,5 +4707,42 @@ box
         // define is consumed by the preprocessor and expanded
         let p = parse("define e { box }\ne\ne").unwrap();
         assert_eq!(p.stmts.len(), 2);
+    }
+
+    #[test]
+    fn direction_ends_at_a_closing_bracket_or_brace() {
+        // #490: dpic accepts a direction as the last statement before `]`/`}`.
+        for src in [
+            ".PS\n[right]\n.PE",
+            ".PS\n[ up ]\n.PE",
+            ".PS\n[box; right]\n.PE",
+            ".PS\n{right}\nbox\n.PE",
+            ".PS\n{ box; down }\nbox\n.PE",
+            ".PS\n[right; box]\n.PE",
+        ] {
+            parse(src).unwrap_or_else(|e| panic!("{src:?}: {e}"));
+        }
+        let p = pic(".PS\n[box; right]\n.PE");
+        match &p.stmts[0] {
+            Stmt::Object { object, .. } => match &object.kind {
+                ObjectKind::Block(body) => {
+                    assert!(matches!(body.last(), Some(Stmt::Direction(_))));
+                }
+                other => panic!("expected a block, got {other:?}"),
+            },
+            other => panic!("expected an object, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn newlines_between_a_label_and_its_object() {
+        // #498: circuit_macros emits `D1:` followed by blank lines and then
+        // the element; dpic accepts it.
+        let p = pic(".PS\nD1:\n\n  line up 0.5\nP:\n (1,2)\n.PE");
+        assert!(matches!(&p.stmts[0], Stmt::Object { label: Some(_), .. }));
+        assert!(matches!(&p.stmts[1], Stmt::Place { .. }));
+        // a label with nothing after it is still an error
+        assert!(parse(".PS\nD1:\n.PE").is_err());
+        assert!(parse(".PS\n[ D1:\n ]\n.PE").is_err());
     }
 }

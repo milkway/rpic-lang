@@ -10,6 +10,35 @@ resolves to the latest version.
 
 ## [Unreleased]
 
+### Added
+
+- The CLI reads the source from standard input when no file is given and
+  something is piped in, or when the file is `-`: `m4 svg.m4 fig.m4 | rpic`,
+  `rpic < fig.pic`. Diagnostics name it `<stdin>`; `copy "file"` resolves
+  against the working directory (#489).
+- `print` accepts a position and prints `(x,y)`, as dpic does: `print A`,
+  `print B.ne`, `print (1,2)+(3,4)` (#495).
+- dpic's arrowhead type 3 (`line -> 3`, `arrowhead = 3`): the filled head
+  with a notched back, point for point as dpic draws it, in the SVG and in
+  the scene. It used to be accepted and drawn as the plain triangle. Arc
+  heads keep the plain head (#491).
+
+### Fixed
+
+- A direction is accepted as the last statement before `]` or `}` (`[right]`,
+  `{right}`, `[box; right]`), as in dpic (#490).
+- `with .corner at P` (and a bare `at P`, which is `with .c`) places a
+  `line`, `arrow`, `move` or `spline` by that corner, as in dpic; it used to
+  be ignored without a warning. circuit_macros places elements this way
+  (`source(up_ dimen_ with .n at L2.e)`). `examples/dpic/manual/man10.pic`
+  now has dpic's layout (#497).
+- `to P then to Q` no longer repeats the vertex `P`. In a spline the repeated
+  vertex drew a corner where dpic draws a smooth curve; in a line it was
+  invisible but present in the output (#492).
+- Newlines may separate a label from its object (`D1:` then the object on a
+  later line), as in dpic. circuit_macros emits this for every labelled
+  element (#498).
+
 ## [0.19.2] - 2026-12-06
 
 ### Added

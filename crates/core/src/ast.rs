@@ -204,6 +204,12 @@ pub enum Stmt {
 pub enum PrintItem {
     Str(StringExpr),
     Expr(Expr),
+    /// `print <position>` — printed as `(x,y)`, as dpic does.
+    Pos(Position),
+    /// An operand that reads both ways (`print A`, `print A+B`): a scalar
+    /// when its names are variables, otherwise a position. Only the run
+    /// knows which — a variable may be assigned inside an `if` or a `for`.
+    ExprOrPos(Expr, Position),
 }
 
 /// A `draggable` interaction directive (rpic extension).
