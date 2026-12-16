@@ -2293,7 +2293,36 @@ impl Parser {
         let item = if self.at_string_start() {
             PrintItem::Str(self.parse_stringexpr()?)
         } else {
-            PrintItem::Expr(self.parse_expr()?)
+            // A scalar first (`print A.x`, `print (1+2)*3`); when that does
+            // not parse to the end of the statement, a position (`print A`,
+            // `print B.ne`, `print (1,2)+(3,4)`), as dpic accepts (#495).
+            let save = self.idx;
+            match self.parse_expr() {
+                // a capitalised name (`A`, `P[3]`) that was never assigned is
+                // a label
+                Ok(Expr::Var(n, _))
+                    if at_stmt_end(self.cur())
+                        && n.starts_with(|c: char| c.is_ascii_uppercase())
+                        && !self.assigned.contains(&n) =>
+                {
+                    self.idx = save;
+                    PrintItem::Pos(self.parse_position()?)
+                }
+                Ok(e) if at_stmt_end(self.cur()) => PrintItem::Expr(e),
+                scalar => {
+                    self.idx = save;
+                    match self.parse_position() {
+                        Ok(pos) if at_stmt_end(self.cur()) => PrintItem::Pos(pos),
+                        _ => {
+                            self.idx = save;
+                            PrintItem::Expr(match scalar {
+                                Ok(e) => e,
+                                Err(_) => self.parse_expr()?,
+                            })
+                        }
+                    }
+                }
+            }
         };
         Ok(Stmt::Print(item))
     }

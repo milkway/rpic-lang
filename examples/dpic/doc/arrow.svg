@@ -8,7 +8,7 @@
 </g>
 <g id="s2">
 <line x1="153.866667" y1="20.04" x2="198.568182" y2="20.04" stroke="black" stroke-width="1.6"/>
-<polygon stroke-width="0" points="187.466667,16.44 201.866667,20.04 187.466667,23.64" fill="black"/>
+<polygon stroke-width="0" points="192.266667,20.04 187.466667,16.44 201.866667,20.04 187.466667,23.64" fill="black"/>
 </g>
 <g id="s3">
 <text font-size="11pt" stroke-width="0.266667" fill="black" x="151.2" y="24.88" text-anchor="end">\tt arrowhead = 3</text>

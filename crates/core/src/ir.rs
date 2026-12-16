@@ -333,6 +333,9 @@ pub struct Style {
     /// Filled (solid triangle, `arrowhead=2`) vs open (two strokes,
     /// `arrowhead=0`).
     pub arrow_filled: bool,
+    /// dpic's arrowhead type 3 (`arrowhead = 3`, `line -> 3`): the filled
+    /// head with a notched back. Implies `arrow_filled`.
+    pub arrow_notched: bool,
 }
 
 impl Default for Style {
@@ -351,6 +354,7 @@ impl Default for Style {
             arrow_ht: 0.1,
             arrow_wid: 0.05,
             arrow_filled: true,
+            arrow_notched: false,
         }
     }
 }

@@ -204,6 +204,8 @@ pub enum Stmt {
 pub enum PrintItem {
     Str(StringExpr),
     Expr(Expr),
+    /// `print <position>` — printed as `(x,y)`, as dpic does.
+    Pos(Position),
 }
 
 /// A `draggable` interaction directive (rpic extension).

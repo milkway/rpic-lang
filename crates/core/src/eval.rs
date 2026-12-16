@@ -1088,6 +1088,11 @@ impl State {
                     let s = self.eval_stringexpr(se)?;
                     self.diagnostics.push(s);
                 }
+                PrintItem::Pos(pos) => {
+                    let p = self.eval_pos(pos)?;
+                    self.diagnostics
+                        .push(format!("({},{})", fmt_num(p.x), fmt_num(p.y)));
+                }
             },
             Stmt::Exec { command, arg_frame } => {
                 let src = unescape_exec_source(&self.eval_stringexpr(command)?);
@@ -1905,6 +1910,7 @@ impl State {
             // `arrowhead = 0` draws an open (two-stroke) head; anything else
             // (default 2) is a filled triangle.
             arrow_filled: self.env.get(EnvVar::Arrowhead).round() as i64 != 0,
+            arrow_notched: self.env.get(EnvVar::Arrowhead).round() as i64 == 3,
             ..Default::default()
         };
         let lt = self.env.get(EnvVar::Linethick);
@@ -2015,7 +2021,9 @@ impl State {
                 // pikchr-flavoured `thin`: a lighter stroke, ⅔ of `linethick`.
                 Attr::Thin => s.thick = Some(self.env.get(EnvVar::Linethick) * 2.0 / 3.0),
                 Attr::Arrowhead(_, Some(e)) => {
-                    s.arrow_filled = self.eval_expr(e)?.round() as i64 != 0;
+                    let kind = self.eval_expr(e)?.round() as i64;
+                    s.arrow_filled = kind != 0;
+                    s.arrow_notched = kind == 3;
                 }
                 _ => {}
             }

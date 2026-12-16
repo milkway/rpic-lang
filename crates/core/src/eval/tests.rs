@@ -3921,3 +3921,31 @@ fn then_after_to_adds_no_vertex() {
     };
     assert_eq!(pts.len(), 4);
 }
+
+#[test]
+fn print_accepts_a_position() {
+    // #495: dpic prints a position as `(x,y)`
+    let d = draw(
+        "A:(0.5,2)\nB: box\nprint A\nprint B.ne\nprint (1,2)+(3,4)\n\
+         print 0.5 between A and B.c\nprint A.x\nprint (1+2)*3\nprint Here\nprint B",
+    );
+    assert_eq!(
+        d.diagnostics,
+        [
+            "(0.5,2)",
+            "(0.75,0.25)",
+            "(4,6)",
+            "(0.4375,1)",
+            "0.5",
+            "9",
+            "(0.75,0)",
+            "(0.375,0)"
+        ]
+    );
+    // a capitalised variable is still a number
+    let d = draw("Total = 3\nprint Total");
+    assert_eq!(d.diagnostics, ["3"]);
+    // subscripted labels and subscripted variables
+    let d = draw("for k = 1 to 3 do { P[k]: (k,k*k) }\nx[2] = 7\nprint P[3]\nprint x[2]");
+    assert_eq!(d.diagnostics, ["(3,9)", "7"]);
+}
