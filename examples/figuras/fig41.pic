@@ -1,15 +1,16 @@
 define include {}
 define cct_init {}
-dimen_ = 0.1
+define dimen_ {linewid}
 define right_ {right}
 define left_ {left}
 define up_ {up}
 define down_ {down}
 .PS
+texlabels = 1; margin = 0.12
 include(libcct.m4)
 cct_init
 linethick=linethick*(1.5)
-X2:line -> right_ dimen_*1; move to X2.w; "{\small entrada}" rjust;
+X2:line -> right_ dimen_*1; move to X2.w; "entrada" small rjust;
 T:circle radius dimen_/3 with .w at X2.end; "$i$" at T.c
 X1:line -> "$w_{_{ij}}$" below from T.e right_ dimen_*1
 T2:circle radius dimen_/3 with .w at X1.end; "$j$" at T2.c

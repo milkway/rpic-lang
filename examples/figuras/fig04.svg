@@ -1,59 +1,59 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="171.466667" height="69.6" viewBox="0 0 171.466667 69.6" font-family="sans-serif" font-size="14.666667" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="311.733333" height="139.2" viewBox="0 0 311.733333 139.2" font-family="sans-serif" font-size="14.666667" fill="none">
 <g id="s0">
-<line x1="36" y1="39.6" x2="35.852273" y2="39.6" stroke="black" stroke-width="2.4"/>
-<polygon stroke-width="0" points="31.2,37.2 40.8,39.6 31.2,42" fill="black"/>
+<line x1="22.666667" y1="67.2" x2="41.71894" y2="67.2" stroke="black" stroke-width="2.4"/>
+<polygon stroke-width="0" points="37.066667,64.8 46.666667,67.2 37.066667,69.6" fill="black"/>
 </g>
 <g id="s1">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="33.333333" y="44.44" text-anchor="end">RF</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="20" y="72.04" text-anchor="end">RF</text>
 </g>
 <g id="s2">
-<circle cx="43.2" cy="39.6" r="2.4" fill="none" stroke="black" stroke-width="2.4"/>
+<circle cx="58.666667" cy="67.2" r="12" fill="none" stroke="black" stroke-width="2.4"/>
 </g>
 <g id="s3">
-<line x1="45.6" y1="39.6" x2="45.452273" y2="39.6" stroke="black" stroke-width="2.4"/>
-<polygon stroke-width="0" points="40.8,37.2 50.4,39.6 40.8,42" fill="black"/>
+<line x1="70.666667" y1="67.2" x2="89.71894" y2="67.2" stroke="black" stroke-width="2.4"/>
+<polygon stroke-width="0" points="85.066667,64.8 94.666667,67.2 85.066667,69.6" fill="black"/>
 </g>
 <g id="s4">
-<rect x="50.4" y="36" width="9.6" height="7.2" fill="none" stroke="black" stroke-width="2.4"/>
-<text font-size="11pt" stroke-width="0.2pt" fill="black" x="55.2" y="44.44" text-anchor="middle"> $A$ </text>
+<rect x="94.666667" y="49.2" width="48" height="36" fill="none" stroke="black" stroke-width="2.4"/>
+<svg x="113.166667" y="62.188913" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 11 10.022173" width="11" height="10.022173"><path d="M3.681334 10.022173 Q3.432 10.022173 2.889333 10.007506 Q2.346667 9.99284 2.068 9.99284 Q1.026667 9.99284 0.733333 10.022173 L0.616 10.022173 Q0.528 9.934173 0.520667 9.897507 Q0.513333 9.86084 0.557333 9.626173 Q0.616 9.435506 0.645333 9.391506 L0.704 9.347507 L0.909333 9.347507 Q1.936 9.303506 2.405334 8.614173 Q2.493333 8.526173 5.067334 4.133506 Q7.641334 -0.259161 7.670667 -0.303161 Q7.744 -0.435161 7.81 -0.457161 Q7.876 -0.479161 8.14 -0.479161 L8.389334 -0.479161 Q8.477334 -0.34716 8.477334 -0.332494 L8.888 4.40484 Q9.298667 9.142173 9.328 9.186172 Q9.401334 9.347507 10.281334 9.347507 Q10.589334 9.347507 10.633334 9.450172 Q10.648001 9.50884 10.604 9.699506 Q10.56 9.919506 10.523334 9.97084 Q10.486667 10.022173 10.325334 10.022173 Q10.061334 10.022173 9.452667 10.007506 Q8.844 9.99284 8.477334 9.99284 Q7.098667 9.99284 6.673334 10.022173 L6.497334 10.022173 Q6.409334 9.934173 6.402 9.897507 Q6.394667 9.86084 6.438667 9.626173 Q6.497334 9.435506 6.526667 9.391506 L6.585333 9.347507 L6.878667 9.347507 Q7.670667 9.318172 7.817334 9.098173 L7.641334 6.898173 L4.150667 6.898173 L3.652 7.748839 Q3.124 8.628839 3.109334 8.702173 Q3.050667 8.819506 3.050667 8.922173 Q3.050667 9.288839 3.725333 9.347507 Q4.004 9.347507 4.004 9.494173 Q4.004 9.567506 3.96 9.699506 Q3.916 9.90484 3.872 9.963507 Q3.828 10.022173 3.681334 10.022173 L3.681334 10.022173 Z M7.568 6.208839 Q7.26 1.852839 7.186667 1.779506 L6.790667 2.410172 Q6.556 2.806173 5.866667 3.979506 L4.546667 6.208839 L6.057333 6.223506 Q7.568 6.223506 7.568 6.208839 L7.568 6.208839 Z" fill="rgba(0,0,0,1)" fill-rule="nonzero" stroke="none"/></svg>
 </g>
 <g id="s5">
-<line x1="60" y1="39.6" x2="64.652273" y2="39.6" stroke="black" stroke-width="2.4"/>
-<polygon stroke-width="0" points="60,37.2 69.6,39.6 60,42" fill="black"/>
+<line x1="142.666667" y1="67.2" x2="185.71894" y2="67.2" stroke="black" stroke-width="2.4"/>
+<polygon stroke-width="0" points="181.066667,64.8 190.666667,67.2 181.066667,69.6" fill="black"/>
 </g>
 <g id="s6">
-<polyline points="64.8,39.6 64.8,49.2 64.947727,49.2" fill="none" stroke="black" stroke-width="2.4"/>
-<polygon stroke-width="0" points="69.6,51.6 60,49.2 69.6,46.8" fill="black"/>
+<polyline points="166.666667,67.2 166.666667,115.2 147.614393,115.2" fill="none" stroke="black" stroke-width="2.4"/>
+<polygon stroke-width="0" points="152.266667,117.6 142.666667,115.2 152.266667,112.8" fill="black"/>
 </g>
 <g id="s7">
-<rect x="50.4" y="45.6" width="9.6" height="7.2" fill="none" stroke="black" stroke-width="2.4"/>
-<text font-size="11pt" stroke-width="0.2pt" fill="black" x="55.2" y="54.04" text-anchor="middle">$\beta$</text>
+<rect x="94.666667" y="97.2" width="48" height="36" fill="none" stroke="black" stroke-width="2.4"/>
+<svg x="114.13166" y="108.681547" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9.070013 13.036907" width="9.070013" height="13.036907"><path d="M0.425333 13.030453 Q0.337333 12.942453 0.337333 12.91312 Q0.337333 12.86912 1.503333 8.219786 Q2.669333 3.570453 2.728 3.365119 Q3.124 2.13312 3.828 1.253119 Q4.209333 0.754453 4.532 0.534452 Q5.192 -0.022881 6.013333 -0.140214 Q6.042667 -0.140214 6.152667 -0.147548 Q6.262667 -0.154881 6.321333 -0.154881 Q7.245334 -0.154881 7.824667 0.39512 Q8.404 0.945119 8.404 1.825119 Q8.404 2.543786 7.993334 3.225786 Q7.582667 3.907786 6.878667 4.37712 L7.069334 4.567786 Q7.817334 5.315786 7.817334 6.48912 Q7.817334 7.999786 6.776 9.04112 Q5.734667 10.082453 4.312 10.302453 Q4.165333 10.331786 3.769333 10.331786 Q2.464 10.331786 1.906667 9.319786 L1.848 9.231787 L0.909333 12.942453 Q0.88 13.030453 0.616 13.030453 L0.425333 13.030453 L0.425333 13.030453 Z M5.177333 3.863786 Q5.734667 3.863786 6.262667 4.039786 L6.350667 3.966453 Q7.128 3.394453 7.348 1.971786 Q7.377334 1.839786 7.377334 1.487786 Q7.377334 1.223786 7.362667 1.150453 Q7.157333 0.402452 6.248 0.402452 Q5.94 0.402452 5.72 0.46112 Q4.957334 0.666452 4.312 1.480453 Q3.666667 2.294453 3.285333 3.511786 Q3.212 3.746453 2.728 5.667786 Q2.244 7.589119 2.229333 7.72112 Q2.214667 7.794453 2.214667 8.029119 Q2.214667 8.850452 2.647333 9.32712 Q3.08 9.803786 3.813334 9.803786 Q5.133334 9.803786 5.881333 8.755119 Q6.629333 7.706453 6.702667 6.181119 L6.702667 6.09312 Q6.702667 5.242453 6.189333 4.729119 Q5.573334 4.934453 4.942667 4.934453 Q3.784 4.934453 3.784 4.479786 Q3.784 4.37712 3.828 4.274453 Q4.033333 3.863786 5.177333 3.863786 L5.177333 3.863786 Z" fill="rgba(0,0,0,1)" fill-rule="nonzero" stroke="none"/></svg>
 </g>
 <g id="s8">
-<polyline points="50.4,49.2 2.4,49.2 2.4,1.2 39.701429,38.501429" fill="none" stroke="black" stroke-width="2.4"/>
-<polygon stroke-width="0" points="38.108831,33.514719 43.2,42 34.714719,36.908831" fill="black"/>
+<polyline points="94.666667,115.2 46.666667,115.2 46.666667,67.2 55.168096,75.701429" fill="none" stroke="black" stroke-width="2.4"/>
+<polygon stroke-width="0" points="53.575498,70.714719 58.666667,79.2 50.181385,74.108831" fill="black"/>
 </g>
 <g id="s9">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="43.2" y="44.44" text-anchor="middle">$+$</text>
+<svg x="52.962947" y="62.31116" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 11.40744 9.77768" width="11.40744" height="9.77768"><path d="M0.821333 4.88884 Q0.821333 4.698174 1.026667 4.595507 L5.412 4.595507 L5.412 2.395506 L5.426667 0.195506 Q5.573334 0.00484 5.705334 0.00484 Q5.896 0.00484 5.998667 0.22484 L5.998667 4.595507 L10.369333 4.595507 Q10.589334 4.71284 10.589334 4.88884 Q10.589334 5.06484 10.369333 5.182173 L5.998667 5.182173 L5.998667 9.55284 Q5.896 9.758173 5.705334 9.758173 Q5.514667 9.758173 5.412 9.55284 L5.412 5.182173 L1.026667 5.182173 Q0.821333 5.079507 0.821333 4.88884 L0.821333 4.88884 Z" fill="rgba(0,0,0,1)" fill-rule="nonzero" stroke="none"/></svg>
 </g>
 <g id="s10">
-<rect x="69.6" y="15.6" width="72" height="48" fill="none" stroke="black" stroke-width="2.4"/>
-<text font-size="11pt" stroke-width="0.2pt" fill="black" x="105.6" y="37.106667" text-anchor="middle">{\small Detetor de}</text>
-<text font-size="11pt" stroke-width="0.2pt" fill="black" x="105.6" y="51.773333" text-anchor="middle">{\small envelope}</text>
+<rect x="190.666667" y="43.2" width="72" height="48" fill="none" stroke="black" stroke-width="2.4"/>
+<text font-size="7.7pt" stroke-width="0.2pt" fill="black" x="226.666667" y="66.906667" text-anchor="middle">Detetor de</text>
+<text font-size="7.7pt" stroke-width="0.2pt" fill="black" x="226.666667" y="81.573333" text-anchor="middle">envelope</text>
 </g>
 <g id="s11">
-<line x1="141.6" y1="39.6" x2="141.452273" y2="39.6" stroke="black" stroke-width="2.4"/>
-<polygon stroke-width="0" points="136.8,37.2 146.4,39.6 136.8,42" fill="black"/>
+<line x1="262.666667" y1="67.2" x2="281.71894" y2="67.2" stroke="black" stroke-width="2.4"/>
+<polygon stroke-width="0" points="277.066667,64.8 286.666667,67.2 277.066667,69.6" fill="black"/>
 </g>
 <g id="s12">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="149.066667" y="44.44" text-anchor="start">BF</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="289.333333" y="72.04" text-anchor="start">BF</text>
 </g>
 <g id="s13">
-<line x1="55.2" y1="31.052273" x2="55.2" y2="31.2" stroke="black" stroke-width="2.4"/>
-<polygon stroke-width="0" points="57.6,26.4 55.2,36 52.8,26.4" fill="black"/>
+<line x1="118.666667" y1="44.252273" x2="118.666667" y2="25.2" stroke="black" stroke-width="2.4"/>
+<polygon stroke-width="0" points="121.066667,39.6 118.666667,49.2 116.266667,39.6" fill="black"/>
 </g>
 <g id="s14">
-<rect x="51.6" y="26.4" width="7.2" height="4.8" fill="none" stroke="black" stroke-width="2.4"/>
-<text font-size="11pt" stroke-width="0.2pt" fill="black" x="55.2" y="33.64" text-anchor="middle">oct</text>
+<rect x="100.666667" y="1.2" width="36" height="24" fill="none" stroke="black" stroke-width="2.4"/>
+<text font-size="11pt" stroke-width="0.2pt" fill="black" x="118.666667" y="18.04" text-anchor="middle">oct</text>
 </g>
 </svg>

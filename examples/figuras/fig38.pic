@@ -1,11 +1,12 @@
 define include {}
 define cct_init {}
-dimen_ = 0.1
+define dimen_ {linewid}
 define right_ {right}
 define left_ {left}
 define up_ {up}
 define down_ {down}
 .PS
+texlabels = 1
 include(libcct.m4); cct_init; linethick=linethick*(1.5)
 dimen_=dimen_; Origem:(0,0)
 C1:circle radius dimen_/6 with .c at (0,0)
@@ -36,7 +37,7 @@ line from C7.se to C11.nw; line from C7.se to C12.nw
 line from C8.e to C11.w; line from C8.se to C12.nw
 line from C9.ne to C11.sw; line from C9.e to C12.w
 line from C10.ne to C11.sw; line from C10.ne to C12.sw
-"{\tiny Camadas Intermediárias}" at C3.c + (.35,.2)
-"{\tiny Camada de Entrada}" at (-.5,(C1.c.y +C2.c.y)/2)
-"{\tiny Camada de Saída}" at (C11.c.x+ .4,(C11.c.y +C12.c.y)/2)
+"Camadas Intermediárias" fontsize 6 at C3.c + (.35,.2)
+"Camada de Entrada" fontsize 6 at (-.5,(C1.c.y +C2.c.y)/2)
+"Camada de Saída" fontsize 6 at (C11.c.x+ .4,(C11.c.y +C12.c.y)/2)
 .PE

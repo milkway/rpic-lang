@@ -1,5 +1,7 @@
 copy "circuit_macros.pic"
 .PS
+texlabels = 1
+margin = 0.27
 include(libcct.m4); cct_init; linethick=linethick*(1.5)
 dimen_=dimen_; K1:circle radius .05; L0:line right_ dimen_/4;
 Q1:bi_tr(up_ dimen_,); line from Q1.E down_ dimen_/4;
