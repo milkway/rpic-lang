@@ -10,6 +10,14 @@ resolves to the latest version.
 
 ## [Unreleased]
 
+### Fixed
+
+- A direction is accepted as the last statement before `]` or `}` (`[right]`,
+  `{right}`, `[box; right]`), as in dpic (#490).
+- Newlines may separate a label from its object (`D1:` then the object on a
+  later line), as in dpic. circuit_macros emits this for every labelled
+  element (#498).
+
 ## [0.19.2] - 2026-12-06
 
 ### Added
