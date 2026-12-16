@@ -668,7 +668,11 @@ fn expand(
                     t.call_site = Some(std::sync::Arc::clone(&site));
                 }
                 let expanded = expand(&sub, macros, depth + 1, includes)?;
-                if follows_label(&out) && expansion_is_group(&expanded) {
+                // across a newline only a macro that expands to something is
+                // the label's: an empty one leaves the label to what comes
+                // next, as in dpic
+                let empty = expanded.iter().all(|t| t.tok == Token::Newline);
+                if follows_label(&out, !empty) && expansion_is_group(&expanded) {
                     // `X1: m(…)` whose expansion the label cannot take the
                     // classic way: bracket it so the parser gives the label
                     // to the call's whole group (DECISIONS E3)
@@ -713,8 +717,16 @@ fn expand(
 
 /// Whether `out` ends with a statement label and its colon (`X1:` or
 /// `X[i]:`), i.e. a macro call starting here is a labelled call.
-fn follows_label(out: &[Spanned]) -> bool {
-    let Some((colon, rest)) = out.split_last() else {
+fn follows_label(out: &[Spanned], across_newlines: bool) -> bool {
+    // newlines may separate a label from what it names (#498)
+    let end = if across_newlines {
+        out.iter()
+            .rposition(|s| s.tok != Token::Newline)
+            .map_or(0, |i| i + 1)
+    } else {
+        out.len()
+    };
+    let Some((colon, rest)) = out[..end].split_last() else {
         return false;
     };
     if colon.tok != Token::Colon {
@@ -3189,7 +3201,11 @@ impl Parser {
 
     fn parse_position_inner(&mut self) -> PResult<Position> {
         let mut left = self.parse_pos_mul()?;
+        // a flat chain builds a left-deep tree without passing `descend`
+        let mut ops = 0u32;
         loop {
+            ops += 1;
+            self.check_expr_chain(ops)?;
             let sign = if self.at(&Token::Plus) {
                 Sign::Plus
             } else if self.at(&Token::Minus) {
@@ -3207,7 +3223,10 @@ impl Parser {
     /// Scaling a position by a scalar: `p * s`, `p / s` (binds tighter than ±).
     fn parse_pos_mul(&mut self) -> PResult<Position> {
         let mut left = self.parse_pos_primary()?;
+        let mut ops = 0u32;
         loop {
+            ops += 1;
+            self.check_expr_chain(ops)?;
             if self.eat(&Token::Mult) {
                 left = Position::Scale(Box::new(left), self.parse_unary()?, false);
             } else if self.eat(&Token::Div) {

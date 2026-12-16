@@ -32,6 +32,20 @@ resolves to the latest version.
 
 ### Fixed
 
+- Found by a review of the changes since 0.19.2, each checked against dpic:
+  `with .corner at P` / `at P` on a path with `then` belongs to the segment
+  it is written in (only the last segment's moves the path), the last of
+  several counts, and it is read where it stands; a last segment of zero
+  length after `then` is kept (`line to P then up 0 chop .1`); `same` works
+  on either side of `then`; `wid`/`ht` size the arrowheads of a line, and
+  zero leaves the default (`arc -> 3 ht 0` no longer collapses the head); a
+  plain `->` after `-> 3` is the default head again.
+- `print A` shows a position in user units (it ignored `scale`), and a
+  subscript with a side effect (`print A[(i=i+1)]`) runs once.
+- A label followed by a newline names the macro call after it
+  (`A:⏎ m()`), as it names an object.
+- A long chain of position operators is refused instead of overflowing the
+  stack, and `rpic | head` no longer panics on the closed pipe.
 - A leading `then` (`line then right 1`, `line from A then to B`) closes an
   empty first segment, which is the default move in the current direction —
   dpic's reading. rpic added nothing there, or a repeated start vertex before

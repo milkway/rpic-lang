@@ -4007,3 +4007,116 @@ fn print_accepts_a_position() {
     let d = draw("for k = 1 to 3 do { P[k]: (k,k*k) }\nx[2] = 7\nprint P[3]\nprint x[2]");
     assert_eq!(d.diagnostics, ["(3,9)", "7"]);
 }
+
+// ---- review of 2026-12: every value below is dpic's (2025.08.01) ---------
+
+fn printed(src: &str) -> Vec<String> {
+    draw(src).diagnostics
+}
+
+#[test]
+fn print_decides_scalar_or_position_before_evaluating() {
+    // the subscript's assignment ran twice when both readings were tried
+    assert_eq!(
+        printed("i = 0\nA[1]: (1,1)\nA[2]: (2,2)\nprint A[(i=i+1)]\nprint i"),
+        ["(1,1)", "1"]
+    );
+    assert_eq!(
+        printed("Total = 3\nprint Total\nA: (1,2)\nB: (3,4)\nprint A+B\nprint A"),
+        ["3", "(4,6)", "(1,2)"]
+    );
+}
+
+#[test]
+fn print_shows_positions_in_user_units() {
+    assert_eq!(
+        printed("scale = 2\nA: (4,6)\nprint A\nprint A.x\nprint (4,6)"),
+        ["(4,6)", "4", "(4,6)"]
+    );
+}
+
+#[test]
+fn placement_on_a_path_belongs_to_its_last_segment() {
+    let start = |src: &str| printed(&format!("{src}\nprint last line.start"));
+    // before a `then` it places nothing
+    assert_eq!(
+        start("line right 1 with .end at (5,5) then up 1"),
+        ["(0,0)"]
+    );
+    assert_eq!(start("line right 1 at (5,5) then up 1"), ["(0,0)"]);
+    // in the last segment it moves the whole path
+    assert_eq!(
+        start("line right 1 then up 1 with .end at (5,5)"),
+        ["(4,4)"]
+    );
+    assert_eq!(start("line right 1 then up 1 at (5,5)"), ["(4.5,4.5)"]);
+    // the last of several counts
+    assert_eq!(
+        start("line right 1 with .w at (1,1) with .e at (4,4)"),
+        ["(3,4)"]
+    );
+    assert_eq!(start("line at (1,1) at (4,4)"), ["(3.75,4)"]);
+    // and it is read where it stands
+    assert_eq!(
+        printed("i = 1\nline at (i,0) right (i=2)\nprint Here"),
+        ["(2,0)"]
+    );
+}
+
+#[test]
+fn zero_length_last_segment_is_kept_after_then() {
+    // the chop falls on the empty segment, not on the one before it
+    assert_eq!(
+        printed("line to (1,0) then up 0 chop .1\nprint Here.x"),
+        ["1"]
+    );
+}
+
+#[test]
+fn same_works_on_either_side_of_then() {
+    assert_eq!(
+        printed("line right 2\nline same then up 1\nprint Here"),
+        ["(4,1)"]
+    );
+    assert_eq!(
+        printed("line right 2; line then same\nprint Here"),
+        ["(4.5,0)"]
+    );
+}
+
+#[test]
+fn a_label_reaches_its_macro_call_across_a_newline() {
+    assert_eq!(
+        printed("define m { box; circle }\nA:\nm()\nprint A.e.x"),
+        ["0.75"]
+    );
+    // a macro that expands to nothing leaves the label to the next object
+    assert_eq!(printed("define m { }\nA:\nm\nbox\nprint A.x"), ["0.375"]);
+}
+
+#[test]
+fn a_later_plain_arrow_drops_the_head_type() {
+    let notched = |src: &str| match &draw(src).shapes[0] {
+        Shape::Path { style, .. } => style.arrow_notched,
+        other => panic!("{other:?}"),
+    };
+    assert!(notched("line -> 3 right 1"));
+    assert!(!notched("line -> 3 -> right 1"));
+}
+
+#[test]
+fn wid_and_ht_size_the_heads_of_a_line() {
+    let head = |src: &str| match &draw(src).shapes[0] {
+        Shape::Path { style, .. } => (style.arrow_wid, style.arrow_ht),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(head("arrow right 1 wid .2 ht .3"), (0.2, 0.3));
+    // zero is no size: the default stays
+    assert_eq!(head("arrow right 1 ht 0"), (0.05, 0.1));
+}
+
+#[test]
+fn long_position_chains_are_refused_not_overflowed() {
+    let src = format!("print Here{}", "+Here".repeat(10_000));
+    assert!(parse(&src).is_err());
+}

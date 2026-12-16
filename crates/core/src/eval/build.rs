@@ -424,6 +424,14 @@ impl State {
 
     pub(super) fn open(&mut self, p: Prim, obj: &Object) -> ER<usize> {
         let mut style = self.style_of(obj)?;
+        // `wid`/`ht` on a line size its arrowheads, as in dpic; zero is
+        // no size at all and leaves the default
+        if let Some(wid) = self.dim(obj, DimKind::Wid)?.filter(|w| *w != 0.0) {
+            style.arrow_wid = wid;
+        }
+        if let Some(ht) = self.dim(obj, DimKind::Ht)?.filter(|h| *h != 0.0) {
+            style.arrow_ht = ht;
+        }
         let mut text = self.text_of(obj)?;
         let line_wid = style.arrow_wid;
         let line_ht = style.arrow_ht;
@@ -459,12 +467,39 @@ impl State {
         // the last vertex was given outright (`from`, `to`) and no segment
         // has been asked for since
         let mut after_to = true;
+        // a segment was asked for since the last vertex, whatever its length
+        let mut asked = false;
+        let mut seen_then = false;
+        // `same` came before anything else
+        let mut same_first = false;
+        // `with .corner at P` / `at P`: the last one of the last segment
+        // counts, read where it stands (dpic)
+        let mut placement: Option<(Corner, Point)> = None;
 
         for a in &obj.attrs {
             if matches!(a, Attr::Direction(..) | Attr::By(_) | Attr::Dist(..)) {
                 after_to = false;
+                asked = true;
             }
             match a {
+                Attr::At(at) => placement = Some((Corner::Center, self.eval_pos(at)?)),
+                Attr::With {
+                    anchor: WithAnchor::Corner(c),
+                    at,
+                } => placement = Some((*c, self.eval_pos(at)?)),
+                Attr::With {
+                    anchor: WithAnchor::Plain,
+                    at,
+                } => placement = Some((Corner::Center, self.eval_pos(at)?)),
+                Attr::Same => match same_vec {
+                    Some(v) if any => {
+                        // after a `then`: the segment repeats the last line
+                        pend = pend + v;
+                        after_to = false;
+                        asked = true;
+                    }
+                    _ => same_first = true,
+                },
                 Attr::Direction(d, opt) => {
                     if closed {
                         return err("polygon is closed");
@@ -491,15 +526,26 @@ impl State {
                     // a repeated vertex would put a corner in a spline
                     // (#492). A segment that was asked for is kept even at
                     // zero length (`then up 0`), as dpic keeps it.
+                    // a placement belongs to the segment it is written in
+                    placement = None;
+                    seen_then = true;
+                    asked = false;
                     if !any {
                         // a leading `then` closes an empty first segment,
-                        // which is the default move, as in dpic (#500)
-                        let dist = if horizontal(last_dir) {
-                            deflen_h
-                        } else {
-                            deflen_v
+                        // which is the default move, as in dpic (#500), or
+                        // the last line again after `same`
+                        let first = match same_vec.filter(|_| same_first) {
+                            Some(v) => v,
+                            None => {
+                                let dist = if horizontal(last_dir) {
+                                    deflen_h
+                                } else {
+                                    deflen_v
+                                };
+                                dir_unit(last_dir) * dist
+                            }
                         };
-                        pts.push(start + dir_unit(last_dir) * dist);
+                        pts.push(start + first);
                         any = true;
                     } else if !after_to {
                         let np = *pts.last().unwrap() + pend;
@@ -521,6 +567,7 @@ impl State {
                     pts.push(self.eval_pos(pos)?);
                     any = true;
                     after_to = true;
+                    asked = false;
                 }
                 Attr::By(pos) => {
                     if closed {
@@ -559,11 +606,14 @@ impl State {
                     }
                     closed = true;
                     any = true;
+                    asked = false;
                 }
                 _ => {}
             }
         }
-        if pend != Point::ZERO {
+        // the last segment of a path with `then` is kept even at zero
+        // length (`to P then up 0`), as dpic keeps it
+        if pend != Point::ZERO || (asked && seen_then) {
             let np = *pts.last().unwrap() + pend;
             pts.push(np);
         }
@@ -585,7 +635,8 @@ impl State {
 
         // `with .corner at P` / `at P` on a linear object: dpic translates the
         // whole path so that corner (`.c` for a bare `at`) lands on P (#497).
-        if let Some(delta) = self.open_placement(obj, &pts, closed)? {
+        if let Some((corner, target)) = placement {
+            let delta = target - open_anchor(&pts, corner, closed);
             for pt in pts.iter_mut() {
                 *pt = *pt + delta;
             }
@@ -696,58 +747,12 @@ impl State {
         Ok(idx)
     }
 
-    /// Translation that honours `with .corner at P` (or `at P`, which is
-    /// `with .c`) on an open object; `None` when the object has neither.
-    fn open_placement(&mut self, obj: &Object, pts: &[Point], closed: bool) -> ER<Option<Point>> {
-        for a in &obj.attrs {
-            let (corner, at) = match a {
-                Attr::At(at) => (Corner::Center, at),
-                Attr::With {
-                    anchor: WithAnchor::Corner(c),
-                    at,
-                } => (*c, at),
-                Attr::With {
-                    anchor: WithAnchor::Plain,
-                    at,
-                } => (Corner::Center, at),
-                _ => continue,
-            };
-            let target = self.eval_pos(at)?;
-            let anchor = match corner {
-                Corner::Start => pts[0],
-                Corner::End => *pts.last().unwrap(),
-                _ if closed => {
-                    let mut bb = Bbox::new();
-                    for p in pts {
-                        bb.add(*p);
-                    }
-                    let (lo, hi) = (bb.min, bb.max);
-                    let mid = (lo + hi) * 0.5;
-                    match corner {
-                        Corner::N => Point::new(mid.x, hi.y),
-                        Corner::S => Point::new(mid.x, lo.y),
-                        Corner::E => Point::new(hi.x, mid.y),
-                        Corner::W => Point::new(lo.x, mid.y),
-                        Corner::Ne => hi,
-                        Corner::Se => Point::new(hi.x, lo.y),
-                        Corner::Nw => Point::new(lo.x, hi.y),
-                        Corner::Sw => lo,
-                        _ => mid,
-                    }
-                }
-                _ => open_path_corner(pts, corner),
-            };
-            return Ok(Some(target - anchor));
-        }
-        Ok(None)
-    }
-
     pub(super) fn arc(&mut self, obj: &Object) -> ER<usize> {
         let mut style = self.style_of(obj)?;
-        if let Some(wid) = self.dim(obj, DimKind::Wid)? {
+        if let Some(wid) = self.dim(obj, DimKind::Wid)?.filter(|w| *w != 0.0) {
             style.arrow_wid = wid;
         }
-        if let Some(ht) = self.dim(obj, DimKind::Ht)? {
+        if let Some(ht) = self.dim(obj, DimKind::Ht)?.filter(|h| *h != 0.0) {
             style.arrow_ht = ht;
         }
         let text = self.text_of(obj)?;
@@ -1354,5 +1359,33 @@ impl State {
 
     fn layer_shift_for(&mut self, obj: &Object, current_max: i32) -> ER<i32> {
         Ok(self.layer_of(obj, current_max)? - current_max)
+    }
+}
+
+/// The point of an open object that `with .corner at P` puts on P.
+fn open_anchor(pts: &[Point], corner: Corner, closed: bool) -> Point {
+    match corner {
+        Corner::Start => pts[0],
+        Corner::End => *pts.last().unwrap(),
+        _ if closed => {
+            let mut bb = Bbox::new();
+            for p in pts {
+                bb.add(*p);
+            }
+            let (lo, hi) = (bb.min, bb.max);
+            let mid = (lo + hi) * 0.5;
+            match corner {
+                Corner::N => Point::new(mid.x, hi.y),
+                Corner::S => Point::new(mid.x, lo.y),
+                Corner::E => Point::new(hi.x, mid.y),
+                Corner::W => Point::new(lo.x, mid.y),
+                Corner::Ne => hi,
+                Corner::Se => Point::new(hi.x, lo.y),
+                Corner::Nw => Point::new(lo.x, hi.y),
+                Corner::Sw => lo,
+                _ => mid,
+            }
+        }
+        _ => open_path_corner(pts, corner),
     }
 }
