@@ -23,6 +23,13 @@ resolves to the latest version.
   the scene, on lines, splines and arcs. It used to be accepted and drawn
   as the plain triangle (#491).
 
+### Changed
+
+- Dependencies: resvg 0.51.0 (fonts reach the parser through a resolver),
+  ratex 0.1.16, serde 1.0.230, jsonschema 0.65.0 and the lockfiles refreshed.
+  SVG, JSON and scene output are byte-identical over the corpus; the PNG of
+  hatched fills differs in anti-aliasing only.
+
 ### Fixed
 
 - A leading `then` (`line then right 1`, `line from A then to B`) closes an

@@ -28,7 +28,7 @@ wasm-bindgen = "0.2"
 # `geo` feature: serde/serde_json are already in the tree through rpic-core
 # and geopic-core; here they parse the options JSON and assemble the result.
 geopic-core = { path = "../geopic-core", optional = true }
-serde = { version = "1.0.229", features = ["derive"], optional = true }
+serde = { version = "1.0.230", features = ["derive"], optional = true }
 serde_json = { version = "1.0.154", optional = true }
 
 [profile.release]

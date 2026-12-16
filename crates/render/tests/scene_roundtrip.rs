@@ -398,9 +398,14 @@ fn fontdb() -> usvg::fontdb::Database {
 }
 
 fn rasterize(svg: &str, scale: f32, db: &usvg::fontdb::Database) -> tiny_skia::Pixmap {
-    let mut opt = usvg::Options::default();
-    *opt.fontdb_mut() = db.clone();
-    let tree = usvg::Tree::from_str(svg, &opt).expect("svg parses");
+    let opt = usvg::Options::default();
+    let db = db.clone();
+    let fonts = usvg::FontdbResolver::new(move || db);
+    let resolvers = usvg::Resolvers {
+        font: &fonts,
+        ..usvg::Resolvers::default()
+    };
+    let tree = usvg::Tree::from_str(svg, &opt, &resolvers).expect("svg parses");
     let size = tree.size();
     let w = ((size.width() * scale).ceil() as u32).max(1);
     let h = ((size.height() * scale).ceil() as u32).max(1);

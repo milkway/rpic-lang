@@ -121,9 +121,19 @@ pub fn to_png_with_limits(svg: &str, scale: f32, limits: RasterLimits) -> Result
         return Err("scale must be a positive finite number".into());
     }
 
-    let mut opt = usvg::Options::default();
-    load_embedded_fonts!(opt.fontdb_mut());
-    let tree = usvg::Tree::from_str(svg, &opt).map_err(|e| e.to_string())?;
+    // resvg 0.51: fonts are no longer part of `Options` — a resolver, built
+    // when text first needs a face, is handed to the parser
+    let opt = usvg::Options::default();
+    let fonts = usvg::FontdbResolver::new(|| {
+        let mut db = usvg::fontdb::Database::new();
+        load_embedded_fonts!(&mut db);
+        db
+    });
+    let resolvers = usvg::Resolvers {
+        font: &fonts,
+        ..usvg::Resolvers::default()
+    };
+    let tree = usvg::Tree::from_str(svg, &opt, &resolvers).map_err(|e| e.to_string())?;
 
     let size = tree.size();
     let (w, h) = checked_raster_size(size.width(), size.height(), scale, limits)?;

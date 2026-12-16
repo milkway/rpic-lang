@@ -14,7 +14,7 @@ name = "geopic_core"
 path = "src/lib.rs"
 
 [dependencies]
-serde = { version = "1.0.229", features = ["derive"] }
+serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.154"
 # WGS84 direct/inverse geodesic problems (Karney's algorithms). `accurate`
 # only serves polygon areas, which geopic does not compute.
@@ -25,4 +25,4 @@ geographiclib-rs = { version = "0.2.7", default-features = false }
 # dev-dependency is dropped from the published manifest
 rpic-core = { path = "../core" }
 # the properties of every emitted feature validate against docs/geopic.schema.json
-jsonschema = "0.60.2"
+jsonschema = "0.65.0"
