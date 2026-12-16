@@ -1,6 +1,7 @@
 copy "circuit_macros.pic"
 .PS
 texlabels = 1
+margin = 0.2
 include(libcct.m4); cct_init; linethick=linethick*(1.5)
 Q1:bi_tr(up_ dimen_,R); "$Q_1$" at Q1.C - (0,dimen_/2); line from Q1.B right_ 1.5*dimen_
 Q2:bi_tr(up_) with .B at Here; "$Q_2$" at Q2.B - (0,dimen_/3)
