@@ -1744,6 +1744,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "rm4"
+version = "0.1.1"
+
+[[package]]
 name = "roxmltree"
 version = "0.20.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1782,6 +1786,7 @@ dependencies = [
 name = "rpic-core"
 version = "0.19.2"
 dependencies = [
+ "rm4",
  "serde_json",
 ]
 

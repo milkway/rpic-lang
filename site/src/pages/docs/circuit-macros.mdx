@@ -1,0 +1,106 @@
+---
+layout: ../../layouts/MdxLayout.astro
+title: Circuit_macros with m4
+description: rpic expands m4 sources itself — Dwight Aplevich's Circuit_macros in one command, with no m4 installed.
+---
+import Callout from '../../components/Callout.astro';
+
+# Circuit_macros with m4
+
+[Circuit_macros](https://ece.uwaterloo.ca/~aplevich/Circuit_macros/), by
+Dwight Aplevich, is the library circuit diagrams in pic are written with. It
+is a set of **m4** macros: m4 turns the source into pic, and a pic processor
+draws it.
+
+```sh
+m4 -I "$CM" svg.m4 circuit.m4 | rpic > circuit.svg
+```
+
+rpic can do the first half itself. It carries an m4 of its own
+([rm4](https://milkway.github.io/rm4/), written in Rust and tested against
+GNU m4 byte for byte), so one command and no other program draws a
+Circuit_macros source:
+
+```sh
+rpic -I "$CM" svg.m4 circuit.m4 > circuit.svg
+```
+
+`$CM` is the directory of Circuit_macros: it comes with TeX Live
+(`texmf-dist/doc/latex/circuit-macros`) and from
+[CTAN](https://ctan.org/pkg/circuit-macros). `svg.m4` is the configuration
+that makes the macros write for an SVG processor.
+
+## How it reads the command line
+
+A source whose name ends in `.m4` is expanded by m4 first; `--m4` asks for
+the same whatever the name, standard input included. The options are m4's
+own:
+
+| Option | |
+|---|---|
+| `--m4` | expand the source with m4 before pic |
+| `-I DIR` | a directory `include` searches (repeatable; `M4PATH` adds more) |
+| `-D NAME[=VALUE]` | define a macro |
+| `--m4-expand` | print the pic text m4 produces, and stop |
+
+With m4, the files are m4's too: every file before the last is read first
+(the configuration, a library of your own), and the last is the source.
+
+```sh
+rpic -I "$CM" svg.m4 mylib.m4 circuit.m4 -o circuit.svg
+rpic --m4 -I "$CM" svg.m4 - < circuit.m4 --png -o circuit.png
+```
+
+Everything else works as it does for a pic source: `--png`, `--pdf`,
+`--json`, `--scene`, `-t` for TeX labels.
+
+<Callout type="note" title="Errors point into the expanded text">
+m4 reports its own errors with the line of your source. What pic reports
+comes after the expansion, so its line numbers are those of the text m4
+produced. `rpic --m4-expand … > expanded.pic` shows that text.
+</Callout>
+
+## What the built-in m4 may do
+
+It reads files: the source's directory, the `-I` directories, any path the
+source names. It **runs nothing**: `syscmd` and `esyscmd` have no shell
+behind them and `mkstemp` creates no file, so a source cannot touch the
+machine. The few Circuit_macros features that shell out (messages printed
+with `echo`, the two-pass text rotation of `svg_rot`) do nothing here; pipe
+through a system m4 when you need them.
+
+A macro that recurses without end is an m4 error, not a hang or a crash.
+
+## From a program
+
+The same expansion is an option of the library, behind the `m4` cargo
+feature of `rpic-core`:
+
+```rust
+use rpic_core::{CompileOptions, M4Options};
+
+let opts = CompileOptions {
+    m4: Some(M4Options {
+        include_dirs: vec![circuit_macros_dir],
+        inputs: vec!["svg.m4".into()],
+        call_limit: Some(5_000_000),
+        ..Default::default()
+    }),
+    ..Default::default()
+};
+let svg = rpic_core::render_svg_with_options(source, &opts)?;
+```
+
+Files can be handed over as text (`M4Options::files`) where there is no file
+system, and the compilation's `IncludePolicy` fences what m4 reads exactly as
+it fences `copy "file"`.
+
+## How much of Circuit_macros draws
+
+Of the 125 examples that ship with Circuit_macros 10.8, rpic draws 93 from
+their m4 sources today; the built-in m4 and GNU m4 give the same result in
+every one. The rest stop in pic, at constructs of dpic that rpic does not
+have yet — the [gallery](/docs/gallery) and the
+[parity notes](https://github.com/milkway/rpic-lang/blob/main/examples/dpic/STATUS.md)
+track that work. The native [circuit library](/docs/circuits) (`rpic -c`)
+needs no m4 at all.

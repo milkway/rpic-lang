@@ -13,7 +13,14 @@ categories = ["graphics", "parser-implementations"]
 name = "rpic_core"
 path = "src/lib.rs"
 
+[features]
+# `CompileOptions::m4`: expand the source with m4 (the rm4 crate, no
+# dependencies of its own) before parsing — Circuit_macros in one process.
+# Off by default; the option's types are there either way.
+m4 = ["dep:rm4"]
+
 [dependencies]
+rm4 = { version = "0.1.1", optional = true }
 
 [dev-dependencies]
 serde_json = "1.0.154"

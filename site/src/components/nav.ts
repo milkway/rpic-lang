@@ -52,7 +52,10 @@ export const nav: NavSection[] = [
   },
   {
     label: 'Circuit library',
-    items: [{ title: 'Overview', href: '/docs/circuits' }],
+    items: [
+      { title: 'Overview', href: '/docs/circuits' },
+      { title: 'Circuit_macros with m4', href: '/docs/circuit-macros' },
+    ],
   },
   {
     label: 'Bindings',

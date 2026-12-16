@@ -12,6 +12,13 @@ resolves to the latest version.
 
 ### Added
 
+- m4 before pic: `rpic -I "$CM" svg.m4 fig.m4` draws a Circuit_macros source
+  with no m4 installed. A source named `*.m4`, or `--m4`, is expanded by a
+  built-in m4 (the [rm4](https://crates.io/crates/rm4) crate, compatible
+  with GNU m4 1.4); `-I` and `-D` are m4's, files before the last are read
+  first, and `--m4-expand` prints the pic text. The built-in m4 reads files
+  and runs nothing. In the library: `CompileOptions::m4` and `M4Options`,
+  behind the `m4` cargo feature of `rpic-core`.
 - The CLI reads the source from standard input when no file is given and
   something is piped in, or when the file is `-`: `m4 svg.m4 fig.m4 | rpic`,
   `rpic < fig.pic`. Diagnostics name it `<stdin>`; `copy "file"` resolves

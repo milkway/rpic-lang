@@ -880,6 +880,31 @@ Rules:
 - Classic input is untouched — the target only triggers on the exact string
   `"circuits"`, which previously always failed (no such file).
 
+## m4 Before pic (Circuit_macros)
+
+A source named `*.m4`, or any source with `--m4`, is expanded by a built-in
+m4 before pic sees it: `rpic -I "$CM" svg.m4 fig.m4` is
+`m4 -I "$CM" svg.m4 fig.m4 | rpic` in one process. The m4 is the
+[rm4](https://crates.io/crates/rm4) crate, compatible with GNU m4 1.4.
+
+- CLI: `--m4`, `-I DIR`, `-D NAME[=VALUE]`, `--m4-expand` (print the pic
+  text and stop); with m4, files before the last are read first. `M4PATH`
+  adds include directories.
+- Library: `CompileOptions::m4: Option<M4Options>` (`include_dirs`, `files`
+  given as text, `inputs`, `defines`, `source_name`, `call_limit`), behind
+  the `m4` cargo feature of `rpic-core`. The option's types exist without
+  the feature; asking for m4 then is an `invalid_options` error.
+  `rpic_core::m4::expand` returns the expanded text and m4's warnings.
+- What m4 may read follows `IncludePolicy` (`SandboxedToBase` also allows
+  the include directories, which the embedder chose). It runs no commands
+  and creates no files, on every policy.
+- m4's warnings come first in `Drawing::warnings` (kind `m4`); an m4 failure
+  is a compile error of kind `m4` with the source line when m4 names one.
+- Positions in pic diagnostics are those of the expanded text.
+
+Byte-inert when unused: without `--m4` and without a `*.m4` source nothing
+changes (corpus 129 files, `-c -t --svg` and `--json`, main vs branch).
+
 ## Embedding: Named Preludes
 
 An embedder that ships its own macro library (a circuit style, a house

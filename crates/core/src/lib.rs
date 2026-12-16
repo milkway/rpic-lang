@@ -14,6 +14,7 @@ pub mod eval;
 pub mod geom;
 pub mod ir;
 pub mod lexer;
+pub mod m4;
 mod math;
 pub mod parser;
 pub mod scene;
@@ -25,6 +26,7 @@ pub use diagnostic::{CompileError, Diagnostic, Span};
 pub use eval::{EvalError, EvalLimits, eval, eval_with_limits};
 pub use ir::Drawing;
 pub use lexer::{LexError, lex};
+pub use m4::M4Options;
 pub use math::{MathSpan, set_math_renderer};
 pub use parser::{ParseError, parse, parse_in_dir, parse_with_prelude};
 pub use scene::{SCENE_VERSION, SceneOptions, SceneOutput, scene_json};
@@ -328,6 +330,12 @@ pub struct CompileOptions {
     /// resolves against [`CompileOptions::base`]), so a prelude cannot be
     /// used to escape a sandbox.
     pub preludes: Vec<Prelude>,
+    /// Expand the source with m4 before parsing it (Circuit_macros
+    /// sources); see [`M4Options`]. The expansion needs the `m4` cargo
+    /// feature: without it, `Some` is an `invalid_options` error. After
+    /// the expansion, positions in diagnostics are those of the expanded
+    /// text ([`m4::expand`] returns it).
+    pub m4: Option<M4Options>,
 }
 
 /// A named source unit for [`CompileOptions::preludes`].
@@ -396,11 +404,25 @@ impl CompileOptions {
 /// Parse pic source with [`CompileOptions`] (circuits, texlabels, preludes,
 /// include policy) into the AST, without evaluating it — the CLI's `--ast`.
 pub fn parse_with_options(src: &str, opts: &CompileOptions) -> Result<ast::Picture, CompileError> {
+    parse_expanded(src, opts).map(|(picture, _)| picture)
+}
+
+/// [`parse_with_options`], plus what m4 reported without failing.
+fn parse_expanded(
+    src: &str,
+    opts: &CompileOptions,
+) -> Result<(ast::Picture, Vec<Diagnostic>), CompileError> {
     opts.validate()?;
-    parse_options(src, opts).map_err(|e| CompileError {
+    let expansion = m4::expand(src, opts)?;
+    let (src, warnings) = match &expansion {
+        Some(e) => (e.text.as_str(), e.warnings.clone()),
+        None => (src, Vec::new()),
+    };
+    let picture = parse_options(src, opts).map_err(|e| CompileError {
         message: e.to_string(),
         info: Box::new(e.diagnostic()),
-    })
+    })?;
+    Ok((picture, warnings))
 }
 
 /// Compile pic source with [`CompileOptions`] into a [`Drawing`].
@@ -412,8 +434,8 @@ pub fn compile_with_options(src: &str, opts: &CompileOptions) -> Result<Drawing,
 /// [`CompileError`] (flat message + [`Diagnostic`]) instead of a bare string —
 /// for bindings that attach position data to exceptions/conditions.
 pub fn compile_with_diagnostics(src: &str, opts: &CompileOptions) -> Result<Drawing, CompileError> {
-    let picture = parse_with_options(src, opts)?;
-    eval::eval_with_limits(&picture, opts.eval_limits()).map_err(|e| {
+    let (picture, m4_warnings) = parse_expanded(src, opts)?;
+    let mut drawing = eval::eval_with_limits(&picture, opts.eval_limits()).map_err(|e| {
         // Eval errors carry their own diagnostic when the failure site had
         // one (deferred-parse errors, unknown labels, ordinals — with spans
         // straight from the failing reference's tokens, includes included).
@@ -425,7 +447,10 @@ pub fn compile_with_diagnostics(src: &str, opts: &CompileOptions) -> Result<Draw
             message: e.msg,
             info,
         }
-    })
+    })?;
+    // what m4 said comes first: it happened first
+    drawing.warnings.splice(0..0, m4_warnings);
+    Ok(drawing)
 }
 
 /// Render pic source to SVG with [`CompileOptions`].
