@@ -2294,34 +2294,24 @@ impl Parser {
             PrintItem::Str(self.parse_stringexpr()?)
         } else {
             // A scalar first (`print A.x`, `print (1+2)*3`); when that does
-            // not parse to the end of the statement, a position (`print A`,
-            // `print B.ne`, `print (1,2)+(3,4)`), as dpic accepts (#495).
+            // not parse to the end of the statement, a position
+            // (`print B.ne`, `print (1,2)+(3,4)`), as dpic accepts (#495).
+            // `print A` and `print A+B` parse both ways, and the run decides.
             let save = self.idx;
-            match self.parse_expr() {
-                // a capitalised name (`A`, `P[3]`) that was never assigned is
-                // a label
-                Ok(Expr::Var(n, _))
-                    if at_stmt_end(self.cur())
-                        && n.starts_with(|c: char| c.is_ascii_uppercase())
-                        && !self.assigned.contains(&n) =>
-                {
-                    self.idx = save;
-                    PrintItem::Pos(self.parse_position()?)
+            let scalar = self.parse_expr();
+            let scalar_end = self.idx;
+            let scalar_ok = scalar.is_ok() && at_stmt_end(self.cur());
+            self.idx = save;
+            let pos = self.parse_position();
+            let pos_ok = pos.is_ok() && at_stmt_end(self.cur());
+            match (scalar, pos) {
+                (Ok(e), Ok(p)) if scalar_ok && pos_ok => PrintItem::ExprOrPos(e, p),
+                (_, Ok(p)) if pos_ok && !scalar_ok => PrintItem::Pos(p),
+                (Ok(e), _) => {
+                    self.idx = scalar_end;
+                    PrintItem::Expr(e)
                 }
-                Ok(e) if at_stmt_end(self.cur()) => PrintItem::Expr(e),
-                scalar => {
-                    self.idx = save;
-                    match self.parse_position() {
-                        Ok(pos) if at_stmt_end(self.cur()) => PrintItem::Pos(pos),
-                        _ => {
-                            self.idx = save;
-                            PrintItem::Expr(match scalar {
-                                Ok(e) => e,
-                                Err(_) => self.parse_expr()?,
-                            })
-                        }
-                    }
-                }
+                (Err(e), _) => return Err(e),
             }
         };
         Ok(Stmt::Print(item))

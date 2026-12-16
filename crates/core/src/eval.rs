@@ -1093,6 +1093,18 @@ impl State {
                     self.diagnostics
                         .push(format!("({},{})", fmt_num(p.x), fmt_num(p.y)));
                 }
+                PrintItem::ExprOrPos(e, pos) => match self.eval_expr(e) {
+                    Ok(v) => self.diagnostics.push(fmt_num(v)),
+                    // not variables: labels; when it is neither, the
+                    // scalar error is the one to report
+                    Err(scalar) => match self.eval_pos(pos) {
+                        Ok(p) => {
+                            self.diagnostics
+                                .push(format!("({},{})", fmt_num(p.x), fmt_num(p.y)))
+                        }
+                        Err(_) => return Err(scalar),
+                    },
+                },
             },
             Stmt::Exec { command, arg_frame } => {
                 let src = unescape_exec_source(&self.eval_stringexpr(command)?);

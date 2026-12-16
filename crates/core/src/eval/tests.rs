@@ -3920,6 +3920,19 @@ fn then_after_to_adds_no_vertex() {
         panic!()
     };
     assert_eq!(pts.len(), 4);
+    // a zero-length segment that was asked for keeps its vertex (dpic): the
+    // repeated control point is how a spline is given a corner
+    let a = draw("spline right 1 then up 1 then up 0 then right 1");
+    let Shape::Spline { pts, .. } = &a.shapes[0] else {
+        panic!()
+    };
+    assert_eq!(pts.len(), 5);
+    assert_eq!(pts[2], pts[3]);
+    let a = draw("spline from (0,0) to (1,1) then up 0 then to (2,0)");
+    let Shape::Spline { pts, .. } = &a.shapes[0] else {
+        panic!()
+    };
+    assert_eq!(pts.len(), 4);
 }
 
 #[test]
@@ -3945,6 +3958,18 @@ fn print_accepts_a_position() {
     // a capitalised variable is still a number
     let d = draw("Total = 3\nprint Total");
     assert_eq!(d.diagnostics, ["3"]);
+    // ... also when the assignment is out of the parser's sight: only the
+    // run knows whether a name is a variable or a label
+    let d = draw("flag = 1\nif flag then { Total = 3 }\nprint Total\nprint Total+1");
+    assert_eq!(d.diagnostics, ["3", "4"]);
+    let d = draw("for i = 1 to 2 do { T[i] = i*2; print T[i] }");
+    assert_eq!(d.diagnostics, ["2", "4"]);
+    // position arithmetic on labels (values from dpic)
+    let d = draw("A:(1,2); B:(3,4)\nprint A+B\nprint A/2\nprint A-B");
+    assert_eq!(d.diagnostics, ["(4,6)", "(0.5,1)", "(-2,-2)"]);
+    // neither a variable nor a label: the scalar error, as before
+    let e = eval(&parse("print Nope").unwrap()).unwrap_err();
+    assert!(e.to_string().contains("variable not found"), "{e}");
     // subscripted labels and subscripted variables
     let d = draw("for k = 1 to 3 do { P[k]: (k,k*k) }\nx[2] = 7\nprint P[3]\nprint x[2]");
     assert_eq!(d.diagnostics, ["(3,9)", "7"]);

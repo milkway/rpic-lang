@@ -456,8 +456,14 @@ impl State {
         let mut any = false;
         let mut last_dir = self.dir;
         let mut closed = false;
+        // the last vertex was given outright (`from`, `to`) and no segment
+        // has been asked for since
+        let mut after_to = true;
 
         for a in &obj.attrs {
+            if matches!(a, Attr::Direction(..) | Attr::By(_) | Attr::Dist(..)) {
+                after_to = false;
+            }
             match a {
                 Attr::Direction(d, opt) => {
                     if closed {
@@ -482,8 +488,10 @@ impl State {
                         return err("polygon is closed");
                     }
                     // `to P then to Q`: nothing is pending after `to P`, and
-                    // a repeated vertex would put a corner in a spline (#492)
-                    if pend != Point::ZERO {
+                    // a repeated vertex would put a corner in a spline
+                    // (#492). A segment that was asked for is kept even at
+                    // zero length (`then up 0`), as dpic keeps it.
+                    if !after_to {
                         let np = *pts.last().unwrap() + pend;
                         pts.push(np);
                         pend = Point::ZERO;
@@ -500,6 +508,7 @@ impl State {
                     }
                     pts.push(self.eval_pos(pos)?);
                     any = true;
+                    after_to = true;
                 }
                 Attr::By(pos) => {
                     if closed {

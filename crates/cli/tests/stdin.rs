@@ -63,3 +63,34 @@ fn a_file_and_a_dash_are_two_inputs() {
     assert!(!out.status.success());
     assert!(String::from_utf8_lossy(&out.stderr).contains("multiple input files"));
 }
+
+#[test]
+fn copy_from_stdin_reads_the_working_directory() {
+    // no file, so no directory of its own: `copy "x.pic"` is relative to
+    // where rpic runs, as with dpic
+    let dir = std::env::temp_dir().join(format!("rpic-stdin-copy-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("inc.pic"), "box \"inc\"\n").unwrap();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_rpic"))
+        .arg("--svg")
+        .current_dir(&dir)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn rpic");
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(b".PS\ncopy \"inc.pic\"\n.PE\n")
+        .unwrap();
+    let out = child.wait_with_output().unwrap();
+    std::fs::remove_dir_all(&dir).ok();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(String::from_utf8_lossy(&out.stdout).contains(">inc<"));
+}

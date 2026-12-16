@@ -309,7 +309,12 @@ fn main() -> ExitCode {
     let opts = rpic_core::CompileOptions {
         circuits,
         texlabels,
-        base: file.and_then(|f| f.parent()).map(|p| p.to_path_buf()),
+        // standard input has no directory of its own: `copy "file"` is
+        // read from the working directory, as dpic does
+        base: Some(
+            file.and_then(|f| f.parent())
+                .map_or_else(std::path::PathBuf::new, |p| p.to_path_buf()),
+        ),
         // the CLI keeps full filesystem access for includes
         includes: rpic_core::IncludePolicy::Unrestricted,
         // `--prelude NAME=FILE` units, in command-line order
