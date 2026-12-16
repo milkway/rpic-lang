@@ -481,9 +481,13 @@ impl State {
                     if closed {
                         return err("polygon is closed");
                     }
-                    let np = *pts.last().unwrap() + pend;
-                    pts.push(np);
-                    pend = Point::ZERO;
+                    // `to P then to Q`: nothing is pending after `to P`, and
+                    // a repeated vertex would put a corner in a spline (#492)
+                    if pend != Point::ZERO {
+                        let np = *pts.last().unwrap() + pend;
+                        pts.push(np);
+                        pend = Point::ZERO;
+                    }
                 }
                 Attr::To(pos) => {
                     if closed {
@@ -555,6 +559,14 @@ impl State {
                 };
                 pts.push(start + dir_unit(self.dir) * dist);
                 last_dir = self.dir;
+            }
+        }
+
+        // `with .corner at P` / `at P` on a linear object: dpic translates the
+        // whole path so that corner (`.c` for a bare `at`) lands on P (#497).
+        if let Some(delta) = self.open_placement(obj, &pts, closed)? {
+            for pt in pts.iter_mut() {
+                *pt = *pt + delta;
             }
         }
 
@@ -661,6 +673,52 @@ impl State {
         self.placed[idx].line_ht = line_ht;
         self.placed[idx].closed_path = closed;
         Ok(idx)
+    }
+
+    /// Translation that honours `with .corner at P` (or `at P`, which is
+    /// `with .c`) on an open object; `None` when the object has neither.
+    fn open_placement(&mut self, obj: &Object, pts: &[Point], closed: bool) -> ER<Option<Point>> {
+        for a in &obj.attrs {
+            let (corner, at) = match a {
+                Attr::At(at) => (Corner::Center, at),
+                Attr::With {
+                    anchor: WithAnchor::Corner(c),
+                    at,
+                } => (*c, at),
+                Attr::With {
+                    anchor: WithAnchor::Plain,
+                    at,
+                } => (Corner::Center, at),
+                _ => continue,
+            };
+            let target = self.eval_pos(at)?;
+            let anchor = match corner {
+                Corner::Start => pts[0],
+                Corner::End => *pts.last().unwrap(),
+                _ if closed => {
+                    let mut bb = Bbox::new();
+                    for p in pts {
+                        bb.add(*p);
+                    }
+                    let (lo, hi) = (bb.min, bb.max);
+                    let mid = (lo + hi) * 0.5;
+                    match corner {
+                        Corner::N => Point::new(mid.x, hi.y),
+                        Corner::S => Point::new(mid.x, lo.y),
+                        Corner::E => Point::new(hi.x, mid.y),
+                        Corner::W => Point::new(lo.x, mid.y),
+                        Corner::Ne => hi,
+                        Corner::Se => Point::new(hi.x, lo.y),
+                        Corner::Nw => Point::new(lo.x, hi.y),
+                        Corner::Sw => lo,
+                        _ => mid,
+                    }
+                }
+                _ => open_path_corner(pts, corner),
+            };
+            return Ok(Some(target - anchor));
+        }
+        Ok(None)
     }
 
     pub(super) fn arc(&mut self, obj: &Object) -> ER<usize> {

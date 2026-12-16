@@ -3855,3 +3855,69 @@ fn labelled_call_body_may_start_with_any_statement_form() {
         assert_eq!(place_at(&d, "C"), (1.125, 0.0), "{first}");
     }
 }
+
+#[test]
+fn linear_objects_are_placed_by_a_corner() {
+    // #497 (values from dpic 2025.08.01): `with .corner at P` translates the
+    // whole path; a bare `at P` is `with .c`.
+    let d = draw(
+        "L: line from (1,1) right 1\n\
+         S: line up 1 with .n at L.e\n\
+         A: S.start\n\
+         T: line right 1 with .c at (0,0)\n\
+         B: T.start\n\
+         U: line down 1 right 1 with .start at (5,5)\n\
+         C: U.end\n\
+         V: line right 1 up 1 at (5,5)\n\
+         D: V.start\n\
+         W: line right 1 then up 1 with .ne at (5,5)\n\
+         E: W.start\n\
+         X: line from (0,0) to (1,0) with .c at (5,5)\n\
+         F: X.start\n\
+         Y: spline right 1 then up 1 with .start at (5,5)\n\
+         G: Y.end\n\
+         Z: move right 1 with .e at (5,5)\n\
+         H: Z.start",
+    );
+    assert_eq!(place_at(&d, "A"), (2.0, 0.0));
+    assert_eq!(place_at(&d, "B"), (-0.5, 0.0));
+    assert_eq!(place_at(&d, "C"), (6.0, 4.0));
+    assert_eq!(place_at(&d, "D"), (4.5, 4.5));
+    assert_eq!(place_at(&d, "E"), (4.0, 4.0));
+    assert_eq!(place_at(&d, "F"), (4.5, 5.0));
+    assert_eq!(place_at(&d, "G"), (6.0, 6.0));
+    assert_eq!(place_at(&d, "H"), (4.0, 5.0));
+
+    // the pen ends at the translated end, and `chop` applies after placement
+    let d = draw(
+        "L: arrow right 1 with .end at (5,5) chop 0.1\nA: L.start\nB: L.end\n\
+         line right 1 with .c at (5,5); box\nC: last box.w",
+    );
+    assert_eq!(place_at(&d, "A"), (4.1, 5.0));
+    assert_eq!(place_at(&d, "B"), (4.9, 5.0));
+    assert_eq!(place_at(&d, "C"), (5.5, 5.0));
+}
+
+#[test]
+fn then_after_to_adds_no_vertex() {
+    // #492: `to P then to Q` is `to P to Q` (dpic); the repeated vertex made
+    // a spline pass through P with a corner.
+    let a = draw("spline from (0,0) to (1,1) then to (2,0) then to (3,1)");
+    let b = draw("spline from (0,0) to (1,1) to (2,0) to (3,1)");
+    assert_eq!(a.shapes, b.shapes);
+    let Shape::Spline { pts, .. } = &a.shapes[0] else {
+        panic!()
+    };
+    assert_eq!(pts.len(), 4);
+    let a = draw("line from (0,0) to (1,1) then to (2,0)");
+    let Shape::Path { pts, .. } = &a.shapes[0] else {
+        panic!()
+    };
+    assert_eq!(pts.len(), 3);
+    // a direction after `then` still starts a new segment
+    let a = draw("line right 1 then up 1 then to (5,5)");
+    let Shape::Path { pts, .. } = &a.shapes[0] else {
+        panic!()
+    };
+    assert_eq!(pts.len(), 4);
+}

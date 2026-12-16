@@ -14,6 +14,14 @@ resolves to the latest version.
 
 - A direction is accepted as the last statement before `]` or `}` (`[right]`,
   `{right}`, `[box; right]`), as in dpic (#490).
+- `with .corner at P` (and a bare `at P`, which is `with .c`) places a
+  `line`, `arrow`, `move` or `spline` by that corner, as in dpic; it used to
+  be ignored without a warning. circuit_macros places elements this way
+  (`source(up_ dimen_ with .n at L2.e)`). `examples/dpic/manual/man10.pic`
+  now has dpic's layout (#497).
+- `to P then to Q` no longer repeats the vertex `P`. In a spline the repeated
+  vertex drew a corner where dpic draws a smooth curve; in a line it was
+  invisible but present in the output (#492).
 - Newlines may separate a label from its object (`D1:` then the object on a
   later line), as in dpic. circuit_macros emits this for every labelled
   element (#498).

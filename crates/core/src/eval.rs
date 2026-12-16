@@ -432,6 +432,44 @@ struct Placed {
     group_members: Vec<(String, usize)>,
 }
 
+/// A compass corner of an open multi-segment path: `.c` is the midpoint of
+/// the two ends, the others the extreme vertex in that direction (dpic).
+fn open_path_corner(points: &[Point], c: Corner) -> Point {
+    match c {
+        Corner::Center => (points[0] + *points.last().unwrap()) * 0.5,
+        Corner::Start => points[0],
+        Corner::End => *points.last().unwrap(),
+        _ => {
+            let mut best = points[0];
+            for p in points.iter().skip(1) {
+                let better = match c {
+                    Corner::N => p.y > best.y,
+                    Corner::S => p.y < best.y,
+                    Corner::E => p.x > best.x,
+                    Corner::W => p.x < best.x,
+                    Corner::Ne => {
+                        (p.y > best.y && p.x >= best.x) || (p.y >= best.y && p.x > best.x)
+                    }
+                    Corner::Se => {
+                        (p.y < best.y && p.x >= best.x) || (p.y <= best.y && p.x > best.x)
+                    }
+                    Corner::Sw => {
+                        (p.y < best.y && p.x <= best.x) || (p.y <= best.y && p.x < best.x)
+                    }
+                    Corner::Nw => {
+                        (p.y > best.y && p.x <= best.x) || (p.y >= best.y && p.x < best.x)
+                    }
+                    Corner::Center | Corner::Start | Corner::End => false,
+                };
+                if better {
+                    best = *p;
+                }
+            }
+            best
+        }
+    }
+}
+
 impl Placed {
     fn corner(&self, c: Corner) -> Point {
         match self.kind {
@@ -492,39 +530,7 @@ impl Placed {
                 _ => self.bbox_corner(c),
             };
         }
-        match c {
-            Corner::Center => (self.points[0] + *self.points.last().unwrap()) * 0.5,
-            Corner::Start => self.points[0],
-            Corner::End => *self.points.last().unwrap(),
-            _ => {
-                let mut best = self.points[0];
-                for p in self.points.iter().skip(1) {
-                    let better = match c {
-                        Corner::N => p.y > best.y,
-                        Corner::S => p.y < best.y,
-                        Corner::E => p.x > best.x,
-                        Corner::W => p.x < best.x,
-                        Corner::Ne => {
-                            (p.y > best.y && p.x >= best.x) || (p.y >= best.y && p.x > best.x)
-                        }
-                        Corner::Se => {
-                            (p.y < best.y && p.x >= best.x) || (p.y <= best.y && p.x > best.x)
-                        }
-                        Corner::Sw => {
-                            (p.y < best.y && p.x <= best.x) || (p.y <= best.y && p.x < best.x)
-                        }
-                        Corner::Nw => {
-                            (p.y > best.y && p.x <= best.x) || (p.y >= best.y && p.x < best.x)
-                        }
-                        Corner::Center | Corner::Start | Corner::End => false,
-                    };
-                    if better {
-                        best = *p;
-                    }
-                }
-                best
-            }
-        }
+        open_path_corner(&self.points, c)
     }
 
     fn brace_corner(&self, c: Corner) -> Point {
