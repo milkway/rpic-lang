@@ -790,6 +790,14 @@ impl Svg {
                 self.pos(prop(geom.ao, geom.co, r - geom.lwi, geom.lwi, r))
             ));
             d.push_str(&self.arc_to(geom.px, r - geom.lwi, 1.0, -geom.ccw));
+        } else if style.arrow_notched {
+            // dpic's type 3: the back is two arcs of the arc's own radius
+            // meeting at a notch on the arc
+            d.push_str(&format!("M {}", self.pos(geom.px)));
+            d.push_str(&self.arc_to(geom.ai, r, 0.0, geom.ccw));
+            d.push_str(&self.arc_to(point, r, 0.0, -geom.ccw));
+            d.push_str(&self.arc_to(geom.ao, r, 0.0, geom.ccw));
+            d.push_str(&self.arc_to(geom.px, r, 0.0, -geom.ccw));
         } else {
             let q = (geom.ao + geom.ai) * 0.5;
             d.push_str(&format!("M {} L {}", self.pos(q), self.pos(geom.ai)));
@@ -2946,5 +2954,12 @@ mod tests {
         let tri = "points=\"39.466667,0.533333 49.066667,2.933333 39.466667,5.333333\"";
         assert!(svg("line -> 1").contains(tri));
         assert!(svg("arrow").contains(tri));
+        // on an arc the back is two arcs meeting at a notch (dpic's path)
+        assert!(svg("arc -> 3 rad 0.5").contains(
+            "d=\"M 48.640632,6.914387 A 48 48 0 0 1 45.757703 9.592655 \
+             A 48 48 0 0 0 49.066667 0.533333 A 48 48 0 0 1 50.462022 10.546268 \
+             A 48 48 0 0 0 48.640632 6.914387\""
+        ));
+        assert!(svg("arc -> rad 0.5").contains(" L 45.757703,9.592655 A 48 48"));
     }
 }

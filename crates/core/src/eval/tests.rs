@@ -3936,6 +3936,39 @@ fn then_after_to_adds_no_vertex() {
 }
 
 #[test]
+fn leading_then_is_a_default_segment() {
+    // #500, values from dpic: an empty first segment is the default move
+    let pts_of = |src: &str| match &draw(src).shapes[0] {
+        Shape::Path { pts, .. } | Shape::Spline { pts, .. } => {
+            pts.iter().map(|p| (p.x, p.y)).collect::<Vec<_>>()
+        }
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(
+        pts_of("line then right 1 then up 1"),
+        [(0.0, 0.0), (0.5, 0.0), (1.5, 0.0), (1.5, 1.0)]
+    );
+    assert_eq!(
+        pts_of("line from (0,0) then to (1,1)"),
+        [(0.0, 0.0), (0.5, 0.0), (1.0, 1.0)]
+    );
+    assert_eq!(
+        pts_of("up; line then right 1"),
+        [(0.0, 0.0), (0.0, 0.5), (1.0, 0.5)]
+    );
+    assert_eq!(
+        pts_of("linewid = 1; line then up 1"),
+        [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0)]
+    );
+    assert_eq!(pts_of("spline then right 1 then up 1").len(), 4);
+    // not leading: `to P then then to Q` repeats P once
+    assert_eq!(
+        pts_of("line from (0,0) to (1,1) then then to (2,0)"),
+        [(0.0, 0.0), (1.0, 1.0), (1.0, 1.0), (2.0, 0.0)]
+    );
+}
+
+#[test]
 fn print_accepts_a_position() {
     // #495: dpic prints a position as `(x,y)`
     let d = draw(

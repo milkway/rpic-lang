@@ -41,7 +41,7 @@ define __ebox {
   ebb=0.4; ebld=(ebL-ebb)/2; ebh=0.12
   line from (ebsx,ebsy) to (ebsx+ebux*ebld,ebsy+ebuy*ebld)
   line from (ebsx+ebux*ebld+ebpx*ebh,ebsy+ebuy*ebld+ebpy*ebh) \
-    then to (ebsx+ebux*(ebld+ebb)+ebpx*ebh,ebsy+ebuy*(ebld+ebb)+ebpy*ebh) \
+    to (ebsx+ebux*(ebld+ebb)+ebpx*ebh,ebsy+ebuy*(ebld+ebb)+ebpy*ebh) \
     then to (ebsx+ebux*(ebld+ebb)-ebpx*ebh,ebsy+ebuy*(ebld+ebb)-ebpy*ebh) \
     then to (ebsx+ebux*ebld-ebpx*ebh,ebsy+ebuy*ebld-ebpy*ebh) \
     then to (ebsx+ebux*ebld+ebpx*ebh,ebsy+ebuy*ebld+ebpy*ebh)
@@ -106,7 +106,7 @@ define __diode {
   db=0.26; dd=(dL-db)/2; dh=0.13
   line from (dsx,dsy) to (dsx+dux*dd,dsy+duy*dd)
   line from (dsx+dux*dd+dpx*dh,dsy+duy*dd+dpy*dh) \
-    then to (dsx+dux*dd-dpx*dh,dsy+duy*dd-dpy*dh) \
+    to (dsx+dux*dd-dpx*dh,dsy+duy*dd-dpy*dh) \
     then to (dsx+dux*(dd+db),dsy+duy*(dd+db)) \
     then to (dsx+dux*dd+dpx*dh,dsy+duy*dd+dpy*dh)
   line from (dsx+dux*(dd+db)+dpx*dh,dsy+duy*(dd+db)+dpy*dh) \
@@ -343,7 +343,7 @@ define potentiometer {
   pb=0.5; pld=(pL-pb)/2; pbh=0.12
   line from (psx,psy) to (psx+pux*pld,psy+puy*pld)
   line from (psx+pux*pld+ppx*pbh,psy+puy*pld+ppy*pbh) \
-    then to (psx+pux*(pld+pb)+ppx*pbh,psy+puy*(pld+pb)+ppy*pbh) \
+    to (psx+pux*(pld+pb)+ppx*pbh,psy+puy*(pld+pb)+ppy*pbh) \
     then to (psx+pux*(pld+pb)-ppx*pbh,psy+puy*(pld+pb)-ppy*pbh) \
     then to (psx+pux*pld-ppx*pbh,psy+puy*pld-ppy*pbh) \
     then to (psx+pux*pld+ppx*pbh,psy+puy*pld+ppy*pbh)
@@ -430,7 +430,7 @@ define vsource_ctrl {
   vr=0.22; vm=vL/2
   line from (vsx,vsy) to (vsx+vux*(vm-vr),vsy+vuy*(vm-vr))
   line from (vsx+vux*(vm-vr),vsy+vuy*(vm-vr)) \
-    then to (vsx+vux*vm+vpx*vr,vsy+vuy*vm+vpy*vr) \
+    to (vsx+vux*vm+vpx*vr,vsy+vuy*vm+vpy*vr) \
     then to (vsx+vux*(vm+vr),vsy+vuy*(vm+vr)) \
     then to (vsx+vux*vm-vpx*vr,vsy+vuy*vm-vpy*vr) \
     then to (vsx+vux*(vm-vr),vsy+vuy*(vm-vr))
@@ -451,7 +451,7 @@ define isource_ctrl {
   jr=0.22; jm=jL/2
   line from (jsx,jsy) to (jsx+jux*(jm-jr),jsy+juy*(jm-jr))
   line from (jsx+jux*(jm-jr),jsy+juy*(jm-jr)) \
-    then to (jsx+jux*jm+jpx*jr,jsy+juy*jm+jpy*jr) \
+    to (jsx+jux*jm+jpx*jr,jsy+juy*jm+jpy*jr) \
     then to (jsx+jux*(jm+jr),jsy+juy*(jm+jr)) \
     then to (jsx+jux*jm-jpx*jr,jsy+juy*jm-jpy*jr) \
     then to (jsx+jux*(jm-jr),jsy+juy*(jm-jr))
@@ -468,7 +468,7 @@ define led {
   db=0.26; dd=(dL-db)/2; dh=0.13
   line from (dsx,dsy) to (dsx+dux*dd,dsy+duy*dd)
   line from (dsx+dux*dd+dpx*dh,dsy+duy*dd+dpy*dh) \
-    then to (dsx+dux*dd-dpx*dh,dsy+duy*dd-dpy*dh) \
+    to (dsx+dux*dd-dpx*dh,dsy+duy*dd-dpy*dh) \
     then to (dsx+dux*(dd+db),dsy+duy*(dd+db)) \
     then to (dsx+dux*dd+dpx*dh,dsy+duy*dd+dpy*dh)
   line from (dsx+dux*(dd+db)+dpx*dh,dsy+duy*(dd+db)+dpy*dh) \
@@ -488,7 +488,7 @@ define photodiode {
   db=0.26; dd=(dL-db)/2; dh=0.13
   line from (dsx,dsy) to (dsx+dux*dd,dsy+duy*dd)
   line from (dsx+dux*dd+dpx*dh,dsy+duy*dd+dpy*dh) \
-    then to (dsx+dux*dd-dpx*dh,dsy+duy*dd-dpy*dh) \
+    to (dsx+dux*dd-dpx*dh,dsy+duy*dd-dpy*dh) \
     then to (dsx+dux*(dd+db),dsy+duy*(dd+db)) \
     then to (dsx+dux*dd+dpx*dh,dsy+duy*dd+dpy*dh)
   line from (dsx+dux*(dd+db)+dpx*dh,dsy+duy*(dd+db)+dpy*dh) \
@@ -508,11 +508,11 @@ define zener {
   db=0.26; dd=(dL-db)/2; dh=0.13
   line from (dsx,dsy) to (dsx+dux*dd,dsy+duy*dd)
   line from (dsx+dux*dd+dpx*dh,dsy+duy*dd+dpy*dh) \
-    then to (dsx+dux*dd-dpx*dh,dsy+duy*dd-dpy*dh) \
+    to (dsx+dux*dd-dpx*dh,dsy+duy*dd-dpy*dh) \
     then to (dsx+dux*(dd+db),dsy+duy*(dd+db)) \
     then to (dsx+dux*dd+dpx*dh,dsy+duy*dd+dpy*dh)
   line from (dsx+dux*(dd+db)+dpx*dh,dsy+duy*(dd+db)+dpy*dh) \
-    then to (dsx+dux*(dd+db)-dpx*dh,dsy+duy*(dd+db)-dpy*dh)
+    to (dsx+dux*(dd+db)-dpx*dh,dsy+duy*(dd+db)-dpy*dh)
   line from (dsx+dux*(dd+db)+dpx*dh,dsy+duy*(dd+db)+dpy*dh) \
     to (dsx+dux*(dd+db-0.07)+dpx*dh,dsy+duy*(dd+db-0.07)+dpy*dh)
   line from (dsx+dux*(dd+db)-dpx*dh,dsy+duy*(dd+db)-dpy*dh) \
@@ -587,7 +587,7 @@ define fuse {
   fb=0.4; fld=(fL-fb)/2; fh=0.1
   line from (fsx,fsy) to (fsx+fux*fld,fsy+fuy*fld)
   line from (fsx+fux*fld+fpx*fh,fsy+fuy*fld+fpy*fh) \
-    then to (fsx+fux*(fld+fb)+fpx*fh,fsy+fuy*(fld+fb)+fpy*fh) \
+    to (fsx+fux*(fld+fb)+fpx*fh,fsy+fuy*(fld+fb)+fpy*fh) \
     then to (fsx+fux*(fld+fb)-fpx*fh,fsy+fuy*(fld+fb)-fpy*fh) \
     then to (fsx+fux*fld-fpx*fh,fsy+fuy*fld-fpy*fh) \
     then to (fsx+fux*fld+fpx*fh,fsy+fuy*fld+fpy*fh)
@@ -623,7 +623,7 @@ define crystal {
   line from (qsx+qux*(qm-qbw/2-qg)+qpx*qph,qsy+quy*(qm-qbw/2-qg)+qpy*qph) \
     to (qsx+qux*(qm-qbw/2-qg)-qpx*qph,qsy+quy*(qm-qbw/2-qg)-qpy*qph)
   line from (qsx+qux*(qm-qbw/2)+qpx*qbh,qsy+quy*(qm-qbw/2)+qpy*qbh) \
-    then to (qsx+qux*(qm+qbw/2)+qpx*qbh,qsy+quy*(qm+qbw/2)+qpy*qbh) \
+    to (qsx+qux*(qm+qbw/2)+qpx*qbh,qsy+quy*(qm+qbw/2)+qpy*qbh) \
     then to (qsx+qux*(qm+qbw/2)-qpx*qbh,qsy+quy*(qm+qbw/2)-qpy*qbh) \
     then to (qsx+qux*(qm-qbw/2)-qpx*qbh,qsy+quy*(qm-qbw/2)-qpy*qbh) \
     then to (qsx+qux*(qm-qbw/2)+qpx*qbh,qsy+quy*(qm-qbw/2)+qpy*qbh)
@@ -640,12 +640,12 @@ define speaker {
   km=kL/2; kbw=0.12; kbh=0.14; kch=0.26
   line from (ksx,ksy) to (ksx+kux*(km-kbw),ksy+kuy*(km-kbw))
   line from (ksx+kux*(km-kbw)+kpx*kbh,ksy+kuy*(km-kbw)+kpy*kbh) \
-    then to (ksx+kux*km+kpx*kbh,ksy+kuy*km+kpy*kbh) \
+    to (ksx+kux*km+kpx*kbh,ksy+kuy*km+kpy*kbh) \
     then to (ksx+kux*km-kpx*kbh,ksy+kuy*km-kpy*kbh) \
     then to (ksx+kux*(km-kbw)-kpx*kbh,ksy+kuy*(km-kbw)-kpy*kbh) \
     then to (ksx+kux*(km-kbw)+kpx*kbh,ksy+kuy*(km-kbw)+kpy*kbh)
   line from (ksx+kux*km+kpx*kbh,ksy+kuy*km+kpy*kbh) \
-    then to (ksx+kux*(km+kbw)+kpx*kch,ksy+kuy*(km+kbw)+kpy*kch) \
+    to (ksx+kux*(km+kbw)+kpx*kch,ksy+kuy*(km+kbw)+kpy*kch) \
     then to (ksx+kux*(km+kbw)-kpx*kch,ksy+kuy*(km+kbw)-kpy*kch) \
     then to (ksx+kux*km-kpx*kbh,ksy+kuy*km-kpy*kbh)
   line from (ksx+kux*(km+kbw),ksy+kuy*(km+kbw)) to (kex,key)
@@ -684,7 +684,7 @@ define iec_resistor {
   rb=0.5; rld=(rL-rb)/2; rh=0.11
   line from (rsx,rsy) to (rsx+rux*rld,rsy+ruy*rld)
   line from (rsx+rux*rld+rpx*rh,rsy+ruy*rld+rpy*rh) \
-    then to (rsx+rux*(rld+rb)+rpx*rh,rsy+ruy*(rld+rb)+rpy*rh) \
+    to (rsx+rux*(rld+rb)+rpx*rh,rsy+ruy*(rld+rb)+rpy*rh) \
     then to (rsx+rux*(rld+rb)-rpx*rh,rsy+ruy*(rld+rb)-rpy*rh) \
     then to (rsx+rux*rld-rpx*rh,rsy+ruy*rld-rpy*rh) \
     then to (rsx+rux*rld+rpx*rh,rsy+ruy*rld+rpy*rh)
@@ -732,7 +732,7 @@ define relay {
   rb=0.4; rld=(rL-rb)/2; rh=0.1
   line from (rsx,rsy) to (rsx+rux*rld,rsy+ruy*rld)
   line from (rsx+rux*rld+rpx*rh,rsy+ruy*rld+rpy*rh) \
-    then to (rsx+rux*(rld+rb)+rpx*rh,rsy+ruy*(rld+rb)+rpy*rh) \
+    to (rsx+rux*(rld+rb)+rpx*rh,rsy+ruy*(rld+rb)+rpy*rh) \
     then to (rsx+rux*(rld+rb)-rpx*rh,rsy+ruy*(rld+rb)-rpy*rh) \
     then to (rsx+rux*rld-rpx*rh,rsy+ruy*rld-rpy*rh) \
     then to (rsx+rux*rld+rpx*rh,rsy+ruy*rld+rpy*rh)
@@ -757,7 +757,7 @@ define thermistor {
   tb=0.5; tld=(tL-tb)/2; thh=0.11
   line from (tsx,tsy) to (tsx+tux*tld,tsy+tuy*tld)
   line from (tsx+tux*tld+tpx*thh,tsy+tuy*tld+tpy*thh) \
-    then to (tsx+tux*(tld+tb)+tpx*thh,tsy+tuy*(tld+tb)+tpy*thh) \
+    to (tsx+tux*(tld+tb)+tpx*thh,tsy+tuy*(tld+tb)+tpy*thh) \
     then to (tsx+tux*(tld+tb)-tpx*thh,tsy+tuy*(tld+tb)-tpy*thh) \
     then to (tsx+tux*tld-tpx*thh,tsy+tuy*tld-tpy*thh) \
     then to (tsx+tux*tld+tpx*thh,tsy+tuy*tld+tpy*thh)
@@ -794,7 +794,7 @@ define bell {
 define iecgate {
   px=$1.x; py=$1.y; pw=0.46; ph=0.6; pL=0.18; pin=0.18
   pxl=px-pw/2; pxr=px+pw/2
-  line from (pxl,py-ph/2) then to (pxl,py+ph/2) then to (pxr,py+ph/2) \
+  line from (pxl,py-ph/2) to (pxl,py+ph/2) then to (pxr,py+ph/2) \
     then to (pxr,py-ph/2) then to (pxl,py-ph/2)
   $2 at (px,py)
   line from (pxl-pL,py+pin) to (pxl,py+pin)
@@ -815,7 +815,7 @@ define varistor {
   vb=0.5; vld=(vL-vb)/2; vh=0.11
   line from (vsx,vsy) to (vsx+vux*vld,vsy+vuy*vld)
   line from (vsx+vux*vld+vpx*vh,vsy+vuy*vld+vpy*vh) \
-    then to (vsx+vux*(vld+vb)+vpx*vh,vsy+vuy*(vld+vb)+vpy*vh) \
+    to (vsx+vux*(vld+vb)+vpx*vh,vsy+vuy*(vld+vb)+vpy*vh) \
     then to (vsx+vux*(vld+vb)-vpx*vh,vsy+vuy*(vld+vb)-vpy*vh) \
     then to (vsx+vux*vld-vpx*vh,vsy+vuy*vld-vpy*vh) \
     then to (vsx+vux*vld+vpx*vh,vsy+vuy*vld+vpy*vh)
@@ -921,11 +921,11 @@ define schottky {
   db=0.26; dd=(dL-db)/2; dh=0.13
   line from (dsx,dsy) to (dsx+dux*dd,dsy+duy*dd)
   line from (dsx+dux*dd+dpx*dh,dsy+duy*dd+dpy*dh) \
-    then to (dsx+dux*dd-dpx*dh,dsy+duy*dd-dpy*dh) \
+    to (dsx+dux*dd-dpx*dh,dsy+duy*dd-dpy*dh) \
     then to (dsx+dux*(dd+db),dsy+duy*(dd+db)) \
     then to (dsx+dux*dd+dpx*dh,dsy+duy*dd+dpy*dh)
   line from (dsx+dux*(dd+db)+dpx*dh,dsy+duy*(dd+db)+dpy*dh) \
-    then to (dsx+dux*(dd+db)-dpx*dh,dsy+duy*(dd+db)-dpy*dh)
+    to (dsx+dux*(dd+db)-dpx*dh,dsy+duy*(dd+db)-dpy*dh)
   line from (dsx+dux*(dd+db)+dpx*dh,dsy+duy*(dd+db)+dpy*dh) \
     to (dsx+dux*(dd+db-0.06)+dpx*dh,dsy+duy*(dd+db-0.06)+dpy*dh)
   line from (dsx+dux*(dd+db)-dpx*dh,dsy+duy*(dd+db)-dpy*dh) \
@@ -941,7 +941,7 @@ define ldr {
   rb=0.5; rld=(rL-rb)/2; rh=0.11
   line from (rsx,rsy) to (rsx+rux*rld,rsy+ruy*rld)
   line from (rsx+rux*rld+rpx*rh,rsy+ruy*rld+rpy*rh) \
-    then to (rsx+rux*(rld+rb)+rpx*rh,rsy+ruy*(rld+rb)+rpy*rh) \
+    to (rsx+rux*(rld+rb)+rpx*rh,rsy+ruy*(rld+rb)+rpy*rh) \
     then to (rsx+rux*(rld+rb)-rpx*rh,rsy+ruy*(rld+rb)-rpy*rh) \
     then to (rsx+rux*rld-rpx*rh,rsy+ruy*rld-rpy*rh) \
     then to (rsx+rux*rld+rpx*rh,rsy+ruy*rld+rpy*rh)
@@ -960,10 +960,10 @@ define spark_gap {
   dg=0.12; dw=0.16; dh=0.12; dm=dL/2
   line from (dsx,dsy) to (dsx+dux*(dm-dg/2-dw),dsy+duy*(dm-dg/2-dw))
   line from (dsx+dux*(dm-dg/2-dw)+dpx*dh,dsy+duy*(dm-dg/2-dw)+dpy*dh) \
-    then to (dsx+dux*(dm-dg/2),dsy+duy*(dm-dg/2)) \
+    to (dsx+dux*(dm-dg/2),dsy+duy*(dm-dg/2)) \
     then to (dsx+dux*(dm-dg/2-dw)-dpx*dh,dsy+duy*(dm-dg/2-dw)-dpy*dh)
   line from (dsx+dux*(dm+dg/2+dw)+dpx*dh,dsy+duy*(dm+dg/2+dw)+dpy*dh) \
-    then to (dsx+dux*(dm+dg/2),dsy+duy*(dm+dg/2)) \
+    to (dsx+dux*(dm+dg/2),dsy+duy*(dm+dg/2)) \
     then to (dsx+dux*(dm+dg/2+dw)-dpx*dh,dsy+duy*(dm+dg/2+dw)-dpy*dh)
   line from (dsx+dux*(dm+dg/2+dw),dsy+duy*(dm+dg/2+dw)) to (dex,dey)
 }
@@ -982,7 +982,7 @@ define chassis_ground {
 define signal_ground {
   gx=$1.x; gy=$1.y
   line from (gx,gy) to (gx,gy-0.1)
-  line from (gx-0.13,gy-0.1) then to (gx+0.13,gy-0.1) then to (gx,gy-0.28) then to (gx-0.13,gy-0.1)
+  line from (gx-0.13,gy-0.1) to (gx+0.13,gy-0.1) then to (gx,gy-0.28) then to (gx-0.13,gy-0.1)
 }
 
 # =========================================================================
@@ -1032,7 +1032,7 @@ define phototransistor {
 # --- generic IC block:  ic_block(C, "name") ------------------------------
 define ic_block {
   px=$1.x; py=$1.y; pw=0.9; ph=0.7
-  line from (px-pw/2,py-ph/2) then to (px-pw/2,py+ph/2) \
+  line from (px-pw/2,py-ph/2) to (px-pw/2,py+ph/2) \
     then to (px+pw/2,py+ph/2) then to (px+pw/2,py-ph/2) then to (px-pw/2,py-ph/2)
   $2 at (px,py)
   gWx=px-pw/2; gEx=px+pw/2; gNy=py+ph/2; gSy=py-ph/2; gCx=px; gCy=py
@@ -1041,7 +1041,7 @@ define ic_block {
 # --- 2:1 multiplexer (trapezoid) -----------------------------------------
 define mux {
   px=$1.x; py=$1.y; pw=0.5; ph=0.8; phs=0.45
-  line from (px-pw/2,py-ph/2) then to (px-pw/2,py+ph/2) \
+  line from (px-pw/2,py-ph/2) to (px-pw/2,py+ph/2) \
     then to (px+pw/2,py+phs/2) then to (px+pw/2,py-phs/2) then to (px-pw/2,py-ph/2)
   gWx=px-pw/2; gEx=px+pw/2; gCy=py
 }
@@ -1085,7 +1085,7 @@ define thermocouple {
   em=eL/2
   line from (esx,esy) to (esx+eux*(em-0.15),esy+euy*(em-0.15))
   line from (esx+eux*(em-0.15),esy+euy*(em-0.15)) \
-    then to (esx+eux*em+epx*0.18,esy+euy*em+epy*0.18) \
+    to (esx+eux*em+epx*0.18,esy+euy*em+epy*0.18) \
     then to (esx+eux*(em+0.15),esy+euy*(em+0.15))
   circle rad 0.025 fill 0 at (esx+eux*em+epx*0.18,esy+euy*em+epy*0.18)
   line from (esx+eux*(em+0.15),esy+euy*(em+0.15)) to (eex,eey)

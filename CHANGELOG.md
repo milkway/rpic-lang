@@ -20,11 +20,15 @@ resolves to the latest version.
   `print B.ne`, `print (1,2)+(3,4)` (#495).
 - dpic's arrowhead type 3 (`line -> 3`, `arrowhead = 3`): the filled head
   with a notched back, point for point as dpic draws it, in the SVG and in
-  the scene. It used to be accepted and drawn as the plain triangle. Arc
-  heads keep the plain head (#491).
+  the scene, on lines, splines and arcs. It used to be accepted and drawn
+  as the plain triangle (#491).
 
 ### Fixed
 
+- A leading `then` (`line then right 1`, `line from A then to B`) closes an
+  empty first segment, which is the default move in the current direction —
+  dpic's reading. rpic added nothing there, or a repeated start vertex before
+  0.20 (#500).
 - A direction is accepted as the last statement before `]` or `}` (`[right]`,
   `{right}`, `[box; right]`), as in dpic (#490).
 - `with .corner at P` (and a bare `at P`, which is `with .c`) places a

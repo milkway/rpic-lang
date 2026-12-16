@@ -491,11 +491,23 @@ impl State {
                     // a repeated vertex would put a corner in a spline
                     // (#492). A segment that was asked for is kept even at
                     // zero length (`then up 0`), as dpic keeps it.
-                    if !after_to {
+                    if !any {
+                        // a leading `then` closes an empty first segment,
+                        // which is the default move, as in dpic (#500)
+                        let dist = if horizontal(last_dir) {
+                            deflen_h
+                        } else {
+                            deflen_v
+                        };
+                        pts.push(start + dir_unit(last_dir) * dist);
+                        any = true;
+                    } else if !after_to {
                         let np = *pts.last().unwrap() + pend;
                         pts.push(np);
                         pend = Point::ZERO;
                     }
+                    // a second `then` in a row is an empty segment of its own
+                    after_to = false;
                 }
                 Attr::To(pos) => {
                     if closed {
