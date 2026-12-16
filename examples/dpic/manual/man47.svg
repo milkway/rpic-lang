@@ -8,7 +8,7 @@
 <polygon stroke-width="0" points="36.533333,9.866667 38.933333,0.266667 41.333333,9.866667" fill="black"/>
 </g>
 <g id="s2">
-<polyline points="38.933333,38.666667 422.933333,38.666667 422.933333,38.666667 422.933333,422.666667" fill="none" stroke="black" stroke-width="0.533333"/>
+<polyline points="38.933333,38.666667 422.933333,38.666667 422.933333,422.666667" fill="none" stroke="black" stroke-width="0.533333"/>
 </g>
 <g id="s3">
 <line x1="38.933333" y1="422.666667" x2="38.933333" y2="403.466667" stroke="black" stroke-width="0.533333"/>
