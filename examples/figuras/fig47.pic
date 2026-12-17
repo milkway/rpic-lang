@@ -1,37 +1,321 @@
-copy "circuit_macros.pic"
+# Generated from fig47.m4 by expand.sh (Circuit_macros 10.8 under svg.m4).
+# Edit the .m4, not this file.
 .PS
 texlabels = 1
-include(libcct.m4)
-cct_init
+
+# cct_init Version 10.8: SVG m4 macro settings.
+  
+  # gen_init Version 10.8: SVG m4 macro settings.
+  
+
+  define rpoint__ {
+    rp_wid = last line.end.x-last line.start.x
+    rp_ht = last line.end.y-last line.start.y
+    rp_len = sqrt(abs((rp_wid)^2+(rp_ht)^2)); move to last line.start
+    rp_ang = atan2(rp_ht,rp_wid) }
+
+  rtod_ = 57.295779513082323;  dtor_ = 0.017453292519943295
+  twopi_ = 6.2831853071795862;  pi_ = (twopi_/2)
+  rp_ang = 0;  right
+  define dpictools_ {0}
+  define copydpictools_ {if "$1"=="" then { copy "dpictools.pic";} \
+    else { copy "$1/dpictools.pic"; } }
+  
+  linethick = 0.8
+  arrowwid = 0.05*scale; arrowht = 0.1*scale
+  
+  
+  # gen_init end
+
+  
+
+# cct_init end
+
 linethick=linethick*(1.5)
-dimen_=dimen_
+linewid=linewid
 Origem:(0,0)
 Ve1:circle radius .05 with .c at (0,0); move to Ve1.w;"$V_{1}$" rjust
-Ve2:circle radius .05 with .c at (0,-dimen_); move to Ve2.w;"$V_{2}$" rjust
-Vp:circle radius .05 with .c at (0,-2*dimen_); move to Vp.w;"$V_{p}$" rjust
-L1:line from Ve1.e right_ dimen_/2;
-R1:resistor(right_ dimen_) with .start at L1.e;rlabel(,R_1,)
-L2:line from Ve2.e right_ dimen_/2;
-R2:resistor(right_ dimen_) with .start at L2.e;rlabel(,R_2,)
-L3:line from Vp.e right_ dimen_/2;
-R3:resistor(right_ dimen_) with .start at L3.e;rlabel(,R_p,)
-L4:line from R1.e right_ dimen_/2;
-L5:line from R2.e right_ dimen_/2;
-L6:line from R3.e right_ dimen_/2;
-L7:line up_ 5*dimen_/2 then right dimen_/4;
-A1:opamp(right_ dimen_) with .In2 at L7.e;
-L8:line from A1.Out right_ dimen_/4 then up_ dimen_ then left_ dimen_/4;
-R4:resistor(left_ dimen_);rlabel(,R_3,);
-L9:line left_ dimen_/4 then down_ .75*dimen_ then right_ dimen_/4
-L10:line from A1.In1 left_ dimen_/2;
-R5:resistor(left_ dimen_);llabel(,R_4,);
-L11:line left_ dimen_/4 then down_ dimen_/4;ground(,T);
-L12:line from A1.Out right_ dimen_;
-A2:opamp(right_ dimen_,"$+$","$-$",) with .In1 at L12.e;
-L13:line from A2.In2 left_ dimen_/2 then down_ dimen_/4; ground(,T);
-L14:line from A2.Out right_ dimen_/4;
-R6:resistor(right_ dimen_);llabel(,R_5,);
-L15:line right_ dimen_/4;
-L16:line down_ dimen_/4;
-D1:diode(down_ dimen_,LE);rlabel(,D_1,);ground;
+Ve2:circle radius .05 with .c at (0,-linewid); move to Ve2.w;"$V_{2}$" rjust
+Vp:circle radius .05 with .c at (0,-2*linewid); move to Vp.w;"$V_{p}$" rjust
+L1:line from Ve1.e  right linewid/2;
+R1:line invis  right linewid
+  rpoint__
+  
+   ; M4S: last line.start; M4E: last line.end
+            if (3*(linewid/6)) > rp_len then { line invis to Here+((((3*(linewid/6)))*(cos(rp_ang))),(((3*(linewid/6)))*(sin(rp_ang))))
+  rpoint__
+  
+    }
+   M4_xyO: last line.c
+   { line from last line.start to M4_xyO+((((((linewid/6)/4)*(-6)))*(cos(rp_ang))),(((((linewid/6)/4)*(-6)))*(sin(rp_ang))))\
+     then to M4_xyO+(((((((linewid/6)/4)*(-5)))*(cos(rp_ang)))+(((((linewid/6)/4)*((2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(-5)))*(sin(rp_ang)))+(((((linewid/6)/4)*((2))))*(cos(rp_ang))))) \
+        then to M4_xyO+(((((((linewid/6)/4)*(-3)))*(cos(rp_ang)))+(((((linewid/6)/4)*((-2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(-3)))*(sin(rp_ang)))+(((((linewid/6)/4)*((-2))))*(cos(rp_ang))))) \
+then to M4_xyO+(((((-((linewid/6)/4)))*(cos(rp_ang)))+(((((linewid/6)/4)*((2))))*((-sin(rp_ang))))),((((-((linewid/6)/4)))*(sin(rp_ang)))+(((((linewid/6)/4)*((2))))*(cos(rp_ang))))) \
+        then to M4_xyO+(((((linewid/6)/4)*(cos(rp_ang)))+(((((linewid/6)/4)*((-2))))*((-sin(rp_ang))))),((((linewid/6)/4)*(sin(rp_ang)))+(((((linewid/6)/4)*((-2))))*(cos(rp_ang))))) \
+then to M4_xyO+(((((((linewid/6)/4)*(3)))*(cos(rp_ang)))+(((((linewid/6)/4)*((2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(3)))*(sin(rp_ang)))+(((((linewid/6)/4)*((2))))*(cos(rp_ang))))) \
+        then to M4_xyO+(((((((linewid/6)/4)*(5)))*(cos(rp_ang)))+(((((linewid/6)/4)*((-2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(5)))*(sin(rp_ang)))+(((((linewid/6)/4)*((-2))))*(cos(rp_ang))))) \
+        then to M4_xyO+((((((linewid/6)/4)*(6)))*(cos(rp_ang))),(((((linewid/6)/4)*(6)))*(sin(rp_ang)))) \
+        then to last line.end   # This could be replaced for obtuse directions:
+     [box invis ht (linewid/6)*2/2 wid (linewid/6)*6/2] at 2nd last line.c
+     }
+ line invis from M4S to M4E  with .start at L1.e;  {"$R_1$" \
+     at last [].s below };  
+L2:line from Ve2.e  right linewid/2;
+R2:line invis  right linewid
+  rpoint__
+  
+   ; M4S: last line.start; M4E: last line.end
+            if (3*(linewid/6)) > rp_len then { line invis to Here+((((3*(linewid/6)))*(cos(rp_ang))),(((3*(linewid/6)))*(sin(rp_ang))))
+  rpoint__
+  
+    }
+   M4_xyO: last line.c
+   { line from last line.start to M4_xyO+((((((linewid/6)/4)*(-6)))*(cos(rp_ang))),(((((linewid/6)/4)*(-6)))*(sin(rp_ang))))\
+     then to M4_xyO+(((((((linewid/6)/4)*(-5)))*(cos(rp_ang)))+(((((linewid/6)/4)*((2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(-5)))*(sin(rp_ang)))+(((((linewid/6)/4)*((2))))*(cos(rp_ang))))) \
+        then to M4_xyO+(((((((linewid/6)/4)*(-3)))*(cos(rp_ang)))+(((((linewid/6)/4)*((-2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(-3)))*(sin(rp_ang)))+(((((linewid/6)/4)*((-2))))*(cos(rp_ang))))) \
+then to M4_xyO+(((((-((linewid/6)/4)))*(cos(rp_ang)))+(((((linewid/6)/4)*((2))))*((-sin(rp_ang))))),((((-((linewid/6)/4)))*(sin(rp_ang)))+(((((linewid/6)/4)*((2))))*(cos(rp_ang))))) \
+        then to M4_xyO+(((((linewid/6)/4)*(cos(rp_ang)))+(((((linewid/6)/4)*((-2))))*((-sin(rp_ang))))),((((linewid/6)/4)*(sin(rp_ang)))+(((((linewid/6)/4)*((-2))))*(cos(rp_ang))))) \
+then to M4_xyO+(((((((linewid/6)/4)*(3)))*(cos(rp_ang)))+(((((linewid/6)/4)*((2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(3)))*(sin(rp_ang)))+(((((linewid/6)/4)*((2))))*(cos(rp_ang))))) \
+        then to M4_xyO+(((((((linewid/6)/4)*(5)))*(cos(rp_ang)))+(((((linewid/6)/4)*((-2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(5)))*(sin(rp_ang)))+(((((linewid/6)/4)*((-2))))*(cos(rp_ang))))) \
+        then to M4_xyO+((((((linewid/6)/4)*(6)))*(cos(rp_ang))),(((((linewid/6)/4)*(6)))*(sin(rp_ang)))) \
+        then to last line.end   # This could be replaced for obtuse directions:
+     [box invis ht (linewid/6)*2/2 wid (linewid/6)*6/2] at 2nd last line.c
+     }
+ line invis from M4S to M4E  with .start at L2.e;  {"$R_2$" \
+     at last [].s below };  
+L3:line from Vp.e  right linewid/2;
+R3:line invis  right linewid
+  rpoint__
+  
+   ; M4S: last line.start; M4E: last line.end
+            if (3*(linewid/6)) > rp_len then { line invis to Here+((((3*(linewid/6)))*(cos(rp_ang))),(((3*(linewid/6)))*(sin(rp_ang))))
+  rpoint__
+  
+    }
+   M4_xyO: last line.c
+   { line from last line.start to M4_xyO+((((((linewid/6)/4)*(-6)))*(cos(rp_ang))),(((((linewid/6)/4)*(-6)))*(sin(rp_ang))))\
+     then to M4_xyO+(((((((linewid/6)/4)*(-5)))*(cos(rp_ang)))+(((((linewid/6)/4)*((2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(-5)))*(sin(rp_ang)))+(((((linewid/6)/4)*((2))))*(cos(rp_ang))))) \
+        then to M4_xyO+(((((((linewid/6)/4)*(-3)))*(cos(rp_ang)))+(((((linewid/6)/4)*((-2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(-3)))*(sin(rp_ang)))+(((((linewid/6)/4)*((-2))))*(cos(rp_ang))))) \
+then to M4_xyO+(((((-((linewid/6)/4)))*(cos(rp_ang)))+(((((linewid/6)/4)*((2))))*((-sin(rp_ang))))),((((-((linewid/6)/4)))*(sin(rp_ang)))+(((((linewid/6)/4)*((2))))*(cos(rp_ang))))) \
+        then to M4_xyO+(((((linewid/6)/4)*(cos(rp_ang)))+(((((linewid/6)/4)*((-2))))*((-sin(rp_ang))))),((((linewid/6)/4)*(sin(rp_ang)))+(((((linewid/6)/4)*((-2))))*(cos(rp_ang))))) \
+then to M4_xyO+(((((((linewid/6)/4)*(3)))*(cos(rp_ang)))+(((((linewid/6)/4)*((2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(3)))*(sin(rp_ang)))+(((((linewid/6)/4)*((2))))*(cos(rp_ang))))) \
+        then to M4_xyO+(((((((linewid/6)/4)*(5)))*(cos(rp_ang)))+(((((linewid/6)/4)*((-2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(5)))*(sin(rp_ang)))+(((((linewid/6)/4)*((-2))))*(cos(rp_ang))))) \
+        then to M4_xyO+((((((linewid/6)/4)*(6)))*(cos(rp_ang))),(((((linewid/6)/4)*(6)))*(sin(rp_ang)))) \
+        then to last line.end   # This could be replaced for obtuse directions:
+     [box invis ht (linewid/6)*2/2 wid (linewid/6)*6/2] at 2nd last line.c
+     }
+ line invis from M4S to M4E  with .start at L3.e;  {"$R_p$" \
+     at last [].s below };  
+L4:line from R1.e  right linewid/2;
+L5:line from R2.e  right linewid/2;
+L6:line from R3.e  right linewid/2;
+L7:line  up 5*linewid/2 then right linewid/4;
+A1:[        line invis  right linewid
+  rpoint__
+  
+   ; lgt=max(rp_len,(linewid))
+ W: Here
+ N: (((((linewid))/2)*((-sin(rp_ang)))),((((linewid))/2)*(cos(rp_ang))))
+ S: (((-((linewid))/2)*((-sin(rp_ang)))),((-((linewid))/2)*(cos(rp_ang))))
+ E: ((((linewid))*(cos(rp_ang))),(((linewid))*(sin(rp_ang))))
+ C: ((((linewid)/2)*(cos(rp_ang))),(((linewid)/2)*(sin(rp_ang))))
+ { line to N then to E then to S then to W ; move to E
+   if lgt > (linewid) then { line to Here+(((lgt-(linewid))*(cos(rp_ang))),((lgt-(linewid))*(sin(rp_ang)))) }
+ Out: Here }
+ NE: (((((linewid)/2)*(cos(rp_ang)))+((((linewid))/4)*((-sin(rp_ang))))),((((linewid)/2)*(sin(rp_ang)))+((((linewid))/4)*(cos(rp_ang))))); E1: NE
+ SE: (((((linewid)/2)*(cos(rp_ang)))+((-((linewid))/4)*((-sin(rp_ang))))),((((linewid)/2)*(sin(rp_ang)))+((-((linewid))/4)*(cos(rp_ang))))); E2: SE
+ In1: (((((linewid))/4)*((-sin(rp_ang)))),((((linewid))/4)*(cos(rp_ang))))
+ In2: (((-((linewid))/4)*((-sin(rp_ang)))),((-((linewid))/4)*(cos(rp_ang))))
+   { move to In1
+     "-" \
+       at Here+(((4*(scale/72.27))*(cos(rp_ang))),((4*(scale/72.27))*(sin(rp_ang)))) +(0,textht/10)}
+   { move to In2
+     "+" \
+       at Here+(((4*(scale/72.27))*(cos(rp_ang))),((4*(scale/72.27))*(sin(rp_ang)))) +(0,textht/10)}
+ 
+  ]  with .In2 at L7.e;
+L8:line from A1.Out  right linewid/4 then  up linewid then  left linewid/4;
+R4:line invis  left linewid
+  rpoint__
+  
+   ; M4S: last line.start; M4E: last line.end
+            if (3*(linewid/6)) > rp_len then { line invis to Here+((((3*(linewid/6)))*(cos(rp_ang))),(((3*(linewid/6)))*(sin(rp_ang))))
+  rpoint__
+  
+    }
+   M4_xyO: last line.c
+   { line from last line.start to M4_xyO+((((((linewid/6)/4)*(-6)))*(cos(rp_ang))),(((((linewid/6)/4)*(-6)))*(sin(rp_ang))))\
+     then to M4_xyO+(((((((linewid/6)/4)*(-5)))*(cos(rp_ang)))+(((((linewid/6)/4)*((2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(-5)))*(sin(rp_ang)))+(((((linewid/6)/4)*((2))))*(cos(rp_ang))))) \
+        then to M4_xyO+(((((((linewid/6)/4)*(-3)))*(cos(rp_ang)))+(((((linewid/6)/4)*((-2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(-3)))*(sin(rp_ang)))+(((((linewid/6)/4)*((-2))))*(cos(rp_ang))))) \
+then to M4_xyO+(((((-((linewid/6)/4)))*(cos(rp_ang)))+(((((linewid/6)/4)*((2))))*((-sin(rp_ang))))),((((-((linewid/6)/4)))*(sin(rp_ang)))+(((((linewid/6)/4)*((2))))*(cos(rp_ang))))) \
+        then to M4_xyO+(((((linewid/6)/4)*(cos(rp_ang)))+(((((linewid/6)/4)*((-2))))*((-sin(rp_ang))))),((((linewid/6)/4)*(sin(rp_ang)))+(((((linewid/6)/4)*((-2))))*(cos(rp_ang))))) \
+then to M4_xyO+(((((((linewid/6)/4)*(3)))*(cos(rp_ang)))+(((((linewid/6)/4)*((2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(3)))*(sin(rp_ang)))+(((((linewid/6)/4)*((2))))*(cos(rp_ang))))) \
+        then to M4_xyO+(((((((linewid/6)/4)*(5)))*(cos(rp_ang)))+(((((linewid/6)/4)*((-2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(5)))*(sin(rp_ang)))+(((((linewid/6)/4)*((-2))))*(cos(rp_ang))))) \
+        then to M4_xyO+((((((linewid/6)/4)*(6)))*(cos(rp_ang))),(((((linewid/6)/4)*(6)))*(sin(rp_ang)))) \
+        then to last line.end   # This could be replaced for obtuse directions:
+     [box invis ht (linewid/6)*2/2 wid (linewid/6)*6/2] at 2nd last line.c
+     }
+ line invis from M4S to M4E ;  {"$R_3$" \
+     at last [].t above };  ;
+L9:line  left linewid/4 then  down .75*linewid then  right linewid/4
+L10:line from A1.In1  left linewid/2;
+R5:line invis  left linewid
+  rpoint__
+  
+   ; M4S: last line.start; M4E: last line.end
+            if (3*(linewid/6)) > rp_len then { line invis to Here+((((3*(linewid/6)))*(cos(rp_ang))),(((3*(linewid/6)))*(sin(rp_ang))))
+  rpoint__
+  
+    }
+   M4_xyO: last line.c
+   { line from last line.start to M4_xyO+((((((linewid/6)/4)*(-6)))*(cos(rp_ang))),(((((linewid/6)/4)*(-6)))*(sin(rp_ang))))\
+     then to M4_xyO+(((((((linewid/6)/4)*(-5)))*(cos(rp_ang)))+(((((linewid/6)/4)*((2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(-5)))*(sin(rp_ang)))+(((((linewid/6)/4)*((2))))*(cos(rp_ang))))) \
+        then to M4_xyO+(((((((linewid/6)/4)*(-3)))*(cos(rp_ang)))+(((((linewid/6)/4)*((-2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(-3)))*(sin(rp_ang)))+(((((linewid/6)/4)*((-2))))*(cos(rp_ang))))) \
+then to M4_xyO+(((((-((linewid/6)/4)))*(cos(rp_ang)))+(((((linewid/6)/4)*((2))))*((-sin(rp_ang))))),((((-((linewid/6)/4)))*(sin(rp_ang)))+(((((linewid/6)/4)*((2))))*(cos(rp_ang))))) \
+        then to M4_xyO+(((((linewid/6)/4)*(cos(rp_ang)))+(((((linewid/6)/4)*((-2))))*((-sin(rp_ang))))),((((linewid/6)/4)*(sin(rp_ang)))+(((((linewid/6)/4)*((-2))))*(cos(rp_ang))))) \
+then to M4_xyO+(((((((linewid/6)/4)*(3)))*(cos(rp_ang)))+(((((linewid/6)/4)*((2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(3)))*(sin(rp_ang)))+(((((linewid/6)/4)*((2))))*(cos(rp_ang))))) \
+        then to M4_xyO+(((((((linewid/6)/4)*(5)))*(cos(rp_ang)))+(((((linewid/6)/4)*((-2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(5)))*(sin(rp_ang)))+(((((linewid/6)/4)*((-2))))*(cos(rp_ang))))) \
+        then to M4_xyO+((((((linewid/6)/4)*(6)))*(cos(rp_ang))),(((((linewid/6)/4)*(6)))*(sin(rp_ang)))) \
+        then to last line.end   # This could be replaced for obtuse directions:
+     [box invis ht (linewid/6)*2/2 wid (linewid/6)*6/2] at 2nd last line.c
+     }
+ line invis from M4S to M4E ;  {"$R_4$" \
+     at last [].s below };  ;
+L11:line  left linewid/4 then  down linewid/4;box invis ht 0 wid 0 with .c at Here
+    {  m4sd_ang = rp_ang; rp_ang = ((-90)*(dtor_))  ; 
+  
+  {line from Here+(((linewid/6)*((-sin(rp_ang)))),((linewid/6)*(cos(rp_ang)))) \
+          to Here+(((-linewid/6)*((-sin(rp_ang)))),((-linewid/6)*(cos(rp_ang))))}
+   {line from Here+((((linewid/16)*(cos(rp_ang)))+((linewid/9)*((-sin(rp_ang))))),(((linewid/16)*(sin(rp_ang)))+((linewid/9)*(cos(rp_ang))))) \
+          to Here+((((linewid/16)*(cos(rp_ang)))+((-linewid/9)*((-sin(rp_ang))))),(((linewid/16)*(sin(rp_ang)))+((-linewid/9)*(cos(rp_ang)))))}
+   line from Here+((((2*linewid/16)*(cos(rp_ang)))+((linewid/14)*((-sin(rp_ang))))),(((2*linewid/16)*(sin(rp_ang)))+((linewid/14)*(cos(rp_ang))))) \
+          to Here+((((2*linewid/16)*(cos(rp_ang)))+((-linewid/14)*((-sin(rp_ang))))),(((2*linewid/16)*(sin(rp_ang)))+((-linewid/14)*(cos(rp_ang)))))
+    down ; rp_ang = m4sd_ang
+  } ;
+L12:line from A1.Out  right linewid;
+A2:[        line invis  right linewid
+  rpoint__
+  
+   ; lgt=max(rp_len,(linewid))
+ W: Here
+ N: (((((linewid))/2)*((-sin(rp_ang)))),((((linewid))/2)*(cos(rp_ang))))
+ S: (((-((linewid))/2)*((-sin(rp_ang)))),((-((linewid))/2)*(cos(rp_ang))))
+ E: ((((linewid))*(cos(rp_ang))),(((linewid))*(sin(rp_ang))))
+ C: ((((linewid)/2)*(cos(rp_ang))),(((linewid)/2)*(sin(rp_ang))))
+ { line to N then to E then to S then to W ; move to E
+   if lgt > (linewid) then { line to Here+(((lgt-(linewid))*(cos(rp_ang))),((lgt-(linewid))*(sin(rp_ang)))) }
+ Out: Here }
+ NE: (((((linewid)/2)*(cos(rp_ang)))+((((linewid))/4)*((-sin(rp_ang))))),((((linewid)/2)*(sin(rp_ang)))+((((linewid))/4)*(cos(rp_ang))))); E1: NE
+ SE: (((((linewid)/2)*(cos(rp_ang)))+((-((linewid))/4)*((-sin(rp_ang))))),((((linewid)/2)*(sin(rp_ang)))+((-((linewid))/4)*(cos(rp_ang))))); E2: SE
+ In1: (((((linewid))/4)*((-sin(rp_ang)))),((((linewid))/4)*(cos(rp_ang))))
+ In2: (((-((linewid))/4)*((-sin(rp_ang)))),((-((linewid))/4)*(cos(rp_ang))))
+   { move to In1
+     "$+$"}
+   { move to In2
+     "$-$"}
+ 
+  ]  with .In1 at L12.e;
+L13:line from A2.In2  left linewid/2 then  down linewid/4; box invis ht 0 wid 0 with .c at Here
+    {  m4sd_ang = rp_ang; rp_ang = ((-90)*(dtor_))  ; 
+  
+  {line from Here+(((linewid/6)*((-sin(rp_ang)))),((linewid/6)*(cos(rp_ang)))) \
+          to Here+(((-linewid/6)*((-sin(rp_ang)))),((-linewid/6)*(cos(rp_ang))))}
+   {line from Here+((((linewid/16)*(cos(rp_ang)))+((linewid/9)*((-sin(rp_ang))))),(((linewid/16)*(sin(rp_ang)))+((linewid/9)*(cos(rp_ang))))) \
+          to Here+((((linewid/16)*(cos(rp_ang)))+((-linewid/9)*((-sin(rp_ang))))),(((linewid/16)*(sin(rp_ang)))+((-linewid/9)*(cos(rp_ang)))))}
+   line from Here+((((2*linewid/16)*(cos(rp_ang)))+((linewid/14)*((-sin(rp_ang))))),(((2*linewid/16)*(sin(rp_ang)))+((linewid/14)*(cos(rp_ang))))) \
+          to Here+((((2*linewid/16)*(cos(rp_ang)))+((-linewid/14)*((-sin(rp_ang))))),(((2*linewid/16)*(sin(rp_ang)))+((-linewid/14)*(cos(rp_ang)))))
+    down ; rp_ang = m4sd_ang
+  } ;
+L14:line from A2.Out  right linewid/4;
+R6:line invis  right linewid
+  rpoint__
+  
+   ; M4S: last line.start; M4E: last line.end
+            if (3*(linewid/6)) > rp_len then { line invis to Here+((((3*(linewid/6)))*(cos(rp_ang))),(((3*(linewid/6)))*(sin(rp_ang))))
+  rpoint__
+  
+    }
+   M4_xyO: last line.c
+   { line from last line.start to M4_xyO+((((((linewid/6)/4)*(-6)))*(cos(rp_ang))),(((((linewid/6)/4)*(-6)))*(sin(rp_ang))))\
+     then to M4_xyO+(((((((linewid/6)/4)*(-5)))*(cos(rp_ang)))+(((((linewid/6)/4)*((2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(-5)))*(sin(rp_ang)))+(((((linewid/6)/4)*((2))))*(cos(rp_ang))))) \
+        then to M4_xyO+(((((((linewid/6)/4)*(-3)))*(cos(rp_ang)))+(((((linewid/6)/4)*((-2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(-3)))*(sin(rp_ang)))+(((((linewid/6)/4)*((-2))))*(cos(rp_ang))))) \
+then to M4_xyO+(((((-((linewid/6)/4)))*(cos(rp_ang)))+(((((linewid/6)/4)*((2))))*((-sin(rp_ang))))),((((-((linewid/6)/4)))*(sin(rp_ang)))+(((((linewid/6)/4)*((2))))*(cos(rp_ang))))) \
+        then to M4_xyO+(((((linewid/6)/4)*(cos(rp_ang)))+(((((linewid/6)/4)*((-2))))*((-sin(rp_ang))))),((((linewid/6)/4)*(sin(rp_ang)))+(((((linewid/6)/4)*((-2))))*(cos(rp_ang))))) \
+then to M4_xyO+(((((((linewid/6)/4)*(3)))*(cos(rp_ang)))+(((((linewid/6)/4)*((2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(3)))*(sin(rp_ang)))+(((((linewid/6)/4)*((2))))*(cos(rp_ang))))) \
+        then to M4_xyO+(((((((linewid/6)/4)*(5)))*(cos(rp_ang)))+(((((linewid/6)/4)*((-2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(5)))*(sin(rp_ang)))+(((((linewid/6)/4)*((-2))))*(cos(rp_ang))))) \
+        then to M4_xyO+((((((linewid/6)/4)*(6)))*(cos(rp_ang))),(((((linewid/6)/4)*(6)))*(sin(rp_ang)))) \
+        then to last line.end   # This could be replaced for obtuse directions:
+     [box invis ht (linewid/6)*2/2 wid (linewid/6)*6/2] at 2nd last line.c
+     }
+ line invis from M4S to M4E ;  {"$R_5$" \
+     at last [].n above };  ;
+L15:line  right linewid/4;
+L16:line  down linewid/4;
+D1:        
+  
+  line invis  down linewid
+  rpoint__
+  
+   
+  {            M4_s: last line.start; M4_e: last line.end
+     line from M4_s to 0.5 between M4_s and M4_e \
+      chop 0 chop sqrt(3)*linewid/6/2/2
+       {[
+      arrowhead = 1
+     { A1: arrow  to Here+(((cos(((rp_ang*rtod_+135)*dtor_)))*((linewid*0.46))),((sin(((rp_ang*rtod_+135)*dtor_)))*((linewid*0.46)))) wid (linewid/9) ht (linewid/7)}
+   move to Here+((-(((sin(((rp_ang*rtod_+135)*dtor_)))*(-((linewid/9)*9/8))))),((cos(((rp_ang*rtod_+135)*dtor_)))*(-((linewid/9)*9/8))))
+   { A2: arrow  to Here+(((cos(((rp_ang*rtod_+135)*dtor_)))*((linewid*0.46))),((sin(((rp_ang*rtod_+135)*dtor_)))*((linewid*0.46)))) wid (linewid/9) ht (linewid/7)}
+  
+  
+  
+  
+  Tail: 0.5 between A1.start and A2.start
+  Head: 0.5 between A1.end and A2.end
+    ] with .Tail at Here+((((-sqrt(3)*linewid/6/2*0.3)*(cos(rp_ang)))+((linewid/6*0.8)*((-sin(rp_ang))))),(((-sqrt(3)*linewid/6/2*0.3)*(sin(rp_ang)))+((linewid/6*0.8)*(cos(rp_ang)))))}
+  
+  
+  
+             
+    { line from Here+(0,0) \
+             to Here+(((0+linewid/6/2)*((-sin(rp_ang)))),((0+linewid/6/2)*(cos(rp_ang)))) \
+        then to Here+(((sqrt(3)*linewid/6/2-linethick *(scale/72.27)/2)*(cos(rp_ang))),((sqrt(3)*linewid/6/2-linethick *(scale/72.27)/2)*(sin(rp_ang)))) \
+        then to Here+(((0-linewid/6/2)*((-sin(rp_ang)))),((0-linewid/6/2)*(cos(rp_ang)))) \
+        then to Here+(0,0)   fill 0}
+    
+    
+    move to Here+(((sqrt(3)*linewid/6/2)*(cos(rp_ang))),((sqrt(3)*linewid/6/2)*(sin(rp_ang)))) 
+  
+     { line from      Here+(((-linewid/6/2-(linethick *(scale/72.27))*(sqrt(3)-1)/2)*((-sin(rp_ang)))),((-linewid/6/2-(linethick *(scale/72.27))*(sqrt(3)-1)/2)*(cos(rp_ang)))) \
+       to Here+(((linewid/6/2+(linethick *(scale/72.27))*(sqrt(3)-1)/2)*((-sin(rp_ang)))),((linewid/6/2+(linethick *(scale/72.27))*(sqrt(3)-1)/2)*(cos(rp_ang))))  }
+      
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+      
+     line from 0.5 between M4_s and M4_e to M4_e \
+      chop sqrt(3)*linewid/6/2 /2 chop 0
+  }
+  
+   { [ box invis wid linewid/6+linethick *(scale/72.27)*sqrt(3) ht sqrt(3)*linewid/6/2+linethick *(scale/72.27) + 0
+     ] at Here+(((rp_len/2+0/2)*(cos(rp_ang))),((rp_len/2+0/2)*(sin(rp_ang)))) }
+ line invis to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang))))
+;  {"$D_1$" \
+     at last [].l rjust };  ;box invis ht 0 wid 0 with .c at Here
+    {  m4sd_ang = rp_ang; rp_ang = ((-90)*(dtor_))  ; 
+  line from last box.c to Here+(((linewid/4)*(cos(rp_ang))),((linewid/4)*(sin(rp_ang))))
+  {line from Here+(((linewid/6)*((-sin(rp_ang)))),((linewid/6)*(cos(rp_ang)))) \
+          to Here+(((-linewid/6)*((-sin(rp_ang)))),((-linewid/6)*(cos(rp_ang))))}
+   {line from Here+((((linewid/16)*(cos(rp_ang)))+((linewid/9)*((-sin(rp_ang))))),(((linewid/16)*(sin(rp_ang)))+((linewid/9)*(cos(rp_ang))))) \
+          to Here+((((linewid/16)*(cos(rp_ang)))+((-linewid/9)*((-sin(rp_ang))))),(((linewid/16)*(sin(rp_ang)))+((-linewid/9)*(cos(rp_ang)))))}
+   line from Here+((((2*linewid/16)*(cos(rp_ang)))+((linewid/14)*((-sin(rp_ang))))),(((2*linewid/16)*(sin(rp_ang)))+((linewid/14)*(cos(rp_ang))))) \
+          to Here+((((2*linewid/16)*(cos(rp_ang)))+((-linewid/14)*((-sin(rp_ang))))),(((2*linewid/16)*(sin(rp_ang)))+((-linewid/14)*(cos(rp_ang)))))
+    down ; rp_ang = m4sd_ang
+  } ;
 .PE

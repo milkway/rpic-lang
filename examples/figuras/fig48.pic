@@ -1,31 +1,103 @@
-copy "circuit_macros.pic"
+# Generated from fig48.m4 by expand.sh (Circuit_macros 10.8 under svg.m4).
+# Edit the .m4, not this file.
 .PS
 texlabels = 1
-include(libcct.m4)
-cct_init
+
+# cct_init Version 10.8: SVG m4 macro settings.
+  
+  # gen_init Version 10.8: SVG m4 macro settings.
+  
+
+  define rpoint__ {
+    rp_wid = last line.end.x-last line.start.x
+    rp_ht = last line.end.y-last line.start.y
+    rp_len = sqrt(abs((rp_wid)^2+(rp_ht)^2)); move to last line.start
+    rp_ang = atan2(rp_ht,rp_wid) }
+
+  rtod_ = 57.295779513082323;  dtor_ = 0.017453292519943295
+  twopi_ = 6.2831853071795862;  pi_ = (twopi_/2)
+  rp_ang = 0;  right
+  define dpictools_ {0}
+  define copydpictools_ {if "$1"=="" then { copy "dpictools.pic";} \
+    else { copy "$1/dpictools.pic"; } }
+  
+  linethick = 0.8
+  arrowwid = 0.05*scale; arrowht = 0.1*scale
+  
+  
+  # gen_init end
+
+  
+
+# cct_init end
+
 linethick=linethick*(1.5)
-dimen_=dimen_
+linewid=linewid
 Origem:(0,0)
-X:line -> right_ 2.5; "$V_1$" ljust
-Y:line -> from X.w up_ 2.5; "$V_2$" rjust
-move to (0,2.5*dimen_);"$2.8$" rjust;
-move to (0,3*dimen_);"$3$" rjust;
-"$0.8$" at (.8*2*dimen_,-.1);
-"$1$" at (1*2*dimen_,-.1);
-D1:line dashed from (2*dimen_,0) to (2*dimen_,3*dimen_);
-D2:line dashed from (0,3*dimen_) to (2*dimen_,3*dimen_);
+X:line ->  right 2.5; "$V_1$" ljust
+Y:line -> from X.w  up 2.5; "$V_2$" rjust
+move to (0,2.5*linewid);"$2.8$" rjust;
+move to (0,3*linewid);"$3$" rjust;
+"$0.8$" at (.8*2*linewid,-.1);
+"$1$" at (1*2*linewid,-.1);
+D1:line dashed from (2*linewid,0) to (2*linewid,3*linewid);
+D2:line dashed from (0,3*linewid) to (2*linewid,3*linewid);
 C1:circle radius .05 with .c at (D1.n)
-D3:line dashed from (0,2.5*dimen_) to (2*dimen_,2.5*dimen_);
-C2:circle radius .05 with .c at (2*dimen_,2.5*dimen_)
-D4:line dashed from (.8*2*dimen_,0) to (2*.8*dimen_,3*dimen_);
-C3:circle radius .05 with .c at (2*.8*dimen_,3*dimen_)
+D3:line dashed from (0,2.5*linewid) to (2*linewid,2.5*linewid);
+C2:circle radius .05 with .c at (2*linewid,2.5*linewid)
+D4:line dashed from (.8*2*linewid,0) to (2*.8*linewid,3*linewid);
+C3:circle radius .05 with .c at (2*.8*linewid,3*linewid)
 # the shim's dimension_ splices its label into a string ("$3"), so it takes a
 # plain label, not label-plus-justification — `"…" ljust` would render the
 # word into the text (adapted; the m4 original passes attributes textually)
-dimension_(from C2.c to C1.c,-.2,"$^{0.2}$");
-dimension_(from C3.c to C1.c,.2,"$^{0.2}$");
-line from (0.5*2*dimen_,3.7*dimen_) to (2.8*dimen_,1.55*dimen_)
-C4:circle radius .05 with .c at (.8*2*dimen_,2.5*dimen_)
+line invis from C2.c to C1.c
+  rpoint__
+  
+    ; {
+      if (-.2) != 0 then {
+     m4toff = sign(-.2)*3.6*(scale/72)
+     {move to Here+(((m4toff)*((-sin(rp_ang)))),((m4toff)*(cos(rp_ang))))
+    S_dimen_: line to Here+(((-.2)*((-sin(rp_ang)))),((-.2)*(cos(rp_ang))))}
+     {move to Here+((((rp_len)*(cos(rp_ang)))+((m4toff)*((-sin(rp_ang))))),(((rp_len)*(sin(rp_ang)))+((m4toff)*(cos(rp_ang)))))
+    E_dimen_: line to Here+(((-.2)*((-sin(rp_ang)))),((-.2)*(cos(rp_ang))))}
+     move to Here+(((-.2)*((-sin(rp_ang)))),((-.2)*(cos(rp_ang))))
+    AS_C: Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang)))) }
+  if (rp_len ) > 2*arrowht then {
+      { AS_dimen_: line <- to Here+((((rp_len )/2)*(cos(rp_ang))),(((rp_len )/2)*(sin(rp_ang))))
+        
+        AE_dimen_: line -> \
+          to Here+((((rp_len )/2)*(cos(rp_ang))),(((rp_len )/2)*(sin(rp_ang)))) }
+    } else {
+      { AS_dimen_: arrow from Here+(((-arrowht*1.5)*(cos(rp_ang))),((-arrowht*1.5)*(sin(rp_ang)))) to Here
+        AE_dimen_: arrow from Here+(((rp_len+arrowht*1.5)*(cos(rp_ang))),((rp_len+arrowht*1.5)*(sin(rp_ang)))) to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang)))) }
+    }
+  "$^{0.2}$" at Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang))))
+  };
+line invis from C3.c to C1.c
+  rpoint__
+  
+    ; {
+      if (.2) != 0 then {
+     m4toff = sign(.2)*3.6*(scale/72)
+     {move to Here+(((m4toff)*((-sin(rp_ang)))),((m4toff)*(cos(rp_ang))))
+    S_dimen_: line to Here+(((.2)*((-sin(rp_ang)))),((.2)*(cos(rp_ang))))}
+     {move to Here+((((rp_len)*(cos(rp_ang)))+((m4toff)*((-sin(rp_ang))))),(((rp_len)*(sin(rp_ang)))+((m4toff)*(cos(rp_ang)))))
+    E_dimen_: line to Here+(((.2)*((-sin(rp_ang)))),((.2)*(cos(rp_ang))))}
+     move to Here+(((.2)*((-sin(rp_ang)))),((.2)*(cos(rp_ang))))
+    AS_C: Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang)))) }
+  if (rp_len ) > 2*arrowht then {
+      { AS_dimen_: line <- to Here+((((rp_len )/2)*(cos(rp_ang))),(((rp_len )/2)*(sin(rp_ang))))
+        
+        AE_dimen_: line -> \
+          to Here+((((rp_len )/2)*(cos(rp_ang))),(((rp_len )/2)*(sin(rp_ang)))) }
+    } else {
+      { AS_dimen_: arrow from Here+(((-arrowht*1.5)*(cos(rp_ang))),((-arrowht*1.5)*(sin(rp_ang)))) to Here
+        AE_dimen_: arrow from Here+(((rp_len+arrowht*1.5)*(cos(rp_ang))),((rp_len+arrowht*1.5)*(sin(rp_ang)))) to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang)))) }
+    }
+  "$^{0.2}$" at Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang))))
+  };
+line from (0.5*2*linewid,3.7*linewid) to (2.8*linewid,1.55*linewid)
+C4:circle radius .05 with .c at (.8*2*linewid,2.5*linewid)
 "classe 1" at (2,2)
 "classe 2" at (.4,.5)
 .PE

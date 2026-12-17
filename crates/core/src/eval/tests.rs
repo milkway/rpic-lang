@@ -3036,26 +3036,24 @@ fn figuras_examples_compile() {
 
 #[test]
 fn figuras_element_examples_compile() {
-    // André Leite's circuit_macros figures that use the *element API*
-    // (resistor(dir len), bi_tr, opamp, …). These render with the circuit
-    // library (-c) plus the compatibility shim, which reuses the native
-    // element geometry. The shim is `copy`-d in by each file; here we splice
-    // it in directly and prepend the circuit library.
+    // The shim versions of André Leite's circuit_macros figures
+    // (examples/figuras/shim/): the *element API* (resistor(dir len), bi_tr,
+    // opamp, …) written in pic over the native circuit library (-c). The
+    // shim is `copy`-d in by each file; here we splice it in directly and
+    // prepend the circuit library. (The figures drawn from the original m4
+    // sources, one directory up, are covered by the corpus test.)
     let shim = include_str!("../../../../examples/figuras/circuit_macros.pic");
     for body in [
-        include_str!("../../../../examples/figuras/fig21.pic"),
-        include_str!("../../../../examples/figuras/fig23.pic"),
-        include_str!("../../../../examples/figuras/fig26.pic"),
-        include_str!("../../../../examples/figuras/fig27.pic"),
-        include_str!("../../../../examples/figuras/fig28.pic"),
-        include_str!("../../../../examples/figuras/fig30.pic"),
-        include_str!("../../../../examples/figuras/fig33.pic"),
-        include_str!("../../../../examples/figuras/fig45.pic"),
-        include_str!("../../../../examples/figuras/fig46.pic"),
-        include_str!("../../../../examples/figuras/fig09.pic"),
-        include_str!("../../../../examples/figuras/fig11.pic"),
+        include_str!("../../../../examples/figuras/shim/fig23.pic"),
+        include_str!("../../../../examples/figuras/shim/fig26.pic"),
+        include_str!("../../../../examples/figuras/shim/fig30.pic"),
+        include_str!("../../../../examples/figuras/shim/fig33.pic"),
+        include_str!("../../../../examples/figuras/shim/fig46.pic"),
+        include_str!("../../../../examples/figuras/shim/fig09.pic"),
+        include_str!("../../../../examples/figuras/shim/fig11.pic"),
     ] {
-        let body = body.replace("copy \"circuit_macros.pic\"", shim);
+        assert!(body.contains("copy \"../circuit_macros.pic\""));
+        let body = body.replace("copy \"../circuit_macros.pic\"", shim);
         let src = format!("{}\n{}", crate::CIRCUITS, body);
         let d = eval(&parse(&src).unwrap()).unwrap();
         assert!(!d.shapes.is_empty());

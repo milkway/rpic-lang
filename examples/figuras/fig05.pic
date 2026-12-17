@@ -1,19 +1,135 @@
-copy "circuit_macros.pic"
+# Generated from fig05.m4 by expand.sh (Circuit_macros 10.8 under svg.m4).
+# Edit the .m4, not this file.
 .PS
+linethick=linethick*(1.5)
 texlabels = 1
+
+# cct_init Version 10.8: SVG m4 macro settings.
+  
+  # gen_init Version 10.8: SVG m4 macro settings.
+  
+
+  define rpoint__ {
+    rp_wid = last line.end.x-last line.start.x
+    rp_ht = last line.end.y-last line.start.y
+    rp_len = sqrt(abs((rp_wid)^2+(rp_ht)^2)); move to last line.start
+    rp_ang = atan2(rp_ht,rp_wid) }
+
+  rtod_ = 57.295779513082323;  dtor_ = 0.017453292519943295
+  twopi_ = 6.2831853071795862;  pi_ = (twopi_/2)
+  rp_ang = 0;  right
+  define dpictools_ {0}
+  define copydpictools_ {if "$1"=="" then { copy "dpictools.pic";} \
+    else { copy "$1/dpictools.pic"; } }
+  
+  linethick = 0.8
+  arrowwid = 0.05*scale; arrowht = 0.1*scale
+  
+  
+  # gen_init end
+
+  
+
+# cct_init end
+
 linethick=linethick*(1.5)
-include(libcct.m4)
-cct_init
-linethick=linethick*(1.5)
-dimen_=dimen_*1.25
-G1:ebox(down_ dimen_); rlabel(,-g_m/2,)
-L1:line from G1.n right_ dimen_;
-G2:ebox(down_ dimen_); rlabel(,{g_{LC}},)
-L2:line from G2.n right_ dimen_;
-S1:source(up_ dimen_ with .n at L2.e,I); llabel(,i_s,)
-L3:line from S1.n right_ dimen_;
-C1:capacitor(down_ dimen_); llabel(,C,);
-L4:line from C1.n right_ dimen_;
-L1:inductor(down_ dimen_,W); llabel(,2L,);
+linewid=linewid*1.25
+G1:line invis  down linewid
+  rpoint__
+  
+   
+ {        line to Here+(((max(0,rp_len/2-linewid/2/2))*(cos(rp_ang))),((max(0,rp_len/2-linewid/2/2))*(sin(rp_ang))))
+        line from Here+((((linewid/2))*(cos(rp_ang))),(((linewid/2))*(sin(rp_ang)))) \
+    to Here+(((((linewid/2))*(cos(rp_ang)))+(((linewid/5)/2)*((-sin(rp_ang))))),((((linewid/2))*(sin(rp_ang)))+(((linewid/5)/2)*(cos(rp_ang))))) \
+    then to Here+((((linewid/5)/2)*((-sin(rp_ang)))),(((linewid/5)/2)*(cos(rp_ang)))) \
+    then to Here+(((-(linewid/5)/2)*((-sin(rp_ang)))),((-(linewid/5)/2)*(cos(rp_ang)))) \
+    then to Here+(((((linewid/2))*(cos(rp_ang)))+((-(linewid/5)/2)*((-sin(rp_ang))))),((((linewid/2))*(sin(rp_ang)))+((-(linewid/5)/2)*(cos(rp_ang))))) \
+    then to Here+((((linewid/2))*(cos(rp_ang))),(((linewid/2))*(sin(rp_ang))))       
+  line to Here+(((max(0,rp_len/2-linewid/2/2))*(cos(rp_ang))),((max(0,rp_len/2-linewid/2/2))*(sin(rp_ang))))}
+ {[ box invis wid linewid/5 ht linewid/2 ] at Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang))))}
+    line to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang)))) invis ;   {"$-g_m/2$" \
+     at last [].l rjust };  
+L1:line from G1.n  right linewid;
+G2:line invis  down linewid
+  rpoint__
+  
+   
+ {        line to Here+(((max(0,rp_len/2-linewid/2/2))*(cos(rp_ang))),((max(0,rp_len/2-linewid/2/2))*(sin(rp_ang))))
+        line from Here+((((linewid/2))*(cos(rp_ang))),(((linewid/2))*(sin(rp_ang)))) \
+    to Here+(((((linewid/2))*(cos(rp_ang)))+(((linewid/5)/2)*((-sin(rp_ang))))),((((linewid/2))*(sin(rp_ang)))+(((linewid/5)/2)*(cos(rp_ang))))) \
+    then to Here+((((linewid/5)/2)*((-sin(rp_ang)))),(((linewid/5)/2)*(cos(rp_ang)))) \
+    then to Here+(((-(linewid/5)/2)*((-sin(rp_ang)))),((-(linewid/5)/2)*(cos(rp_ang)))) \
+    then to Here+(((((linewid/2))*(cos(rp_ang)))+((-(linewid/5)/2)*((-sin(rp_ang))))),((((linewid/2))*(sin(rp_ang)))+((-(linewid/5)/2)*(cos(rp_ang))))) \
+    then to Here+((((linewid/2))*(cos(rp_ang))),(((linewid/2))*(sin(rp_ang))))       
+  line to Here+(((max(0,rp_len/2-linewid/2/2))*(cos(rp_ang))),((max(0,rp_len/2-linewid/2/2))*(sin(rp_ang))))}
+ {[ box invis wid linewid/5 ht linewid/2 ] at Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang))))}
+    line to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang)))) invis ;   {"${g_{LC}}$" \
+     at last [].l rjust };  
+L2:line from G2.n  right linewid;
+S1:line invis  up linewid with .n at L2.e
+  rpoint__
+  
+   
+  { line to Here+(((rp_len/2-(0.25*linewid))*(cos(rp_ang))),((rp_len/2-(0.25*linewid))*(sin(rp_ang))))
+    move to Here+((((0.25*linewid))*(cos(rp_ang))),(((0.25*linewid))*(sin(rp_ang))))
+  { Src_C: circle rad (0.25*linewid)   at Here }
+  {arrow from Here+(((-(0.25*linewid)*3/4)*(cos(rp_ang))),((-(0.25*linewid)*3/4)*(sin(rp_ang)))) \
+          to Here+((((0.25*linewid)*3/4)*(cos(rp_ang))),(((0.25*linewid)*3/4)*(sin(rp_ang))))}
+  line from Here+((((0.25*linewid))*(cos(rp_ang))),(((0.25*linewid))*(sin(rp_ang)))) \
+          to Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang))))}
+  {[box invis wid (0.25*linewid)*2 ht (0.25*linewid)*2] at Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang))))}
+  line to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang)))) invis ;   {"$i_s$" \
+     at last [].w rjust };  
+L3:line from S1.n  right linewid;
+C1:line invis  down linewid
+  rpoint__
+  
+   
+   {           line to Here+(((rp_len/2-linewid/3*0.3/2)*(cos(rp_ang))),((rp_len/2-linewid/3*0.3/2)*(sin(rp_ang))))
+      {line from Here+(((-linewid/3/2)*((-sin(rp_ang)))),((-linewid/3/2)*(cos(rp_ang)))) \
+          to Here+(((linewid/3/2)*((-sin(rp_ang)))),((linewid/3/2)*(cos(rp_ang))))}
+      
+      move to Here+(((linewid/3*0.3)*(cos(rp_ang))),((linewid/3*0.3)*(sin(rp_ang))))
+      {line from Here+(((-linewid/3/2)*((-sin(rp_ang)))),((-linewid/3/2)*(cos(rp_ang)))) \
+          to Here+(((linewid/3/2)*((-sin(rp_ang)))),((linewid/3/2)*(cos(rp_ang))))}
+      line to Here+(((rp_len/2-linewid/3*0.3/2)*(cos(rp_ang))),((rp_len/2-linewid/3*0.3/2)*(sin(rp_ang)))) 
+  
+  
+  
+  
+  
+  
+  
+  }
+  
+  {[box invis wid linewid/3 ht linewid/3*0.3 ] at Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang))))}
+  line to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang)))) invis ;   {"$C$" \
+     at last [].e ljust };  ;
+L4:line from C1.n  right linewid;
+L1:line invis  down linewid
+  rpoint__
+  
+   
+    { line to Here+((((rp_len-((2*4-2)*sin((40)*dtor_)+2*sin((65)*dtor_))*linewid/10)/2)*(cos(rp_ang))),(((rp_len-((2*4-2)*sin((40)*dtor_)+2*sin((65)*dtor_))*linewid/10)/2)*(sin(rp_ang))))
+   {M4coil: [ S: Here;
+           { circle thick linethick/2 \
+  diameter linethick/2 *(scale/72.27) \
+  at Here } 
+      arc cw from Here to Here+((((((linewid/10)*(sin((65)*dtor_)+sin((40)*dtor_))))*(cos(rp_ang)))+((((linewid/10)*(sin((25)*dtor_)-sin((50)*dtor_))))*((-sin(rp_ang))))),(((((linewid/10)*(sin((65)*dtor_)+sin((40)*dtor_))))*(sin(rp_ang)))+((((linewid/10)*(sin((25)*dtor_)-sin((50)*dtor_))))*(cos(rp_ang))))) \
+         with .c at Here+((((((linewid/10)*(sin((65)*dtor_))))*(cos(rp_ang)))+((((linewid/10)*(sin((25)*dtor_))))*((-sin(rp_ang))))),(((((linewid/10)*(sin((65)*dtor_))))*(sin(rp_ang)))+((((linewid/10)*(sin((25)*dtor_))))*(cos(rp_ang))))); { circle thick linethick/2 \
+  diameter linethick/2 *(scale/72.27) \
+  at Here } 
+      for m4i=3 to 4 do { arc cw from Here to Here+(((((linewid/10)*(2*sin((40)*dtor_))))*(cos(rp_ang))),((((linewid/10)*(2*sin((40)*dtor_))))*(sin(rp_ang)))) \
+         with .c at Here+((((((linewid/10)*(sin((40)*dtor_))))*(cos(rp_ang)))+((((linewid/10)*(sin((50)*dtor_))))*((-sin(rp_ang))))),(((((linewid/10)*(sin((40)*dtor_))))*(sin(rp_ang)))+((((linewid/10)*(sin((50)*dtor_))))*(cos(rp_ang))))); { circle thick linethick/2 \
+  diameter linethick/2 *(scale/72.27) \
+  at Here }  }
+      arc cw from Here to Here+((((((linewid/10)*(sin((65)*dtor_)+sin((40)*dtor_))))*(cos(rp_ang)))+((((linewid/10)*(sin((50)*dtor_)-sin((25)*dtor_))))*((-sin(rp_ang))))),(((((linewid/10)*(sin((65)*dtor_)+sin((40)*dtor_))))*(sin(rp_ang)))+((((linewid/10)*(sin((50)*dtor_)-sin((25)*dtor_))))*(cos(rp_ang))))) \
+         with .c at Here+((((((linewid/10)*(sin((40)*dtor_))))*(cos(rp_ang)))+((((linewid/10)*(sin((50)*dtor_))))*((-sin(rp_ang))))),(((((linewid/10)*(sin((40)*dtor_))))*(sin(rp_ang)))+((((linewid/10)*(sin((50)*dtor_))))*(cos(rp_ang))))); { circle thick linethick/2 \
+  diameter linethick/2 *(scale/72.27) \
+  at Here }   ] with .S at Here }
+    
+   line from Here+(((((2*4-2)*sin((40)*dtor_)+2*sin((65)*dtor_))*linewid/10)*(cos(rp_ang))),((((2*4-2)*sin((40)*dtor_)+2*sin((65)*dtor_))*linewid/10)*(sin(rp_ang)))) to Here+((((rp_len+((2*4-2)*sin((40)*dtor_)+2*sin((65)*dtor_))*linewid/10)/2)*(cos(rp_ang))),(((rp_len+((2*4-2)*sin((40)*dtor_)+2*sin((65)*dtor_))*linewid/10)/2)*(sin(rp_ang)))) }
+   line to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang)))) invis ;   {"$2L$" \
+     at last [].e ljust };  ;
 line to G1.s
 .PE

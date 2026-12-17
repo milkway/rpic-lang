@@ -1,23 +1,179 @@
-copy "circuit_macros.pic"
+# Generated from fig28.m4 by expand.sh (Circuit_macros 10.8 under svg.m4).
+# Edit the .m4, not this file.
 .PS
 texlabels = 1
-include(libcct.m4)
-cct_init
+
+# cct_init Version 10.8: SVG m4 macro settings.
+  
+  # gen_init Version 10.8: SVG m4 macro settings.
+  
+
+  define rpoint__ {
+    rp_wid = last line.end.x-last line.start.x
+    rp_ht = last line.end.y-last line.start.y
+    rp_len = sqrt(abs((rp_wid)^2+(rp_ht)^2)); move to last line.start
+    rp_ang = atan2(rp_ht,rp_wid) }
+
+  rtod_ = 57.295779513082323;  dtor_ = 0.017453292519943295
+  twopi_ = 6.2831853071795862;  pi_ = (twopi_/2)
+  rp_ang = 0;  right
+  define dpictools_ {0}
+  define copydpictools_ {if "$1"=="" then { copy "dpictools.pic";} \
+    else { copy "$1/dpictools.pic"; } }
+  
+  linethick = 0.8
+  arrowwid = 0.05*scale; arrowht = 0.1*scale
+  
+  
+  # gen_init end
+
+  
+
+# cct_init end
+
 linethick=linethick*(1.5)
-En:dot at (0,0); down_;llabel(,V_{en},);
-line from En.c down_ dimen_/2;
-Z1:ebox(down_ dimen_);llabel(,z_1,)
-Z2:ebox(down_ dimen_);llabel(,z_2,)
-Z3:ebox(down_ dimen_);rlabel(,z_3,)
-Z4:ebox(down_ dimen_);rlabel(,z_4,)
-Z5:ebox(down_ dimen_);rlabel(,z_5,)
-ground;
-A1:line from Z1.e left_ dimen_/3 then down_ 3*dimen_/4 then left_ dimen_/4
-Amp1:opamp(left_ dimen_) with .In2 at Here
-line from Amp1.In1 right_ dimen_/4 then down_ 3*dimen_/4 then right_ dimen_/3
-A2:line from Here right_ dimen_/3 then down_ 3*dimen_/4 then right_ dimen_/4
-Amp2:opamp(right_ dimen_) with .In1 at Here
-line from Amp2.In2 left_ dimen_/4 then down_ 3*dimen_/4 then left_ dimen_/3
-line from Amp1.Out left_ dimen_/4 then down_ 2*dimen_ then right_ dimen_*11/6
-line from Amp2.Out right_ dimen_/4 then up_ 2*dimen_ then left_ dimen_*11/6
+En:[       circle rad (0.04*linewid) fill 0     ] at Here
+  move to last [] at (0,0);  down;  {"$V_{en}$" \
+     at last [].e ljust };  ;
+line from En.c  down linewid/2;
+Z1:line invis  down linewid
+  rpoint__
+  
+   
+ {        line to Here+(((max(0,rp_len/2-linewid/2/2))*(cos(rp_ang))),((max(0,rp_len/2-linewid/2/2))*(sin(rp_ang))))
+        line from Here+((((linewid/2))*(cos(rp_ang))),(((linewid/2))*(sin(rp_ang)))) \
+    to Here+(((((linewid/2))*(cos(rp_ang)))+(((linewid/5)/2)*((-sin(rp_ang))))),((((linewid/2))*(sin(rp_ang)))+(((linewid/5)/2)*(cos(rp_ang))))) \
+    then to Here+((((linewid/5)/2)*((-sin(rp_ang)))),(((linewid/5)/2)*(cos(rp_ang)))) \
+    then to Here+(((-(linewid/5)/2)*((-sin(rp_ang)))),((-(linewid/5)/2)*(cos(rp_ang)))) \
+    then to Here+(((((linewid/2))*(cos(rp_ang)))+((-(linewid/5)/2)*((-sin(rp_ang))))),((((linewid/2))*(sin(rp_ang)))+((-(linewid/5)/2)*(cos(rp_ang))))) \
+    then to Here+((((linewid/2))*(cos(rp_ang))),(((linewid/2))*(sin(rp_ang))))       
+  line to Here+(((max(0,rp_len/2-linewid/2/2))*(cos(rp_ang))),((max(0,rp_len/2-linewid/2/2))*(sin(rp_ang))))}
+ {[ box invis wid linewid/5 ht linewid/2 ] at Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang))))}
+    line to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang)))) invis ;  {"$z_1$" \
+     at last [].e ljust };  
+Z2:line invis  down linewid
+  rpoint__
+  
+   
+ {        line to Here+(((max(0,rp_len/2-linewid/2/2))*(cos(rp_ang))),((max(0,rp_len/2-linewid/2/2))*(sin(rp_ang))))
+        line from Here+((((linewid/2))*(cos(rp_ang))),(((linewid/2))*(sin(rp_ang)))) \
+    to Here+(((((linewid/2))*(cos(rp_ang)))+(((linewid/5)/2)*((-sin(rp_ang))))),((((linewid/2))*(sin(rp_ang)))+(((linewid/5)/2)*(cos(rp_ang))))) \
+    then to Here+((((linewid/5)/2)*((-sin(rp_ang)))),(((linewid/5)/2)*(cos(rp_ang)))) \
+    then to Here+(((-(linewid/5)/2)*((-sin(rp_ang)))),((-(linewid/5)/2)*(cos(rp_ang)))) \
+    then to Here+(((((linewid/2))*(cos(rp_ang)))+((-(linewid/5)/2)*((-sin(rp_ang))))),((((linewid/2))*(sin(rp_ang)))+((-(linewid/5)/2)*(cos(rp_ang))))) \
+    then to Here+((((linewid/2))*(cos(rp_ang))),(((linewid/2))*(sin(rp_ang))))       
+  line to Here+(((max(0,rp_len/2-linewid/2/2))*(cos(rp_ang))),((max(0,rp_len/2-linewid/2/2))*(sin(rp_ang))))}
+ {[ box invis wid linewid/5 ht linewid/2 ] at Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang))))}
+    line to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang)))) invis ;  {"$z_2$" \
+     at last [].e ljust };  
+Z3:line invis  down linewid
+  rpoint__
+  
+   
+ {        line to Here+(((max(0,rp_len/2-linewid/2/2))*(cos(rp_ang))),((max(0,rp_len/2-linewid/2/2))*(sin(rp_ang))))
+        line from Here+((((linewid/2))*(cos(rp_ang))),(((linewid/2))*(sin(rp_ang)))) \
+    to Here+(((((linewid/2))*(cos(rp_ang)))+(((linewid/5)/2)*((-sin(rp_ang))))),((((linewid/2))*(sin(rp_ang)))+(((linewid/5)/2)*(cos(rp_ang))))) \
+    then to Here+((((linewid/5)/2)*((-sin(rp_ang)))),(((linewid/5)/2)*(cos(rp_ang)))) \
+    then to Here+(((-(linewid/5)/2)*((-sin(rp_ang)))),((-(linewid/5)/2)*(cos(rp_ang)))) \
+    then to Here+(((((linewid/2))*(cos(rp_ang)))+((-(linewid/5)/2)*((-sin(rp_ang))))),((((linewid/2))*(sin(rp_ang)))+((-(linewid/5)/2)*(cos(rp_ang))))) \
+    then to Here+((((linewid/2))*(cos(rp_ang))),(((linewid/2))*(sin(rp_ang))))       
+  line to Here+(((max(0,rp_len/2-linewid/2/2))*(cos(rp_ang))),((max(0,rp_len/2-linewid/2/2))*(sin(rp_ang))))}
+ {[ box invis wid linewid/5 ht linewid/2 ] at Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang))))}
+    line to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang)))) invis ;  {"$z_3$" \
+     at last [].l rjust };  
+Z4:line invis  down linewid
+  rpoint__
+  
+   
+ {        line to Here+(((max(0,rp_len/2-linewid/2/2))*(cos(rp_ang))),((max(0,rp_len/2-linewid/2/2))*(sin(rp_ang))))
+        line from Here+((((linewid/2))*(cos(rp_ang))),(((linewid/2))*(sin(rp_ang)))) \
+    to Here+(((((linewid/2))*(cos(rp_ang)))+(((linewid/5)/2)*((-sin(rp_ang))))),((((linewid/2))*(sin(rp_ang)))+(((linewid/5)/2)*(cos(rp_ang))))) \
+    then to Here+((((linewid/5)/2)*((-sin(rp_ang)))),(((linewid/5)/2)*(cos(rp_ang)))) \
+    then to Here+(((-(linewid/5)/2)*((-sin(rp_ang)))),((-(linewid/5)/2)*(cos(rp_ang)))) \
+    then to Here+(((((linewid/2))*(cos(rp_ang)))+((-(linewid/5)/2)*((-sin(rp_ang))))),((((linewid/2))*(sin(rp_ang)))+((-(linewid/5)/2)*(cos(rp_ang))))) \
+    then to Here+((((linewid/2))*(cos(rp_ang))),(((linewid/2))*(sin(rp_ang))))       
+  line to Here+(((max(0,rp_len/2-linewid/2/2))*(cos(rp_ang))),((max(0,rp_len/2-linewid/2/2))*(sin(rp_ang))))}
+ {[ box invis wid linewid/5 ht linewid/2 ] at Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang))))}
+    line to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang)))) invis ;  {"$z_4$" \
+     at last [].l rjust };  
+Z5:line invis  down linewid
+  rpoint__
+  
+   
+ {        line to Here+(((max(0,rp_len/2-linewid/2/2))*(cos(rp_ang))),((max(0,rp_len/2-linewid/2/2))*(sin(rp_ang))))
+        line from Here+((((linewid/2))*(cos(rp_ang))),(((linewid/2))*(sin(rp_ang)))) \
+    to Here+(((((linewid/2))*(cos(rp_ang)))+(((linewid/5)/2)*((-sin(rp_ang))))),((((linewid/2))*(sin(rp_ang)))+(((linewid/5)/2)*(cos(rp_ang))))) \
+    then to Here+((((linewid/5)/2)*((-sin(rp_ang)))),(((linewid/5)/2)*(cos(rp_ang)))) \
+    then to Here+(((-(linewid/5)/2)*((-sin(rp_ang)))),((-(linewid/5)/2)*(cos(rp_ang)))) \
+    then to Here+(((((linewid/2))*(cos(rp_ang)))+((-(linewid/5)/2)*((-sin(rp_ang))))),((((linewid/2))*(sin(rp_ang)))+((-(linewid/5)/2)*(cos(rp_ang))))) \
+    then to Here+((((linewid/2))*(cos(rp_ang))),(((linewid/2))*(sin(rp_ang))))       
+  line to Here+(((max(0,rp_len/2-linewid/2/2))*(cos(rp_ang))),((max(0,rp_len/2-linewid/2/2))*(sin(rp_ang))))}
+ {[ box invis wid linewid/5 ht linewid/2 ] at Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang))))}
+    line to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang)))) invis ;  {"$z_5$" \
+     at last [].l rjust };  
+box invis ht 0 wid 0 with .c at Here
+    {  m4sd_ang = rp_ang; rp_ang = ((-90)*(dtor_))  ; 
+  line from last box.c to Here+(((linewid/4)*(cos(rp_ang))),((linewid/4)*(sin(rp_ang))))
+  {line from Here+(((linewid/6)*((-sin(rp_ang)))),((linewid/6)*(cos(rp_ang)))) \
+          to Here+(((-linewid/6)*((-sin(rp_ang)))),((-linewid/6)*(cos(rp_ang))))}
+   {line from Here+((((linewid/16)*(cos(rp_ang)))+((linewid/9)*((-sin(rp_ang))))),(((linewid/16)*(sin(rp_ang)))+((linewid/9)*(cos(rp_ang))))) \
+          to Here+((((linewid/16)*(cos(rp_ang)))+((-linewid/9)*((-sin(rp_ang))))),(((linewid/16)*(sin(rp_ang)))+((-linewid/9)*(cos(rp_ang)))))}
+   line from Here+((((2*linewid/16)*(cos(rp_ang)))+((linewid/14)*((-sin(rp_ang))))),(((2*linewid/16)*(sin(rp_ang)))+((linewid/14)*(cos(rp_ang))))) \
+          to Here+((((2*linewid/16)*(cos(rp_ang)))+((-linewid/14)*((-sin(rp_ang))))),(((2*linewid/16)*(sin(rp_ang)))+((-linewid/14)*(cos(rp_ang)))))
+    down ; rp_ang = m4sd_ang
+  } ;
+A1:line from Z1.e  left linewid/3 then  down 3*linewid/4 then  left linewid/4
+Amp1:[        line invis  left linewid
+  rpoint__
+  
+   ; lgt=max(rp_len,(linewid))
+ W: Here
+ N: (((((linewid))/2)*((-sin(rp_ang)))),((((linewid))/2)*(cos(rp_ang))))
+ S: (((-((linewid))/2)*((-sin(rp_ang)))),((-((linewid))/2)*(cos(rp_ang))))
+ E: ((((linewid))*(cos(rp_ang))),(((linewid))*(sin(rp_ang))))
+ C: ((((linewid)/2)*(cos(rp_ang))),(((linewid)/2)*(sin(rp_ang))))
+ { line to N then to E then to S then to W ; move to E
+   if lgt > (linewid) then { line to Here+(((lgt-(linewid))*(cos(rp_ang))),((lgt-(linewid))*(sin(rp_ang)))) }
+ Out: Here }
+ NE: (((((linewid)/2)*(cos(rp_ang)))+((((linewid))/4)*((-sin(rp_ang))))),((((linewid)/2)*(sin(rp_ang)))+((((linewid))/4)*(cos(rp_ang))))); E1: NE
+ SE: (((((linewid)/2)*(cos(rp_ang)))+((-((linewid))/4)*((-sin(rp_ang))))),((((linewid)/2)*(sin(rp_ang)))+((-((linewid))/4)*(cos(rp_ang))))); E2: SE
+ In1: (((((linewid))/4)*((-sin(rp_ang)))),((((linewid))/4)*(cos(rp_ang))))
+ In2: (((-((linewid))/4)*((-sin(rp_ang)))),((-((linewid))/4)*(cos(rp_ang))))
+   { move to In1
+     "-" \
+       at Here+(((4*(scale/72.27))*(cos(rp_ang))),((4*(scale/72.27))*(sin(rp_ang)))) +(0,textht/10)}
+   { move to In2
+     "+" \
+       at Here+(((4*(scale/72.27))*(cos(rp_ang))),((4*(scale/72.27))*(sin(rp_ang)))) +(0,textht/10)}
+ 
+  ]  with .In2 at Here
+line from Amp1.In1  right linewid/4 then  down 3*linewid/4 then  right linewid/3
+A2:line from Here  right linewid/3 then  down 3*linewid/4 then  right linewid/4
+Amp2:[        line invis  right linewid
+  rpoint__
+  
+   ; lgt=max(rp_len,(linewid))
+ W: Here
+ N: (((((linewid))/2)*((-sin(rp_ang)))),((((linewid))/2)*(cos(rp_ang))))
+ S: (((-((linewid))/2)*((-sin(rp_ang)))),((-((linewid))/2)*(cos(rp_ang))))
+ E: ((((linewid))*(cos(rp_ang))),(((linewid))*(sin(rp_ang))))
+ C: ((((linewid)/2)*(cos(rp_ang))),(((linewid)/2)*(sin(rp_ang))))
+ { line to N then to E then to S then to W ; move to E
+   if lgt > (linewid) then { line to Here+(((lgt-(linewid))*(cos(rp_ang))),((lgt-(linewid))*(sin(rp_ang)))) }
+ Out: Here }
+ NE: (((((linewid)/2)*(cos(rp_ang)))+((((linewid))/4)*((-sin(rp_ang))))),((((linewid)/2)*(sin(rp_ang)))+((((linewid))/4)*(cos(rp_ang))))); E1: NE
+ SE: (((((linewid)/2)*(cos(rp_ang)))+((-((linewid))/4)*((-sin(rp_ang))))),((((linewid)/2)*(sin(rp_ang)))+((-((linewid))/4)*(cos(rp_ang))))); E2: SE
+ In1: (((((linewid))/4)*((-sin(rp_ang)))),((((linewid))/4)*(cos(rp_ang))))
+ In2: (((-((linewid))/4)*((-sin(rp_ang)))),((-((linewid))/4)*(cos(rp_ang))))
+   { move to In1
+     "-" \
+       at Here+(((4*(scale/72.27))*(cos(rp_ang))),((4*(scale/72.27))*(sin(rp_ang)))) +(0,textht/10)}
+   { move to In2
+     "+" \
+       at Here+(((4*(scale/72.27))*(cos(rp_ang))),((4*(scale/72.27))*(sin(rp_ang)))) +(0,textht/10)}
+ 
+  ]  with .In1 at Here
+line from Amp2.In2  left linewid/4 then  down 3*linewid/4 then  left linewid/3
+line from Amp1.Out  left linewid/4 then  down 2*linewid then  right linewid*11/6
+line from Amp2.Out  right linewid/4 then  up 2*linewid then  left linewid*11/6
 .PE

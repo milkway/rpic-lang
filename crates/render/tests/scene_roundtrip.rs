@@ -349,6 +349,14 @@ impl Ref {
 }
 
 /// Render a scene document to a plain SVG string.
+/// Inches to pixels. The scene writes inches to six decimals, so a canvas
+/// that is a whole number of pixels (fig32: 388) comes back as 388.00003
+/// and would rasterize one pixel wider than the official SVG; a thousandth
+/// of a pixel is finer than anything the comparison sees.
+fn px(inches: f64) -> f64 {
+    (inches * 96.0 * 1e3).round() / 1e3
+}
+
 fn render_scene(scene: &Value) -> String {
     let c = &scene["canvas"];
     let (w, h) = (n(&c["w"]), n(&c["h"]));
@@ -361,10 +369,10 @@ fn render_scene(scene: &Value) -> String {
     };
     r.out.push_str(&format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\" viewBox=\"0 0 {} {}\" font-family=\"sans-serif\" font-size=\"{}\" fill=\"none\">\n",
-        w * 96.0,
-        h * 96.0,
-        w * 96.0,
-        h * 96.0,
+        px(w),
+        px(h),
+        px(w),
+        px(h),
         11.0 * 96.0 / 72.0
     ));
     for item in scene["items"].as_array().unwrap() {
@@ -484,6 +492,17 @@ fn scene_reference_render_matches_official_svg_within_half_percent() {
         let scale = (400.0 / longest).min(1.0);
         let a = rasterize(&official, scale, &db);
         let b = rasterize(&reference, scale, &db);
+        if (a.width(), a.height()) != (b.width(), b.height()) {
+            failures.push(format!(
+                "{}: official {}x{} px, scene {}x{} px",
+                pic.display(),
+                a.width(),
+                a.height(),
+                b.width(),
+                b.height()
+            ));
+            continue;
+        }
         let ratio = diff_ratio(&a, &b);
         worst.push((ratio, pic.display().to_string()));
         if ratio > 0.005 {
