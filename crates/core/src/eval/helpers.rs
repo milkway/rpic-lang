@@ -1141,7 +1141,7 @@ pub(super) fn scale_shape_geometry(sh: &mut Shape, f: f64) {
         | Shape::Brace { style, .. } => (
             style.arrow_ht,
             style.arrow_wid,
-            style.dash.clone(),
+            style.dash,
             style.hatch.clone(),
         ),
         Shape::Text { .. } => return,
