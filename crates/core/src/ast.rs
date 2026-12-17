@@ -182,6 +182,13 @@ pub enum Stmt {
     Direction(Dir),
     /// `{ … }` grouping block (local scope, no bounding object).
     Group(Vec<Stmt>),
+    /// A dpic directive rpic accepts and does not carry out: `sh "…"` (no
+    /// shell is run) or `command "…"` (no raw text is copied to the output).
+    /// Evaluating it leaves a note (#481).
+    Skipped {
+        directive: &'static str,
+        span: Option<Span>,
+    },
     /// rpic animation directive (extension; see [`Animate`]).
     // Boxed: `Animate` carries several `Place`s and is far larger than the
     // other variants (clippy::large_enum_variant).

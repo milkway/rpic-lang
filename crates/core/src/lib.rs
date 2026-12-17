@@ -582,6 +582,11 @@ fn drawing_json(d: &Drawing, scene: Option<SceneOutput>) -> String {
     } else {
         format!(",\"passthrough\":{}", passthrough_json(d))
     };
+    let notes = if d.notes.is_empty() {
+        String::new()
+    } else {
+        format!(",\"notes\":{}", diagnostics_json_structured(&d.notes))
+    };
     // `--json=all`: the scene rides along and its warnings join the stream.
     // With `scene` = None (the default `--json`) every byte stays as before.
     let (warnings_json, scene_field) = match scene {
@@ -600,7 +605,7 @@ fn drawing_json(d: &Drawing, scene: Option<SceneOutput>) -> String {
         }
     };
     format!(
-        "{{\"svg\":\"{}\",\"animations\":{},\"diagnostics\":{},\"warnings\":{},\"objects\":{}{}{}{}{}{}}}",
+        "{{\"svg\":\"{}\",\"animations\":{},\"diagnostics\":{},\"warnings\":{},\"objects\":{}{}{}{}{}{}{}}}",
         json_str(&to_svg(d)),
         animations_json(d),
         diagnostics_json(d),
@@ -608,6 +613,7 @@ fn drawing_json(d: &Drawing, scene: Option<SceneOutput>) -> String {
         objects_json(d),
         places,
         passthrough,
+        notes,
         interactions,
         scroll,
         scene_field
@@ -1651,6 +1657,25 @@ mod tests {
         let f = compile_json("for i = 1 to 2 do { bxo }\n");
         assert!(f.contains("\"kind\":\"expected_token\""), "{f}");
         assert!(f.contains("\"hint\":\"did you mean `box`?\""), "{f}");
+    }
+
+    #[test]
+    fn skipped_directives_are_notes_not_warnings() {
+        // #481: said once per place, with its position; a source without
+        // them has no `notes` key at all.
+        let v: serde_json::Value = serde_json::from_str(&compile_json(
+            "box\nfor i = 1 to 3 do { sh \"date\" }\nif 0 then { command \"x\" }\ncommand \"<g>\"",
+        ))
+        .unwrap();
+        assert_eq!(v["warnings"].as_array().unwrap().len(), 0);
+        let notes = v["notes"].as_array().unwrap();
+        assert_eq!(notes.len(), 2, "{notes:?}");
+        assert_eq!(notes[0]["kind"], "skipped_directive");
+        assert_eq!(notes[0]["line"], 2);
+        assert!(notes[0]["message"].as_str().unwrap().contains("`sh`"));
+        assert_eq!(notes[1]["line"], 4);
+        assert!(notes[1]["hint"].as_str().unwrap().contains("mono"));
+        assert!(!compile_json("box").contains("\"notes\""));
     }
 
     #[test]

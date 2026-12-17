@@ -29,6 +29,13 @@ resolves to the latest version.
   rebuilds tspans from a fixed list of attributes, and anything else stays
   literal text. The scene's line `text` holds the visible characters and a
   new `markup` key the string as written.
+- A skipped `sh "…"` or `command "…"` is no longer silent (#481). `--json`
+  gains a `notes` array (kind `skipped_directive`, with line, column and a
+  hint), present only when something was skipped and separate from
+  `warnings`; the CLI prints a `note:` line on stderr; Python's `compile`
+  dict and the JS result carry `notes` too. Each place in the source is
+  reported once, and only if it is reached. Nothing is run or copied: the
+  policy of #129 is unchanged.
 - In-memory files for `copy`: `CompileOptions::files` (`(name, text)`
   pairs) are read by `copy "name"` before the filesystem and under every
   include policy. JS: `compile(src, { files: { name: text } })`, so a source

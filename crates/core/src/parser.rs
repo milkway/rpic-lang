@@ -2182,9 +2182,15 @@ impl Parser {
             // output, and `sh` is never executed — both are tolerated as true
             // no-ops so dpic sources keep compiling. The lexer already skipped
             // their raw argument text.
-            Token::Kw(Kw::Command | Kw::Sh) => {
+            Token::Kw(kw @ (Kw::Command | Kw::Sh)) => {
+                let directive = if matches!(kw, Kw::Sh) {
+                    "sh"
+                } else {
+                    "command"
+                };
+                let span = Some(self.cur_span());
                 self.bump();
-                Ok(Stmt::Group(Vec::new()))
+                Ok(Stmt::Skipped { directive, span })
             }
             _ => self.err("`copy` is not supported yet (planned milestone)"),
         }

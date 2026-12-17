@@ -56,6 +56,11 @@ pub struct Drawing {
     pub passthrough: Vec<PassLine>,
     /// Non-fatal compiler warnings for accepted but likely unintended input.
     pub warnings: Vec<Diagnostic>,
+    /// Things the reader should know that are not problems: a dpic directive
+    /// rpic accepted and did not carry out (`sh`, `command`; #481). Kept
+    /// apart from `warnings` so that a source can be warning-clean and
+    /// still say what it skipped.
+    pub notes: Vec<Diagnostic>,
     /// rpic scene extension: final values of the user's variables plus the
     /// pic built-ins (by their pic names), recorded at the end of eval.
     /// Read only by the scene export; never affects rendering. Note: the
