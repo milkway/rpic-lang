@@ -170,6 +170,98 @@ pub(super) fn apply_text_pos(halign: &mut i8, valign: &mut i8, pos: token::TextP
     }
 }
 
+/// `d` after a quarter turn, clockwise or counter-clockwise.
+pub(super) fn quarter_turn(d: Dir, cw: bool) -> Dir {
+    match (d, cw) {
+        (Dir::Right, false) | (Dir::Left, true) => Dir::Up,
+        (Dir::Up, false) | (Dir::Down, true) => Dir::Left,
+        (Dir::Left, false) | (Dir::Right, true) => Dir::Down,
+        (Dir::Down, false) | (Dir::Up, true) => Dir::Right,
+    }
+}
+
+pub(super) fn opposite(d: Dir) -> Dir {
+    quarter_turn(quarter_turn(d, false), false)
+}
+
+/// How an object is placed, read from its attributes in source order.
+///
+/// dpic's rules, each checked with `dpic -v`:
+/// - the last `at P` / `with .x at P` gives the point; an `at` written
+///   after a `with` keeps that `with`'s anchor;
+/// - with a plain `at`, the justification of the object's text says which
+///   point of the object `P` names: `ljust` its west side, `rjust` its
+///   east, `above` its south, `below` its north, a pair the corner
+///   (`box "x" ljust above at P` has its south-west corner at `P`);
+/// - a `with` forgets the justification written before it (`box "x" ljust
+///   with .c at P` is centred on `P`), and justification written after it
+///   takes the anchor's place (`box with .n at P "x" ljust` has its west
+///   side at `P`);
+/// - a word on an axis that is already set drops the other axis (`ljust
+///   above below` is `below` alone, `ljust above rjust` is `rjust`);
+///   `center` changes nothing here.
+pub(super) struct Placement<'a> {
+    pub pos: Option<&'a Position>,
+    pub with: Option<&'a WithAnchor>,
+    pub corner: Option<Corner>,
+}
+
+pub(super) fn placement(obj: &Object) -> Placement<'_> {
+    let (mut pos, mut with) = (None, None);
+    let (mut h, mut v) = (0i8, 0i8);
+    for a in &obj.attrs {
+        match a {
+            Attr::At(p) => pos = Some(p),
+            Attr::With { anchor, at } => {
+                pos = Some(at);
+                with = Some(anchor);
+                (h, v) = (0, 0);
+            }
+            Attr::TextPos(token::TextPos::Center) => {}
+            Attr::TextPos(tp) => {
+                // justification written after a `with` takes its place
+                with = None;
+                match tp {
+                    token::TextPos::Ljust | token::TextPos::Rjust => {
+                        if h != 0 {
+                            v = 0;
+                        }
+                        h = if matches!(tp, token::TextPos::Ljust) {
+                            -1
+                        } else {
+                            1
+                        };
+                    }
+                    token::TextPos::Above | token::TextPos::Below => {
+                        if v != 0 {
+                            h = 0;
+                        }
+                        v = if matches!(tp, token::TextPos::Above) {
+                            1
+                        } else {
+                            -1
+                        };
+                    }
+                    token::TextPos::Center => {}
+                }
+            }
+            _ => {}
+        }
+    }
+    let corner = match (h, v) {
+        (-1, 0) => Some(Corner::W),
+        (1, 0) => Some(Corner::E),
+        (0, 1) => Some(Corner::S),
+        (0, -1) => Some(Corner::N),
+        (-1, 1) => Some(Corner::Sw),
+        (1, 1) => Some(Corner::Se),
+        (-1, -1) => Some(Corner::Nw),
+        (1, -1) => Some(Corner::Ne),
+        _ => None,
+    };
+    Placement { pos, with, corner }
+}
+
 pub(super) fn ensure_hatch(style: &mut Style) -> &mut Hatch {
     style.hatch.get_or_insert_with(|| Hatch {
         cross: false,
@@ -289,6 +381,21 @@ pub(super) fn drawing_painted_bbox(shapes: &[Shape]) -> Bbox {
 }
 
 pub(super) fn shape_painted_bbox(sh: &Shape) -> Bbox {
+    shape_bbox_with(sh, true)
+}
+
+/// What dpic measures against `maxpswid`/`maxpsht`: the shapes and their
+/// strokes, a text object's own box, and no glyph widths (dpic gives a
+/// string no width). A long label no longer shrinks the whole picture.
+pub(super) fn drawing_page_bbox(shapes: &[Shape]) -> Bbox {
+    let mut out = Bbox::new();
+    for sh in shapes {
+        out.union(&shape_bbox_with(sh, false));
+    }
+    out
+}
+
+fn shape_bbox_with(sh: &Shape, labels: bool) -> Bbox {
     let mut out = Bbox::new();
     match sh {
         Shape::Box {
@@ -305,7 +412,9 @@ pub(super) fn shape_painted_bbox(sh: &Shape) -> Bbox {
             if closed_shape_is_visible(style) {
                 out.union(&painted_bbox(&bb, stroke_half_width(style)));
             }
-            out.union(&text_bbox(*c, text));
+            if labels {
+                out.union(&text_bbox(*c, text));
+            }
         }
         Shape::Circle {
             c, r, style, text, ..
@@ -316,7 +425,9 @@ pub(super) fn shape_painted_bbox(sh: &Shape) -> Bbox {
             if closed_shape_is_visible(style) {
                 out.union(&painted_bbox(&bb, stroke_half_width(style)));
             }
-            out.union(&text_bbox(*c, text));
+            if labels {
+                out.union(&text_bbox(*c, text));
+            }
         }
         Shape::Ellipse {
             c,
@@ -331,7 +442,9 @@ pub(super) fn shape_painted_bbox(sh: &Shape) -> Bbox {
             if closed_shape_is_visible(style) {
                 out.union(&painted_bbox(&bb, stroke_half_width(style)));
             }
-            out.union(&text_bbox(*c, text));
+            if labels {
+                out.union(&text_bbox(*c, text));
+            }
         }
         Shape::Path {
             pts,
@@ -360,7 +473,9 @@ pub(super) fn shape_painted_bbox(sh: &Shape) -> Bbox {
                 } else {
                     Point::ZERO
                 };
-                out.union(&text_bbox(text_at, text));
+                if labels {
+                    out.union(&text_bbox(text_at, text));
+                }
             }
         }
         Shape::Spline {
@@ -378,7 +493,7 @@ pub(super) fn shape_painted_bbox(sh: &Shape) -> Bbox {
             } else if style.invis_bounds {
                 out.union(&bb);
             }
-            if let (Some(first), Some(last)) = (pts.first(), pts.last()) {
+            if labels && let (Some(first), Some(last)) = (pts.first(), pts.last()) {
                 out.union(&text_bbox((*first + *last) * 0.5, text));
             }
         }
@@ -402,7 +517,9 @@ pub(super) fn shape_painted_bbox(sh: &Shape) -> Bbox {
             if !style.invis {
                 out.union(&painted_bbox(&bb, stroke_half_width(style)));
             }
-            out.union(&text_bbox(*c, text));
+            if labels {
+                out.union(&text_bbox(*c, text));
+            }
         }
         Shape::Brace {
             cubics,
@@ -417,9 +534,28 @@ pub(super) fn shape_painted_bbox(sh: &Shape) -> Bbox {
             } else if style.invis_bounds {
                 out.union(&bb);
             }
-            out.union(&text_bbox(*label_at, text));
+            if labels {
+                out.union(&text_bbox(*label_at, text));
+            }
         }
-        Shape::Text { bbox, .. } => out.union(bbox),
+        Shape::Text { bbox, .. } if labels => out.union(bbox),
+        // for the page fit a text is the box it was given (`wid`/`ht`, or
+        // `textwid` × lines), not the width of its glyphs
+        Shape::Text {
+            at,
+            bbox,
+            w,
+            h,
+            shift,
+            ..
+        } => {
+            if !bbox.is_empty() {
+                let c = *at + *shift;
+                let half = Point::new(w / 2.0, h / 2.0);
+                out.add(c - half);
+                out.add(c + half);
+            }
+        }
     }
     out
 }
@@ -683,6 +819,28 @@ pub(super) fn text_object_vertical_bbox(center: Point, lines: &[TextLine], h: f6
 /// Render a number the way pic's `%g`/string contexts do (no trailing zeros).
 pub(super) fn fmt_num(v: f64) -> String {
     format!("{v}")
+}
+
+/// A number as `print` writes it — dpic's form: six decimals, trailing
+/// zeros dropped (`1/3` is `0.333333`, `0.1+0.2` is `0.3`, `1e-7` is `0`).
+/// Only `print` rounds; values inside strings (`sprintf`) keep their own
+/// format.
+pub(super) fn fmt_print(v: f64) -> String {
+    if v == 0.0 || !v.is_finite() {
+        return fmt_num(if v == 0.0 { 0.0 } else { v });
+    }
+    // millionths, a half rounding away from zero as dpic's does
+    // (`0.0000005` prints `0.000001`); past 2^53 the product is no longer
+    // an integer count and the plain six-decimal form is used
+    let n = (v.abs() * 1e6).round();
+    let s = if n < 9.0e15 {
+        let n = n as u64;
+        let sign = if v < 0.0 { "-" } else { "" };
+        format!("{sign}{}.{:06}", n / 1_000_000, n % 1_000_000)
+    } else {
+        format!("{v:.6}")
+    };
+    s.trim_end_matches('0').trim_end_matches('.').to_string()
 }
 
 pub(super) fn install_dpic_compat_vars(vars: &mut HashMap<String, f64>) {
@@ -1291,11 +1449,19 @@ pub(super) fn scale_shape(sh: &mut Shape, f: f64) {
             }
             scale_style(style, f);
         }
-        Shape::Text { at, bbox, w, h, .. } => {
+        Shape::Text {
+            at,
+            bbox,
+            w,
+            h,
+            shift,
+            ..
+        } => {
             *at = *at * f;
             scale_bbox_in_place(bbox, f);
             *w *= f;
             *h *= f;
+            *shift = *shift * f;
         }
     }
 }

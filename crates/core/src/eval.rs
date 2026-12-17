@@ -193,7 +193,18 @@ fn clamp_to_maxps(d: &mut Drawing, maxw: f64, maxh: f64) {
         if d.bbox.is_empty() {
             return;
         }
-        let (w, h) = (canvas_width(d), canvas_height(d));
+        // measured as dpic measures it: without the width of the glyphs
+        // (see `drawing_page_bbox`); a fixed `canvas` is the page as given
+        let (w, h) = match d.canvas {
+            Some(_) => (canvas_width(d), canvas_height(d)),
+            None => {
+                let page = drawing_page_bbox(&d.shapes);
+                (
+                    page.width() + d.canvas_margin.horizontal(),
+                    page.height() + d.canvas_margin.vertical(),
+                )
+            }
+        };
         let mut factor = 1.0_f64;
         if maxw > 0.0 && w > maxw {
             factor = factor.min(maxw / w);
@@ -1113,7 +1124,7 @@ impl State {
             Stmt::Print(item) => match item {
                 PrintItem::Expr(e) => {
                     let v = self.eval_expr(e)?;
-                    self.diagnostics.push(fmt_num(v));
+                    self.diagnostics.push(fmt_print(v));
                 }
                 PrintItem::Str(se) => {
                     let s = self.eval_stringexpr(se)?;
@@ -1128,7 +1139,7 @@ impl State {
                 PrintItem::ExprOrPos(e, pos) => {
                     if self.names_are_variables(e) {
                         let v = self.eval_expr(e)?;
-                        self.diagnostics.push(fmt_num(v));
+                        self.diagnostics.push(fmt_print(v));
                     } else {
                         match self.eval_pos(pos) {
                             Ok(p) => self.print_pos(p),
@@ -1609,7 +1620,7 @@ impl State {
     fn print_pos(&mut self, p: Point) {
         let (x, y) = (self.to_user_dim(p.x), self.to_user_dim(p.y));
         self.diagnostics
-            .push(format!("({},{})", fmt_num(x), fmt_num(y)));
+            .push(format!("({},{})", fmt_print(x), fmt_print(y)));
     }
 
     /// Whether every name in `e` is a variable that exists; a name that is
@@ -1941,15 +1952,6 @@ impl State {
         Ok(None)
     }
 
-    fn at_of(&mut self, obj: &Object) -> ER<Option<Point>> {
-        for a in &obj.attrs {
-            if let Attr::At(pos) = a {
-                return Ok(Some(self.eval_pos(pos)?));
-            }
-        }
-        Ok(None)
-    }
-
     fn dest_of(&mut self, obj: &Object) -> ER<Option<Point>> {
         for a in &obj.attrs {
             if let Attr::To(pos) = a {
@@ -2011,7 +2013,9 @@ impl State {
 
     /// Compute the center of a closed object given direction and extents.
     fn place_center(&mut self, obj: &Object, dir: Dir, extent: f64, w: f64, h: f64) -> ER<Point> {
-        self.place_with_corner_offset(obj, dir, extent, w, h, corner_offset)
+        // a text object moves by its own rule (half its box plus
+        // `textoffset`), applied by the caller
+        self.place_with_corner_offset(obj, dir, extent, w, h, false, corner_offset)
     }
 
     fn place_closed_center(
@@ -2024,11 +2028,12 @@ impl State {
         rad: f64,
     ) -> ER<Point> {
         let (w, h) = dims;
-        self.place_with_corner_offset(obj, dir, extent, w, h, |c, w, h| {
+        self.place_with_corner_offset(obj, dir, extent, w, h, true, |c, w, h| {
             closed_corner_offset(p, c, w, h, rad)
         })
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn place_with_corner_offset(
         &mut self,
         obj: &Object,
@@ -2036,26 +2041,28 @@ impl State {
         extent: f64,
         w: f64,
         h: f64,
+        justify: bool,
         corner: impl Fn(Corner, f64, f64) -> Point,
     ) -> ER<Point> {
-        if let Some(at) = self.at_of(obj)? {
-            return Ok(at);
-        }
-        for a in &obj.attrs {
-            if let Attr::With { anchor, at } = a {
-                let ap = self.eval_pos(at)?;
-                let off = match anchor {
-                    WithAnchor::Corner(c) => corner(dir_start_end_corner(*c, dir), w, h),
-                    WithAnchor::Pair(x, y) => Point::new(self.expr_dim(x)?, self.expr_dim(y)?),
-                    WithAnchor::Place(_) => {
-                        return err("`with .label` anchors are only valid on blocks");
-                    }
-                    WithAnchor::Plain => Point::ZERO,
-                };
-                return Ok(ap - off);
+        let plan = placement(obj);
+        let Some(pos) = plan.pos else {
+            return Ok(self.pos + dir_unit(dir) * (extent / 2.0));
+        };
+        let p = self.eval_pos(pos)?;
+        let off = match plan.with {
+            None | Some(WithAnchor::Plain) => Point::ZERO,
+            Some(WithAnchor::Corner(c)) => corner(dir_start_end_corner(*c, dir), w, h),
+            Some(WithAnchor::Pair(x, y)) => Point::new(self.expr_dim(x)?, self.expr_dim(y)?),
+            Some(WithAnchor::Place(_)) => {
+                return err("`with .label` anchors are only valid on blocks");
             }
-        }
-        Ok(self.pos + dir_unit(dir) * (extent / 2.0))
+        };
+        // see `placement` for what the justification does here
+        let just = match plan.corner {
+            Some(c) if justify => corner(c, w, h),
+            _ => Point::ZERO,
+        };
+        Ok(p - off - just)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -2069,24 +2076,21 @@ impl State {
         local_center: Point,
         sub: &mut State,
     ) -> ER<Point> {
-        if let Some(at) = self.at_of(obj)? {
-            return Ok(at);
-        }
-        for a in &obj.attrs {
-            if let Attr::With { anchor, at } = a {
-                let ap = self.eval_pos(at)?;
-                let off = match anchor {
-                    WithAnchor::Corner(c) => corner_offset(dir_start_end_corner(*c, dir), w, h),
-                    WithAnchor::Pair(x, y) => {
-                        Point::new(self.expr_dim(x)?, self.expr_dim(y)?) - local_center
-                    }
-                    WithAnchor::Place(place) => sub.place_point(place)? - local_center,
-                    WithAnchor::Plain => Point::ZERO,
-                };
-                return Ok(ap - off);
+        let plan = placement(obj);
+        let Some(pos) = plan.pos else {
+            return Ok(self.pos + dir_unit(dir) * (extent / 2.0));
+        };
+        let p = self.eval_pos(pos)?;
+        let off = match plan.with {
+            None | Some(WithAnchor::Plain) => Point::ZERO,
+            Some(WithAnchor::Corner(c)) => corner_offset(dir_start_end_corner(*c, dir), w, h),
+            Some(WithAnchor::Pair(x, y)) => {
+                Point::new(self.expr_dim(x)?, self.expr_dim(y)?) - local_center
             }
-        }
-        Ok(self.pos + dir_unit(dir) * (extent / 2.0))
+            Some(WithAnchor::Place(place)) => sub.place_point(place)? - local_center,
+        };
+        let just = plan.corner.map_or(Point::ZERO, |c| corner_offset(c, w, h));
+        Ok(p - off - just)
     }
 
     fn arrows_of(&self, obj: &Object, default_end: bool) -> Arrowheads {

@@ -72,6 +72,66 @@ resolves to the latest version.
 
 ### Fixed
 
+- The fit to `maxpswid`/`maxpsht` measures what dpic measures: shapes,
+  strokes and a text object's own box, not the width of the glyphs. A long
+  caption no longer shrinks the whole picture — eleven Circuit_macros
+  examples came out up to 28 % smaller than in dpic (`Resistors.m4`,
+  `Crow.m4`, `LT3724.m4`, …). The canvas still grows to show the text.
+- `continue` takes arrowhead room for the segments it adds, a block size
+  written before `scaled` grows with the block, and `close` ends a pending
+  segment by the same rule as the end of the path.
+- Inside a raw `<g …>` a shape leaves to the group only the paint the group
+  sets: under `<g fill="…">` an outline stays black, as in dpic (the boxes
+  of Circuit_macros' `Conn.m4` vanished).
+- Macro arguments are read only when the `(` stands right against the
+  name, as in dpic and m4. `left_ (expr)` is the macro followed by a
+  parenthesised expression; rpic read it as a call and threw the expression
+  away (the feedback line of `examples/figuras/fig04` lost its length).
+  **A source that calls a macro as `name (args)` must drop the space** —
+  it now fails to parse instead of being read as a call.
+- `[ … ] ht h wid w` gives the block that size (dpic), around the centre of
+  what it holds; rpic ignored both. Circuit_macros' Autologix spaces its
+  gates with it (`ABlogix.m4`, `XOR.m4`, `Adder.m4`).
+- A line, arrow or spline that carries an arrowhead takes room for one at
+  the end of every segment in the size of its block (dpic): `[arrow]` is
+  0.05 high, not 0. It sizes the blocks Circuit_macros builds contacts and
+  relays from (`Contacts.m4`, `Relay.m4`, `Flow.m4`, `control.m4`).
+- Inside one segment, direction words and `to P` make one end point (dpic):
+  `line right to P` ends at `P`, `line to P right` half an inch right of
+  it. rpic drew two segments (stray stubs in `examples/figuras/fig37`).
+- With raw output on, `command` text written after the last shape is
+  written (a closing `</g>` was lost, leaving broken XML for Circuit_macros'
+  `ex05.m4`), and a `command "…"` may be followed by `]` on its line.
+- 12 corpus SVGs regenerated (`man10`, `basictests`, ten of `figuras`).
+- Justified text says which point of an object `at` names, like dpic:
+  `box "x" ljust at P` has its west side at `P`, `rjust` its east, `above`
+  its south, `below` its north, and a pair the corner (`ljust above` → the
+  south-west). Boxes, circles, ellipses and blocks; `with .c at P`, an object
+  with no `at`, and unjustified text are as before. rpic centred the object
+  on `P` whatever the text said. No corpus figure used the form. The
+  attributes are read in order, as dpic reads them: a word on an axis
+  already set drops the other axis (`ljust above below` is `below`); a
+  `with` forgets the justification before it, and justification after it
+  takes the anchor's place.
+- The last `at` / `with … at` of an object decides where it goes (dpic);
+  rpic took the first `at`, whatever came later. An `at` written after a
+  `with` keeps that `with`'s anchor.
+- A direction word on a free arc (`arc left`, `arc cw up`, …) follows dpic:
+  the centre and the start stay; a word naming the opposite of the way the
+  arc would leave turns it the other way round the same centre; the
+  direction left behind is the word after the arc's turn. Several words
+  apply one after the other. rpic ignored the word. A length after the word
+  is the radius (`arc down 1`). Not copied: a `cw`/`ccw` written AFTER a
+  direction word (`arc up cw`) makes dpic start the arc away from the
+  current position; rpic reads it as `arc cw up`.
+- A free arc is placed by `at P` and `with .x at P` (centre, a compass point
+  of its circle, `.start`, `.end`), like dpic; both were ignored when the
+  arc had no `to`.
+- `print` writes numbers as dpic does: six decimals, trailing zeros dropped
+  (`print 1/3` → `0.333333`, `print 0.1+0.2` → `0.3`, a position likewise).
+  Only `print` rounds; `sprintf` is unchanged. Above about 1e9 dpic's own
+  output carries rounding noise (`print 1e10` → `10000000000.00004`), which
+  rpic does not copy.
 - A text object sits where dpic puts it. Three rules were missing:
   - `ljust`/`rjust`/`above`/`below` move the text object itself, not only
     its ink: its centre, the place its label names and the current position

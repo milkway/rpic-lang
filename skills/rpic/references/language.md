@@ -18,8 +18,9 @@ C: ellipse "output"
 arc cw -> from A.n to C.n           # an arc with an arrowhead
 ```
 
-`.PS` / `.PE` fences are optional. A path continues across a newline next to `then`, or
-with a trailing `\`.
+`.PS` / `.PE` fences are optional. When you do write them, put EVERYTHING inside:
+nothing before `.PS` is read (a `define` or `copy` up there is skipped, as in dpic).
+A path continues across a newline next to `then`, or with a trailing `\`.
 
 ## Primitives
 
@@ -73,6 +74,10 @@ Text objects carry their own attributes: `"API" "port 8080" mono small` sets mon
 on the second string only. A text at a point: `"label" at B.n + (0, 0.12)`; `above`
 puts the text's bottom on the point, `ljust` its left edge.
 
+The same words on a SHAPE's text move the shape: `box "x" ljust at P` puts the box's
+west side at `P` (dpic). To keep a box centred on `P` with left-aligned text, write
+`box "x" ljust with .c at P`.
+
 ## Page
 
 | Word | Effect |
@@ -94,6 +99,10 @@ for i = 0 to 3 do { circle rad 0.08 fill i/4 at (i * 0.3, -0.8) }
 if gap > 0.3 then { "wide" at S2.s + (0, -0.2) }
 "total " + sprintf("%g", gap * 2) at S1.s + (0, -0.2)
 ```
+
+Call a macro with the `(` right against its name — `step("parse")`, never
+`step ("parse")`: with a space the macro gets no arguments (dpic and m4 rule) and the
+source fails to parse.
 
 Labelled macro calls name what the body draws: `R1: step("x")` → `R1.n` works even
 when the body starts with assignments. Functions: `sqrt sin cos atan2 log exp max min int rand`.

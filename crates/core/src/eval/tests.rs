@@ -4380,3 +4380,490 @@ fn an_arc_drawn_to_a_point_keeps_the_direction_like_dpic() {
     let (x, _) = c("arc\narc ccw from (0.3,0.4) to (0.31,0.55)");
     assert!((x - 0.067096).abs() < 1e-5, "{x}");
 }
+
+#[test]
+fn justified_text_says_which_point_of_an_object_at_names_like_dpic() {
+    // dpic oracle for every value: `box "x" ljust at P` has its WEST side
+    // at P, `above` its south, a pair the corner. `with .c at P` and a box
+    // with no `at` are not affected; `center` re-centres the ink only.
+    let out = |src: &str| draw(src).diagnostics.join(" ");
+    assert_eq!(out("B: box \"x\" at (1,1); print B"), "(1,1)");
+    assert_eq!(
+        out("B: box \"x\" ljust at (1,1); print B; print B.w"),
+        "(1.375,1) (1,1)"
+    );
+    assert_eq!(out("B: box \"x\" above at (1,1); print B"), "(1,1.25)");
+    assert_eq!(
+        out("B: box \"x\" ljust above at (1,1); print B; print Here"),
+        "(1.375,1.25) (1.75,1.25)"
+    );
+    assert_eq!(
+        out("B: box \"x\" rjust below at (1,1); print B"),
+        "(0.625,0.75)"
+    );
+    assert_eq!(
+        out("B: box \"a\" ljust \"b\" rjust at (1,1); print B"),
+        "(0.625,1)"
+    );
+    assert_eq!(
+        out("B: box wid 2 ht 1 \"x\" ljust at (1,1); print B"),
+        "(2,1)"
+    );
+    assert_eq!(
+        out("B: box \"x\" ljust center at (1,1); print B"),
+        "(1.375,1)"
+    );
+    assert_eq!(out("B: box \"x\" ljust with .c at (1,1); print B"), "(1,1)");
+    assert_eq!(out("B: box \"x\" ljust; print B"), "(0.375,0)");
+    assert_eq!(out("C: circle \"x\" ljust at (1,1); print C"), "(1.25,1)");
+    assert_eq!(
+        out("E: ellipse \"x\" ljust below at (1,1); print E"),
+        "(1.265165,0.823223)"
+    );
+    assert_eq!(out("B: [box] \"x\" ljust at (1,1); print B"), "(1.375,1)");
+    // the justification of a text INSIDE a block is the inner box's affair
+    assert_eq!(out("B: [box \"x\" ljust] at (1,1); print B"), "(1,1)");
+}
+
+#[test]
+fn a_direction_word_on_a_free_arc_follows_dpic() {
+    // dpic oracle (all 40 combinations of start direction, sense and word
+    // were compared; these are the telling ones). Centre and start never
+    // move. A word naming the opposite of the way the arc would leave turns
+    // it the other way; the direction left behind is the word, turned.
+    let run = |src: &str| {
+        draw(&format!(
+            "{src}\nprint last arc.c; print last arc.end\nline\n\
+             print (last line.end.x - last line.start.x, last line.end.y - last line.start.y)"
+        ))
+        .diagnostics
+        .join(" ")
+    };
+    assert_eq!(run("arc"), "(0,0.25) (0.25,0.25) (0,0.5)");
+    assert_eq!(run("arc right"), "(0,0.25) (0.25,0.25) (0,0.5)");
+    assert_eq!(run("arc up"), "(0,0.25) (0.25,0.25) (-0.5,0)");
+    assert_eq!(run("arc left"), "(0,0.25) (0.25,0.25) (0,-0.5)");
+    assert_eq!(run("arc down"), "(0,0.25) (-0.25,0.25) (-0.5,0)");
+    assert_eq!(run("arc cw up"), "(0,-0.25) (-0.25,-0.25) (-0.5,0)");
+    assert_eq!(run("arc cw left"), "(0,-0.25) (0.25,-0.25) (0,0.5)");
+    assert_eq!(run("up\narc right"), "(-0.25,0) (-0.25,-0.25) (0,-0.5)");
+    assert_eq!(run("down\narc cw right"), "(-0.25,0) (-0.25,0.25) (0,0.5)");
+    // several words apply one after the other
+    assert_eq!(run("arc left up"), "(0,0.25) (-0.25,0.25) (0.5,0)");
+    assert_eq!(run("arc cw up down"), "(0,-0.25) (-0.25,-0.25) (0.5,0)");
+}
+
+#[test]
+fn a_free_arc_is_placed_by_at_and_with_like_dpic() {
+    // dpic oracle. rpic used to ignore both on an arc with no `to`.
+    let run = |src: &str| {
+        draw(&format!(
+            "{src}\nprint last arc.c; print last arc.start; print Here"
+        ))
+        .diagnostics
+        .join(" ")
+    };
+    assert_eq!(run("arc at (1,1)"), "(1,1) (1,0.75) (1.25,1)");
+    assert_eq!(run("arc with .c at (1,1)"), "(1,1) (1,0.75) (1.25,1)");
+    assert_eq!(run("arc with .n at (1,1)"), "(1,0.75) (1,0.5) (1.25,0.75)");
+    assert_eq!(
+        run("arc with .start at (1,1)"),
+        "(1,1.25) (1,1) (1.25,1.25)"
+    );
+    assert_eq!(run("arc with .end at (1,1)"), "(0.75,1) (0.75,0.75) (1,1)");
+    assert_eq!(
+        run("arc with .sw at (1,1)"),
+        "(1.176777,1.176777) (1.176777,0.926777) (1.426777,1.176777)"
+    );
+    assert_eq!(run("arc cw rad 1 at (1,1)"), "(1,1) (1,2) (2,1)");
+    assert_eq!(run("up\narc at (1,1)"), "(1,1) (1.25,1) (1,1.25)");
+    assert_eq!(run("arc from (2,2) at (1,1)"), "(1,1) (1,0.75) (1.25,1)");
+    assert_eq!(
+        run("arc \"x\" ljust at (1,1)"),
+        "(1.25,1) (1.25,0.75) (1.5,1)"
+    );
+}
+
+#[test]
+fn print_rounds_to_six_decimals_like_dpic() {
+    // dpic oracle
+    let out = |src: &str| draw(src).diagnostics.join(" ");
+    assert_eq!(out("print 1/3"), "0.333333");
+    assert_eq!(out("print -2/3"), "-0.666667");
+    assert_eq!(out("print 0.1+0.2"), "0.3");
+    assert_eq!(out("print 1e-7"), "0");
+    assert_eq!(out("print 0.0000005"), "0.000001");
+    assert_eq!(out("print 3.9999999"), "4");
+    assert_eq!(out("print 1234567.5"), "1234567.5");
+    assert_eq!(out("print 123456789"), "123456789");
+    assert_eq!(out("print 1e6+0.123456789"), "1000000.123457");
+    assert_eq!(out("print (1/3,2/3)"), "(0.333333,0.666667)");
+    assert_eq!(out("print (0,-0)"), "(0,0)");
+    // only `print` rounds: a number inside a string keeps its digits
+    assert_eq!(out("print sprintf(\"%.9f\", 1/3)"), "0.333333333");
+}
+
+#[test]
+fn placement_reads_its_attributes_in_order_like_dpic() {
+    // dpic oracle for every value (found by review of the first version,
+    // which read each kind of attribute on its own).
+    let out = |src: &str| draw(src).diagnostics.join(" ");
+    let b = |j: &str| out(&format!("B: box wid 2 ht 1 \"a\" {j} at (0,0); print B"));
+    // a word on an axis already set drops the other axis
+    assert_eq!(b("ljust above"), "(1,0.5)");
+    assert_eq!(b("ljust above below"), "(0,-0.5)");
+    assert_eq!(b("ljust above rjust"), "(-1,0)");
+    assert_eq!(b("ljust above ljust"), "(1,0)");
+    assert_eq!(b("ljust above below rjust"), "(-1,-0.5)");
+    assert_eq!(b("ljust rjust above"), "(-1,0.5)");
+    assert_eq!(b("ljust above center"), "(1,0.5)");
+    assert_eq!(
+        out("B: box \"a\" ljust above \"b\" below at (1,1); print B"),
+        "(1,0.75)"
+    );
+    // the last placement decides; an `at` after a `with` keeps its anchor
+    assert_eq!(out("B: box at (1,1) with .c at (2,2); print B"), "(2,2)");
+    assert_eq!(out("B: box at (1,1) at (2,2); print B"), "(2,2)");
+    assert_eq!(out("B: box with .n at (2,2) at (1,1); print B"), "(1,0.75)");
+    // a `with` forgets the justification before it; justification after
+    // it takes the anchor's place
+    assert_eq!(out("B: box \"x\" ljust with .c at (2,2); print B"), "(2,2)");
+    assert_eq!(
+        out("B: box \"x\" ljust with .c at (2,2) at (1,1); print B"),
+        "(1,1)"
+    );
+    assert_eq!(
+        out("B: box with .c at (1,1) \"x\" ljust; print B"),
+        "(1.375,1)"
+    );
+    assert_eq!(
+        out("B: box with .n at (2,2) \"t\" below; print B"),
+        "(2,1.75)"
+    );
+    assert_eq!(
+        out("B: [box] with (0,0) at (2,2) \"t\" ljust; print B"),
+        "(2.375,2)"
+    );
+    // text objects
+    assert_eq!(
+        out("T: \"x\" ljust wid 2 with .c at (1,1); print T"),
+        "(1,1)"
+    );
+    assert_eq!(
+        out("T: \"x\" ljust center wid 2 at (1,1); print T"),
+        "(2.027778,1)"
+    );
+    assert_eq!(
+        out("T: \"x\" wid 2 with .w at (1,1) ljust; print T"),
+        "(2.027778,1)"
+    );
+    assert_eq!(
+        out("T: \"x\" above ljust below at (1,1); print T"),
+        "(1,0.921806)"
+    );
+    // free arcs
+    assert_eq!(
+        out("A: arc at (1,1) with .start at (2,2); print A.start"),
+        "(2,2)"
+    );
+    assert_eq!(
+        out("A: arc with .c at (1,1) \"x\" above; print A"),
+        "(1,1.25)"
+    );
+    assert_eq!(out("A: arc \"x\" above with .c at (1,1); print A"), "(1,1)");
+}
+
+#[test]
+fn a_length_after_an_arcs_direction_word_is_its_radius_like_dpic() {
+    // dpic oracle
+    let out = |src: &str| draw(src).diagnostics.join(" ");
+    assert_eq!(
+        out("arc down 1; print last arc.c; print last arc.end"),
+        "(0,1) (-1,1)"
+    );
+    assert_eq!(out("arc up 1; print last arc.end"), "(1,1)");
+    assert_eq!(out("arc down 1 rad 2; print last arc.end"), "(-2,2)");
+    assert_eq!(out("arc rad 2 down 1; print last arc.end"), "(-1,1)");
+    // the IR says which way the arc is drawn, also when a word reversed it
+    for (src, want) in [
+        ("arc", false),
+        ("arc down", true),
+        ("arc cw", true),
+        ("arc cw up", false),
+    ] {
+        match draw(src).shapes.last().unwrap() {
+            Shape::Arc { cw, a0, a1, .. } => {
+                assert_eq!(*cw, want, "{src}");
+                assert_eq!(a1 < a0, want, "{src}");
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+}
+
+#[test]
+fn raw_text_after_the_last_shape_is_written_and_may_end_at_a_bracket() {
+    // dpic oracle: `command "…"` takes a string, so a `]` may follow it on
+    // the line; and text written after the last shape is not lost (the
+    // closing `</g>` of Circuit_macros' ex05.m4 was, leaving broken XML).
+    let opts = crate::CompileOptions {
+        trust: crate::Trust {
+            raw_output: true,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    for src in [
+        "command \"<g>\"\nline\ncommand \"</g>\"",
+        "[ command \"<g>\"; line; command \"</g>\" ]",
+        "[ command \"<g>\"; line; command \"</g>\" ]; box",
+    ] {
+        let d = crate::compile_with_options(src, &opts).unwrap_or_else(|e| panic!("{src}: {e}"));
+        let svg = crate::svg::to_svg(&d);
+        assert_eq!(svg.matches("<g>").count(), 1, "{src}\n{svg}");
+        assert_eq!(
+            svg.matches("</g>").count(),
+            svg.matches("<g").count(),
+            "{src}\n{svg}"
+        );
+        assert!(
+            svg.find("<g>").unwrap() < svg.find("<line").unwrap(),
+            "{src}"
+        );
+    }
+}
+
+#[test]
+fn a_block_takes_the_size_it_is_given_like_dpic() {
+    // dpic oracle: `[ … ] ht h wid w` sizes the block around the centre of
+    // what it holds (Circuit_macros' Autologix spaces its gates this way)
+    let out = |src: &str| draw(src).diagnostics.join(" ");
+    assert_eq!(
+        out("B: [box ht 0.3 wid 0.4] ht 1; print (B.ht,B.wid); print B.n; print B.c; print Here"),
+        "(1,0.4) (0.2,0.5) (0.2,0) (0.4,0)"
+    );
+    assert_eq!(
+        out("B: [box ht 0.3 wid 0.4] ht 0.1 wid 2; print (B.ht,B.wid); print B.e; print Here"),
+        "(0.1,2) (2,0) (2,0)"
+    );
+    assert_eq!(
+        out("B: [A: Here; C: Here] ht 1; print (B.ht,B.wid); print B.n"),
+        "(1,0) (0,0.5)"
+    );
+    assert_eq!(
+        out(
+            "B: [A: box ht 0.3 wid 0.4] ht 1 with .A.s at (1,1); print B.c; print B.A.c; print B.s"
+        ),
+        "(1,1.15) (1,1.15) (1,0.65)"
+    );
+}
+
+#[test]
+fn a_line_with_an_arrowhead_takes_room_for_it_like_dpic() {
+    // dpic oracle: the back corners of a head at the end of EVERY segment
+    // count in the size of the enclosing block, wherever the heads are
+    // drawn and even when the line is invisible; a plain line and an arc
+    // add nothing.
+    let size = |inner: &str| {
+        draw(&format!(
+            "B: [ORG: Here; {inner}]; print (B.ht,B.wid); print B.sw - B.ORG; print B.ne - B.ORG"
+        ))
+        .diagnostics
+        .join(" ")
+    };
+    assert_eq!(size("arrow"), "(0.05,0.5) (0,-0.025) (0.5,0.025)");
+    assert_eq!(size("line <-"), "(0.05,0.5) (0,-0.025) (0.5,0.025)");
+    assert_eq!(size("arrow invis"), "(0.05,0.5) (0,-0.025) (0.5,0.025)");
+    assert_eq!(size("arrow up 1"), "(1,0.05) (-0.025,0) (0.025,1)");
+    assert_eq!(size("arrow down 1 wid 0.2"), "(1,0.2) (-0.1,-1) (0.1,0)");
+    assert_eq!(size("arrow to (1,1)"), "(1,1) (0,0) (1,1)");
+    assert_eq!(
+        size("arrow to (1,0.001)"),
+        "(0.05,1) (0,-0.0241) (1,0.0259)"
+    );
+    assert_eq!(
+        size("arrow right 1 then down 1 then left 1"),
+        "(1.05,1.025) (0,-1.025) (1.025,0.025)"
+    );
+    assert_eq!(
+        size("spline -> right 1 then up 1"),
+        "(1.025,1.025) (0,-0.025) (1.025,1)"
+    );
+    assert_eq!(size("line right 1 then up 1"), "(1,1) (0,0) (1,1)");
+    assert_eq!(size("arc ->"), "(0.25,0.25) (0,0) (0.25,0.25)");
+}
+
+#[test]
+fn direction_words_and_to_make_one_end_point_like_dpic() {
+    // dpic oracle: inside one segment `right to P` ends at P and `to P
+    // right` half an inch right of P; rpic drew two segments
+    let pts = |src: &str| match &draw(src).shapes[0] {
+        Shape::Path { pts, .. } => pts.iter().map(|p| (p.x, p.y)).collect::<Vec<_>>(),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(
+        pts("line from (0,0) right to (1,1)"),
+        vec![(0.0, 0.0), (1.0, 1.0)]
+    );
+    assert_eq!(
+        pts("line from (0,0) right 0.3 to (1,1)"),
+        vec![(0.0, 0.0), (1.0, 1.0)]
+    );
+    assert_eq!(
+        pts("line from (0,0) to (1,1) right"),
+        vec![(0.0, 0.0), (1.5, 1.0)]
+    );
+    assert_eq!(
+        pts("line from (0,0) right 1 to (1,1) up 1"),
+        vec![(0.0, 0.0), (1.0, 2.0)]
+    );
+    assert_eq!(
+        pts("line from (0,0) right to (1,1) then up to (1,2)"),
+        vec![(0.0, 0.0), (1.0, 1.0), (1.0, 2.0)]
+    );
+    // unchanged: `then` starts a new segment, `to A to B` keeps both,
+    // `by` keeps its vertex
+    assert_eq!(
+        pts("line from (0,0) right then to (1,1)"),
+        vec![(0.0, 0.0), (0.5, 0.0), (1.0, 1.0)]
+    );
+    assert_eq!(
+        pts("line from (0,0) to (1,1) to (2,0)"),
+        vec![(0.0, 0.0), (1.0, 1.0), (2.0, 0.0)]
+    );
+    assert_eq!(
+        pts("line from (0,0) by (1,0) to (1,1)"),
+        vec![(0.0, 0.0), (1.0, 0.0), (1.0, 1.0)]
+    );
+}
+
+#[test]
+fn macro_arguments_need_the_parenthesis_against_the_name_like_dpic() {
+    // dpic oracle (m4's rule too): `lf (0.3)` is the macro, then an
+    // expression. rpic read it as a call and dropped the expression — the
+    // feedback line of examples/figuras/fig04 lost its length that way.
+    let out = |src: &str| draw(src).diagnostics.join(" ");
+    assert_eq!(
+        out("define lf {left}\nline lf (0.3); print last line.end"),
+        "(-0.3,0)"
+    );
+    assert_eq!(
+        out("define lf {left}\nline lf(0.3); print last line.end"),
+        "(-0.5,0)"
+    );
+    assert_eq!(out("define f {print \"$1|$2\"}\nf(2,3)"), "2|3");
+    assert_eq!(
+        out("define g {x = $1 + 1}\ndefine h {g($1)}\nh(4); print x"),
+        "5"
+    );
+    assert_eq!(out("define two {$1 ($2)}\ntwo(print, 7)"), "7");
+}
+
+#[test]
+fn the_page_fit_does_not_count_glyph_widths_like_dpic() {
+    // dpic oracle: a string has no width for `maxpswid`, so a long label
+    // does not shrink the picture (rpic scaled 11 Circuit_macros examples
+    // down by up to 28 % because of their captions). A picture that is
+    // too wide by its shapes is still fitted.
+    let rescale = |src: &str| crate::compile(src).unwrap().rescale;
+    assert_eq!(
+        rescale("box wid 8; \"a very long label that goes on and on\" ljust at last box.e"),
+        1.0
+    );
+    assert_eq!(
+        rescale(
+            "box wid 8.4 \"a label much wider than its box and wider than the page itself, on and on\""
+        ),
+        1.0
+    );
+    assert!(rescale("box wid 9") < 0.95);
+    // a text given a width counts with it
+    assert!(rescale("box wid 8.4; \"xx\" wid 2 at last box.e") < 0.95);
+}
+
+#[test]
+fn a_raw_group_takes_over_only_the_paint_it_sets() {
+    // dpic's root element carries the default stroke, so inside a raw
+    // `<g fill="…">` an outline stays black (the boxes of Circuit_macros'
+    // Conn.m4 vanished: rpic left their stroke to a group that set none)
+    let opts = crate::CompileOptions {
+        trust: crate::Trust {
+            raw_output: true,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let svg = |src: &str| crate::svg::to_svg(&crate::compile_with_options(src, &opts).unwrap());
+    let fill_only =
+        svg("command \"<g fill=\\\"red\\\">\"\nline right 1 then up 1\ncommand \"</g>\"");
+    let line = fill_only
+        .lines()
+        .find(|l| l.starts_with("<polyline"))
+        .unwrap();
+    assert!(line.contains("stroke=\"black\""), "{line}");
+    assert!(!line.contains("fill="), "{line}");
+    let stroke_only = svg(
+        "command \"<g stroke=\\\"red\\\" stroke-width=\\\"2\\\">\"\nline right 1 then up 1\ncommand \"</g>\"",
+    );
+    let line = stroke_only
+        .lines()
+        .find(|l| l.starts_with("<polyline"))
+        .unwrap();
+    assert!(!line.contains("stroke=\"black\""), "{line}");
+    assert!(line.contains("fill=\"none\""), "{line}");
+    // a `stroke-width` alone is not a stroke colour
+    let width_only =
+        svg("command \"<g stroke-width=\\\"2\\\">\"\nline right 1 then up 1\ncommand \"</g>\"");
+    let line = width_only
+        .lines()
+        .find(|l| l.starts_with("<polyline"))
+        .unwrap();
+    assert!(line.contains("stroke=\"black\""), "{line}");
+}
+
+#[test]
+fn review_round_two_cases_follow_dpic() {
+    let printed = |src: &str| crate::compile(src).unwrap().diagnostics.join("|");
+    // a macro name pasted from `pre$1` still has its `(` against it
+    assert_eq!(
+        printed("define prelf {print \"$1\"}\ndefine call {pre$1(7)}\ncall(lf)"),
+        "7"
+    );
+    // a block size written before `scaled` grows with the block
+    assert_eq!(printed("B: [box] ht 0.5 scaled 2; print B.ht"), "1");
+    assert_eq!(printed("B: [box] scaled 2 ht 0.5; print B.ht"), "0.5");
+    // `continue` takes arrowhead room for the segments it adds
+    assert_eq!(
+        printed("B: [arrow right 1; continue up 1]; print (B.wid,B.ht)"),
+        "(1.025,1.025)"
+    );
+    // a justified text object is measured where its box is
+    let d = crate::compile("maxpsht=2; box ht 1.3; \"x\" ht 1 above at last box.n").unwrap();
+    assert!(d.rescale < 0.9, "{}", d.rescale);
+    // `close` ends the pending segment by the same rule as the path's end
+    let d = crate::compile("line to (1,0) to (1,1) left 1 close").unwrap();
+    let Shape::Path { pts, .. } = &d.shapes[0] else {
+        panic!()
+    };
+    assert_eq!(pts.len(), 4, "{pts:?}");
+}
+
+#[test]
+fn a_raw_group_may_set_its_paint_in_a_style_attribute() {
+    let opts = crate::CompileOptions {
+        trust: crate::Trust {
+            raw_output: true,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let d = crate::compile_with_options(
+        "command \"<g style=\\\"stroke:red;fill:blue\\\">\"\nline right 1 then up 1\ncommand \"</g>\"",
+        &opts,
+    )
+    .unwrap();
+    let svg = crate::svg::to_svg(&d);
+    let line = svg.lines().find(|l| l.starts_with("<polyline")).unwrap();
+    assert!(!line.contains("stroke=\"black\""), "{line}");
+    assert!(!line.contains("fill="), "{line}");
+}

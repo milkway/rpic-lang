@@ -92,13 +92,32 @@ impl State {
         }
 
         let new: Vec<Point> = pts[1..].to_vec();
-        let visible = match &mut self.shapes[idx] {
-            Shape::Path { pts: p, style, .. } | Shape::Spline { pts: p, style, .. } => {
+        let (visible, head) = match &mut self.shapes[idx] {
+            Shape::Path {
+                pts: p,
+                style,
+                arrows,
+                ..
+            }
+            | Shape::Spline {
+                pts: p,
+                style,
+                arrows,
+                ..
+            } => {
                 p.extend_from_slice(&new);
-                (!style.invis, stroke_half_width(style))
+                (
+                    (!style.invis, stroke_half_width(style)),
+                    (!matches!(arrows, Arrowheads::None))
+                        .then_some((style.arrow_ht, style.arrow_wid)),
+                )
             }
             _ => unreachable!(),
         };
+        // the segments added take the same room for a head as the first ones
+        if let Some((ht, wid)) = head {
+            self.arrowhead_room(&pts, ht, wid);
+        }
         let end = *pts.last().unwrap();
         let mut bb = Bbox::new();
         for q in &new {
@@ -118,6 +137,22 @@ impl State {
             self.placed[pi].points.extend_from_slice(&new);
         }
         Ok(pidx.unwrap_or(idx))
+    }
+
+    /// dpic: room for an arrowhead at the end of every segment of `pts` —
+    /// the two back corners of a head there — in the layout bounds.
+    fn arrowhead_room(&mut self, pts: &[Point], ht: f64, wid: f64) {
+        for seg in pts.windows(2) {
+            let d = seg[1] - seg[0];
+            let len = d.len();
+            if len > f64::EPSILON {
+                let u = d / len;
+                let side = Point::new(-u.y, u.x) * (wid / 2.0);
+                let back = seg[1] - u * ht;
+                self.layout_bbox.add(back + side);
+                self.layout_bbox.add(back - side);
+            }
+        }
     }
 
     /// rpic extension: a junction dot — circle machinery with `dotrad` as
@@ -475,6 +510,12 @@ impl State {
         // `with .corner at P` / `at P`: the last one of the last segment
         // counts, read where it stands (dpic)
         let mut placement: Option<(Corner, Point)> = None;
+        // dpic: inside one segment, direction words and `to P` make ONE
+        // end point — `right to P` ends at P (the move before the `to` is
+        // dropped) and `to P right` ends half an inch right of P. `by`
+        // keeps its own vertex.
+        let mut pend_by = false;
+        let mut to_idx: Option<usize> = None;
 
         for a in &obj.attrs {
             if matches!(a, Attr::Direction(..) | Attr::By(_) | Attr::Dist(..)) {
@@ -548,23 +589,40 @@ impl State {
                         pts.push(start + first);
                         any = true;
                     } else if !after_to {
-                        let np = *pts.last().unwrap() + pend;
-                        pts.push(np);
+                        match to_idx {
+                            Some(i) if !pend_by => pts[i] = pts[i] + pend,
+                            _ => {
+                                let np = *pts.last().unwrap() + pend;
+                                pts.push(np);
+                            }
+                        }
                         pend = Point::ZERO;
                     }
                     // a second `then` in a row is an empty segment of its own
                     after_to = false;
+                    to_idx = None;
+                    pend_by = false;
                 }
                 Attr::To(pos) => {
                     if closed {
                         return err("polygon is closed");
                     }
                     if pend != Point::ZERO {
-                        let np = *pts.last().unwrap() + pend;
-                        pts.push(np);
+                        match to_idx {
+                            // `to A right to B`: A's vertex took the move
+                            Some(i) if !pend_by => pts[i] = pts[i] + pend,
+                            _ if pend_by => {
+                                let np = *pts.last().unwrap() + pend;
+                                pts.push(np);
+                            }
+                            // `right to P`: the move is dropped
+                            _ => {}
+                        }
                         pend = Point::ZERO;
                     }
+                    pend_by = false;
                     pts.push(self.eval_pos(pos)?);
+                    to_idx = Some(pts.len() - 1);
                     any = true;
                     after_to = true;
                     asked = false;
@@ -575,6 +633,7 @@ impl State {
                     }
                     let d = self.eval_pos(pos)?;
                     pend = pend + (d - Point::ZERO);
+                    pend_by = true;
                     any = true;
                 }
                 Attr::Dist(e, _) => {
@@ -587,10 +646,19 @@ impl State {
                 }
                 Attr::Close => {
                     if pend != Point::ZERO {
-                        let np = *pts.last().unwrap() + pend;
-                        pts.push(np);
+                        // the pending move ends its segment by the same
+                        // rule as everywhere else
+                        match to_idx {
+                            Some(i) if !pend_by => pts[i] = pts[i] + pend,
+                            _ => {
+                                let np = *pts.last().unwrap() + pend;
+                                pts.push(np);
+                            }
+                        }
                         pend = Point::ZERO;
                     }
+                    to_idx = None;
+                    pend_by = false;
                     if pts.len() < 3 {
                         return err("need at least 3 vertices in order to close the polygon");
                     }
@@ -614,8 +682,13 @@ impl State {
         // the last segment of a path with `then` is kept even at zero
         // length (`to P then up 0`), as dpic keeps it
         if pend != Point::ZERO || (asked && seen_then) {
-            let np = *pts.last().unwrap() + pend;
-            pts.push(np);
+            match to_idx {
+                Some(i) if !pend_by => pts[i] = pts[i] + pend,
+                _ => {
+                    let np = *pts.last().unwrap() + pend;
+                    pts.push(np);
+                }
+            }
         }
         if pts.len() == 1 && !any {
             if let Some(v) = same_vec.filter(|v| v.len() > 1e-12) {
@@ -672,6 +745,14 @@ impl State {
             bb.add(*pt);
         }
         self.layout_bbox.union(&bb);
+        // dpic: a line that carries an arrowhead takes room for one at the
+        // end of EVERY segment — the two back corners of a head there —
+        // whichever end the heads are drawn at, visible or not. It is what
+        // makes `[arrow]` 0.05 high, and it sizes the blocks Circuit_macros
+        // builds its contacts and relays from.
+        if !matches!(arrows, Arrowheads::None) {
+            self.arrowhead_room(&pts, style.arrow_ht, style.arrow_wid);
+        }
         if !style.invis {
             self.bbox
                 .union(&painted_bbox(&bb, stroke_half_width(&style)));
@@ -767,6 +848,18 @@ impl State {
             None
         };
 
+        let free_words: Vec<Dir> = obj
+            .attrs
+            .iter()
+            .filter_map(|a| match a {
+                Attr::Direction(d, _) => Some(*d),
+                _ => None,
+            })
+            .collect();
+        let mut free_exit = None;
+        let mut moved = Point::ZERO;
+        // the sense the arc is drawn in: a direction word may reverse it
+        let mut drawn_cw = cw;
         // (center, radius, start angle, end angle)
         let (center, r, a0, a1) = if let Some(end) = to {
             // arc from `start` to `to`, optional radius
@@ -816,8 +909,18 @@ impl State {
             let (a0, a1) = arc_angles(center, start, end, cw);
             (center, r, a0, a1)
         } else {
-            // default: a quarter turn from the current heading
-            let r = rad_attr.unwrap_or(self.env_dim(EnvVar::Arcrad)?);
+            // default: a quarter turn from the current heading. dpic: a
+            // length after a direction word is the radius (`arc down 1`),
+            // and the last of it and `rad` decides.
+            let worded = obj.attrs.iter().rev().find_map(|a| match a {
+                Attr::Dim(DimKind::Rad, _) => Some(None),
+                Attr::Direction(_, Some(e)) => Some(Some(e)),
+                _ => None,
+            });
+            let r = match worded {
+                Some(Some(e)) => self.expr_dim(e)?,
+                _ => rad_attr.unwrap_or(self.env_dim(EnvVar::Arcrad)?),
+            };
             let din = dir_unit(self.dir);
             let normal = if cw {
                 Point::new(din.y, -din.x)
@@ -826,9 +929,60 @@ impl State {
             };
             let center = start + normal * r;
             let a0 = (start - center).y.atan2((start - center).x);
-            let sweep = if cw { -PI / 2.0 } else { PI / 2.0 };
-            (center, r, a0, a0 + sweep)
+            // dpic: a direction word on a free arc does not move its centre
+            // or its start. If it names the opposite of the way the arc
+            // would leave, the arc turns the other way round the same
+            // centre; and the direction left behind is the word, turned.
+            // Several words apply one after the other.
+            let mut turn_cw = cw;
+            let mut leaves = quarter_turn(self.dir, cw);
+            for word in &free_words {
+                if *word == opposite(leaves) {
+                    turn_cw = !turn_cw;
+                }
+                leaves = quarter_turn(*word, turn_cw);
+                free_exit = Some(leaves);
+            }
+            drawn_cw = turn_cw;
+            let sweep = if turn_cw { -PI / 2.0 } else { PI / 2.0 };
+            let a1 = a0 + sweep;
+            // dpic: `at P` / `with .x at P` move the whole arc so that the
+            // named point (its centre by default; a compass point of its
+            // circle, its start or its end) lands on P. Justified text
+            // chooses the point for a plain `at`, as on a box.
+            let on_circle = |c: Corner| {
+                let d = corner_offset(c, 2.0 * r, 2.0 * r);
+                if d.x != 0.0 && d.y != 0.0 {
+                    d * std::f64::consts::FRAC_1_SQRT_2
+                } else {
+                    d
+                }
+            };
+            let plan = placement(obj);
+            let mut target = None;
+            if let Some(pos) = plan.pos {
+                let named = match plan.with {
+                    None | Some(WithAnchor::Plain | WithAnchor::Corner(Corner::Center)) => {
+                        Some(center)
+                    }
+                    Some(WithAnchor::Corner(Corner::Start)) => Some(start),
+                    Some(WithAnchor::Corner(Corner::End)) => {
+                        Some(center + Point::new(a1.cos(), a1.sin()) * r)
+                    }
+                    Some(WithAnchor::Corner(c)) => Some(center + on_circle(*c)),
+                    Some(_) => None,
+                };
+                if let Some(named) = named {
+                    let just = plan.corner.map_or(Point::ZERO, on_circle);
+                    target = Some((self.eval_pos(pos)?, named + just));
+                }
+            }
+            if let Some((p, named)) = target {
+                moved = p - named;
+            }
+            (center + moved, r, a0, a1)
         };
+        let start = start + moved;
 
         let at = |t: f64| center + Point::new(t.cos(), t.sin()) * r;
         let end = at(a1);
@@ -854,7 +1008,7 @@ impl State {
                 r,
                 a0,
                 a1,
-                cw,
+                cw: drawn_cw,
                 arrows,
                 style,
                 text,
@@ -873,7 +1027,7 @@ impl State {
         self.dir = if to.is_some() {
             arc_dir
         } else {
-            nearest_dir(tang)
+            free_exit.unwrap_or(nearest_dir(tang))
         };
         self.pos = end;
         let sh = self.shapes.len() - 1;
@@ -968,10 +1122,20 @@ impl State {
         // X. The last `ljust`/`rjust` and the last `above`/`below` among
         // the strings decide. The ink stays where it was drawn.
         let toff = self.env_dim(EnvVar::Textoffset)?;
-        let last = |pick: fn(&TextLine) -> i8| {
-            text.iter().rev().map(pick).find(|j| *j != 0).unwrap_or(0) as f64
+        // the same reading of the words as for a box (`placement`)
+        let plan = placement(obj);
+        // `with … at` places the text as written: no move
+        let (jh, jv) = match plan.corner.filter(|_| plan.with.is_none()) {
+            Some(Corner::W) => (-1.0, 0.0),
+            Some(Corner::E) => (1.0, 0.0),
+            Some(Corner::S) => (0.0, 1.0),
+            Some(Corner::N) => (0.0, -1.0),
+            Some(Corner::Sw) => (-1.0, 1.0),
+            Some(Corner::Se) => (1.0, 1.0),
+            Some(Corner::Nw) => (-1.0, -1.0),
+            Some(Corner::Ne) => (1.0, -1.0),
+            _ => (0.0, 0.0),
         };
-        let (jh, jv) = (last(|l| l.halign), last(|l| l.valign));
         let center = at + Point::new(-jh * (w / 2.0 + toff), jv * (h / 2.0 + toff));
         let mut bb = Bbox::new();
         bb.add(center - Point::new(w / 2.0, h / 2.0));
@@ -988,6 +1152,7 @@ impl State {
                 w,
                 h,
                 standalone: true,
+                shift: center - at,
             },
             layer,
         )?;
@@ -1082,8 +1247,38 @@ impl State {
             sub.layout_bbox
         };
         let local_center = (layout_sub_bb.min + layout_sub_bb.max) * 0.5;
-        let w = layout_sub_bb.width();
-        let h = layout_sub_bb.height();
+        // dpic: `[ … ] ht h wid w` gives the block that size, around the
+        // centre of what it holds (Circuit_macros' Autologix spaces its
+        // gates with `[ … ] ht …`); what is drawn inside does not change.
+        // A size written before `scaled` is scaled with the block; one
+        // written after it is the size as given.
+        let last = |k: DimKind| {
+            obj.attrs
+                .iter()
+                .rposition(|a| matches!(a, Attr::Dim(d, _) if *d == k))
+        };
+        let scaled_at = last(DimKind::Scaled);
+        let grown = |at: Option<usize>| {
+            if block_scale > 0.0 && at < scaled_at {
+                block_scale
+            } else {
+                1.0
+            }
+        };
+        let w = self
+            .dim(obj, DimKind::Wid)?
+            .map_or(layout_sub_bb.width(), |v| {
+                v.abs() * grown(last(DimKind::Wid))
+            });
+        let h = self
+            .dim(obj, DimKind::Ht)?
+            .map_or(layout_sub_bb.height(), |v| {
+                v.abs() * grown(last(DimKind::Ht))
+            });
+        let half = Point::new(w / 2.0, h / 2.0);
+        let mut layout_sub_bb = Bbox::new();
+        layout_sub_bb.add(local_center - half);
+        layout_sub_bb.add(local_center + half);
 
         let dir = self.dir_of(obj);
         let extent = if horizontal(dir) { w } else { h };
@@ -1181,6 +1376,7 @@ impl State {
                     w: 0.0,
                     h: 0.0,
                     standalone: false,
+                    shift: Point::ZERO,
                 },
                 layer,
             )?;

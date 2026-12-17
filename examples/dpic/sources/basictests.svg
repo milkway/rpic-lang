@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="406.4" height="689.394677" viewBox="0 0 406.4 689.394677" font-family="sans-serif" font-size="14.666667" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="406.4" height="703.794677" viewBox="0 0 406.4 703.794677" font-family="sans-serif" font-size="14.666667" fill="none">
 <g id="s0">
 <rect x="1.066667" y="0.533333" width="48" height="72" fill="none" stroke="black" stroke-width="1.066667"/>
 <text font-size="11pt" stroke-width="0.2pt" fill="black" x="25.066667" y="34.04" text-anchor="middle">line 1</text>
@@ -225,261 +225,261 @@
 <text font-size="11pt" stroke-width="0.2pt" fill="black" x="363.637229" y="331.56801" text-anchor="middle">7</text>
 </g>
 <g id="s65">
-<polyline points="1.066667,408.32801 49.066667,408.32801 49.066667,360.32801 1.066667,360.32801" fill="none" stroke="black" stroke-width="1.066667"/>
+<polyline points="1.066667,410.72801 49.066667,410.72801 49.066667,362.72801 1.066667,362.72801" fill="none" stroke="black" stroke-width="1.066667"/>
 </g>
 <g id="s66">
 </g>
 <g id="s67">
-<polyline points="58.666667,408.32801 106.666667,408.32801 106.666667,360.32801 58.666667,360.32801" fill="none" stroke="magenta" stroke-width="4" stroke-dasharray="0.5,8" stroke-linecap="round"/>
+<polyline points="58.666667,410.72801 106.666667,410.72801 106.666667,362.72801 58.666667,362.72801" fill="none" stroke="magenta" stroke-width="4" stroke-dasharray="0.5,8" stroke-linecap="round"/>
 </g>
 <g id="s68">
 </g>
 <g id="s69">
-<polyline points="116.266667,408.32801 164.266667,408.32801 164.266667,360.32801 116.266667,360.32801" fill="rgb(128,128,128)" stroke-width="0" stroke="black"/>
-<polyline points="116.266667,408.32801 164.266667,408.32801 164.266667,360.32801 116.266667,360.32801" fill="none" stroke="black" stroke-width="1.066667" stroke-dasharray="5.6,4"/>
+<polyline points="116.266667,410.72801 164.266667,410.72801 164.266667,362.72801 116.266667,362.72801" fill="rgb(128,128,128)" stroke-width="0" stroke="black"/>
+<polyline points="116.266667,410.72801 164.266667,410.72801 164.266667,362.72801 116.266667,362.72801" fill="none" stroke="black" stroke-width="1.066667" stroke-dasharray="5.6,4"/>
 </g>
 <g id="s70">
 </g>
 <g id="s71">
-<polyline points="173.866667,408.32801 221.866667,408.32801 221.866667,360.32801 173.866667,360.32801" fill="green" stroke-width="0" stroke="black"/>
+<polyline points="173.866667,410.72801 221.866667,410.72801 221.866667,362.72801 173.866667,362.72801" fill="green" stroke-width="0" stroke="black"/>
 </g>
 <g id="s72">
 </g>
 <g id="s73">
-<polyline points="231.466667,408.32801 279.466667,408.32801 279.466667,360.32801 231.466667,360.32801" fill="yellow" stroke-width="0" stroke="black"/>
-<polyline points="233.665656,408.32801 279.466667,408.32801 279.466667,360.32801 233.665656,360.32801" fill="none" stroke="black" stroke-width="1.066667"/>
-<polygon stroke-width="0" points="241.066667,362.72801 231.466667,360.32801 241.066667,357.92801" fill="black"/>
-<polygon stroke-width="0" points="241.066667,410.72801 231.466667,408.32801 241.066667,405.92801" fill="black"/>
+<polyline points="231.466667,410.72801 279.466667,410.72801 279.466667,362.72801 231.466667,362.72801" fill="yellow" stroke-width="0" stroke="black"/>
+<polyline points="233.665656,410.72801 279.466667,410.72801 279.466667,362.72801 233.665656,362.72801" fill="none" stroke="black" stroke-width="1.066667"/>
+<polygon stroke-width="0" points="241.066667,365.12801 231.466667,362.72801 241.066667,360.32801" fill="black"/>
+<polygon stroke-width="0" points="241.066667,413.12801 231.466667,410.72801 241.066667,408.32801" fill="black"/>
 </g>
 <g id="s74">
 </g>
 <g id="s75">
-<polyline points="289.066667,408.32801 337.066667,408.32801 337.066667,360.32801 289.066667,360.32801" fill="yellow" stroke-width="0" stroke="black"/>
-<polyline points="291.265656,408.32801 337.066667,408.32801 337.066667,360.32801 291.265656,360.32801" fill="none" stroke="red" stroke-width="1.066667" stroke-dasharray="5.6,4"/>
-<polygon stroke-width="0" points="298.666667,362.72801 289.066667,360.32801 298.666667,357.92801" fill="red"/>
-<polygon stroke-width="0" points="298.666667,410.72801 289.066667,408.32801 298.666667,405.92801" fill="red"/>
+<polyline points="289.066667,410.72801 337.066667,410.72801 337.066667,362.72801 289.066667,362.72801" fill="yellow" stroke-width="0" stroke="black"/>
+<polyline points="291.265656,410.72801 337.066667,410.72801 337.066667,362.72801 291.265656,362.72801" fill="none" stroke="red" stroke-width="1.066667" stroke-dasharray="5.6,4"/>
+<polygon stroke-width="0" points="298.666667,365.12801 289.066667,362.72801 298.666667,360.32801" fill="red"/>
+<polygon stroke-width="0" points="298.666667,413.12801 289.066667,410.72801 298.666667,408.32801" fill="red"/>
 </g>
 <g id="s76">
 </g>
 <g id="s77">
-<polyline points="346.666667,408.32801 394.666667,408.32801 394.666667,360.32801 346.666667,360.32801" fill="rgb(204,178,153)" stroke-width="0" stroke="black"/>
-<polyline points="355.600062,408.32801 394.666667,408.32801 394.666667,360.32801 355.600062,360.32801" fill="none" stroke="blue" stroke-width="4.333333" stroke-dasharray="0.5,8.666667" stroke-linecap="round"/>
-<polygon stroke-width="0" points="356.266667,362.72801 346.666667,360.32801 356.266667,357.92801" fill="blue"/>
-<polygon stroke-width="0" points="356.266667,410.72801 346.666667,408.32801 356.266667,405.92801" fill="blue"/>
+<polyline points="346.666667,410.72801 394.666667,410.72801 394.666667,362.72801 346.666667,362.72801" fill="rgb(204,178,153)" stroke-width="0" stroke="black"/>
+<polyline points="355.600062,410.72801 394.666667,410.72801 394.666667,362.72801 355.600062,362.72801" fill="none" stroke="blue" stroke-width="4.333333" stroke-dasharray="0.5,8.666667" stroke-linecap="round"/>
+<polygon stroke-width="0" points="356.266667,365.12801 346.666667,362.72801 356.266667,360.32801" fill="blue"/>
+<polygon stroke-width="0" points="356.266667,413.12801 346.666667,410.72801 356.266667,408.32801" fill="blue"/>
 </g>
 <g id="s78">
 </g>
 <g id="s79">
-<path d="M 1.066667 465.92801 C 9.066667 465.92801 17.066667 465.92801 25.066667 465.92801 41.066667 465.92801 49.066667 457.92801 49.066667 441.92801 49.066667 425.92801 41.066667 417.92801 25.066667 417.92801 17.066667 417.92801 9.066667 417.92801 1.066667 417.92801" fill="none" stroke="black" stroke-width="1.066667"/>
+<path d="M 1.066667 473.12801 C 9.066667 473.12801 17.066667 473.12801 25.066667 473.12801 41.066667 473.12801 49.066667 465.12801 49.066667 449.12801 49.066667 433.12801 41.066667 425.12801 25.066667 425.12801 17.066667 425.12801 9.066667 425.12801 1.066667 425.12801" fill="none" stroke="black" stroke-width="1.066667"/>
 </g>
 <g id="s80">
 </g>
 <g id="s81">
-<path d="M 58.666667 465.92801 C 66.666667 465.92801 74.666667 465.92801 82.666667 465.92801 98.666667 465.92801 106.666667 457.92801 106.666667 441.92801 106.666667 425.92801 98.666667 417.92801 82.666667 417.92801 74.666667 417.92801 66.666667 417.92801 58.666667 417.92801" fill="none" stroke="magenta" stroke-width="4.666667" stroke-dasharray="0.5,9.333333" stroke-linecap="round"/>
+<path d="M 58.666667 473.12801 C 66.666667 473.12801 74.666667 473.12801 82.666667 473.12801 98.666667 473.12801 106.666667 465.12801 106.666667 449.12801 106.666667 433.12801 98.666667 425.12801 82.666667 425.12801 74.666667 425.12801 66.666667 425.12801 58.666667 425.12801" fill="none" stroke="magenta" stroke-width="4.666667" stroke-dasharray="0.5,9.333333" stroke-linecap="round"/>
 </g>
 <g id="s82">
 </g>
 <g id="s83">
-<path d="M 116.266667 465.92801 C 124.266667 465.92801 132.266667 465.92801 140.266667 465.92801 156.266667 465.92801 164.266667 457.92801 164.266667 441.92801 164.266667 425.92801 156.266667 417.92801 140.266667 417.92801 132.266667 417.92801 124.266667 417.92801 116.266667 417.92801" fill="rgb(128,128,128)" stroke-width="0" stroke="black"/>
-<path d="M 116.266667 465.92801 C 124.266667 465.92801 132.266667 465.92801 140.266667 465.92801 156.266667 465.92801 164.266667 457.92801 164.266667 441.92801 164.266667 425.92801 156.266667 417.92801 140.266667 417.92801 132.266667 417.92801 124.266667 417.92801 116.266667 417.92801" fill="none" stroke="black" stroke-width="1.066667" stroke-dasharray="5.6,4"/>
+<path d="M 116.266667 473.12801 C 124.266667 473.12801 132.266667 473.12801 140.266667 473.12801 156.266667 473.12801 164.266667 465.12801 164.266667 449.12801 164.266667 433.12801 156.266667 425.12801 140.266667 425.12801 132.266667 425.12801 124.266667 425.12801 116.266667 425.12801" fill="rgb(128,128,128)" stroke-width="0" stroke="black"/>
+<path d="M 116.266667 473.12801 C 124.266667 473.12801 132.266667 473.12801 140.266667 473.12801 156.266667 473.12801 164.266667 465.12801 164.266667 449.12801 164.266667 433.12801 156.266667 425.12801 140.266667 425.12801 132.266667 425.12801 124.266667 425.12801 116.266667 425.12801" fill="none" stroke="black" stroke-width="1.066667" stroke-dasharray="5.6,4"/>
 </g>
 <g id="s84">
 </g>
 <g id="s85">
-<path d="M 173.866667 465.92801 C 181.866667 465.92801 189.866667 465.92801 197.866667 465.92801 213.866667 465.92801 221.866667 457.92801 221.866667 441.92801 221.866667 425.92801 213.866667 417.92801 197.866667 417.92801 189.866667 417.92801 181.866667 417.92801 173.866667 417.92801" fill="green" stroke-width="0" stroke="black"/>
+<path d="M 173.866667 473.12801 C 181.866667 473.12801 189.866667 473.12801 197.866667 473.12801 213.866667 473.12801 221.866667 465.12801 221.866667 449.12801 221.866667 433.12801 213.866667 425.12801 197.866667 425.12801 189.866667 425.12801 181.866667 425.12801 173.866667 425.12801" fill="green" stroke-width="0" stroke="black"/>
 </g>
 <g id="s86">
 </g>
 <g id="s87">
-<path d="M 231.466667 465.92801 C 239.466667 465.92801 247.466667 465.92801 255.466667 465.92801 271.466667 465.92801 279.466667 457.92801 279.466667 441.92801 279.466667 425.92801 271.466667 417.92801 255.466667 417.92801 247.466667 417.92801 239.466667 417.92801 231.466667 417.92801" fill="yellow" stroke-width="0" stroke="black"/>
-<path d="M 233.665656 465.92801 C 241.299158 465.92801 248.93266 465.92801 256.566162 465.92801 271.833165 465.92801 279.466667 457.92801 279.466667 441.92801 279.466667 425.92801 271.833165 417.92801 256.566162 417.92801 248.93266 417.92801 241.299158 417.92801 233.665656 417.92801" fill="none" stroke="black" stroke-width="1.066667"/>
-<polygon stroke-width="0" points="241.066667,420.32801 231.466667,417.92801 241.066667,415.52801" fill="black"/>
-<polygon stroke-width="0" points="241.066667,468.32801 231.466667,465.92801 241.066667,463.52801" fill="black"/>
+<path d="M 231.466667 473.12801 C 239.466667 473.12801 247.466667 473.12801 255.466667 473.12801 271.466667 473.12801 279.466667 465.12801 279.466667 449.12801 279.466667 433.12801 271.466667 425.12801 255.466667 425.12801 247.466667 425.12801 239.466667 425.12801 231.466667 425.12801" fill="yellow" stroke-width="0" stroke="black"/>
+<path d="M 233.665656 473.12801 C 241.299158 473.12801 248.93266 473.12801 256.566162 473.12801 271.833165 473.12801 279.466667 465.12801 279.466667 449.12801 279.466667 433.12801 271.833165 425.12801 256.566162 425.12801 248.93266 425.12801 241.299158 425.12801 233.665656 425.12801" fill="none" stroke="black" stroke-width="1.066667"/>
+<polygon stroke-width="0" points="241.066667,427.52801 231.466667,425.12801 241.066667,422.72801" fill="black"/>
+<polygon stroke-width="0" points="241.066667,475.52801 231.466667,473.12801 241.066667,470.72801" fill="black"/>
 </g>
 <g id="s88">
 </g>
 <g id="s89">
-<path d="M 289.066667 465.92801 C 297.066667 465.92801 305.066667 465.92801 313.066667 465.92801 329.066667 465.92801 337.066667 457.92801 337.066667 441.92801 337.066667 425.92801 329.066667 417.92801 313.066667 417.92801 305.066667 417.92801 297.066667 417.92801 289.066667 417.92801" fill="yellow" stroke-width="0" stroke="black"/>
-<path d="M 291.265656 465.92801 C 298.899158 465.92801 306.53266 465.92801 314.166162 465.92801 329.433165 465.92801 337.066667 457.92801 337.066667 441.92801 337.066667 425.92801 329.433165 417.92801 314.166162 417.92801 306.53266 417.92801 298.899158 417.92801 291.265656 417.92801" fill="none" stroke="red" stroke-width="1.066667" stroke-dasharray="5.6,4"/>
-<polygon stroke-width="0" points="298.666667,420.32801 289.066667,417.92801 298.666667,415.52801" fill="red"/>
-<polygon stroke-width="0" points="298.666667,468.32801 289.066667,465.92801 298.666667,463.52801" fill="red"/>
+<path d="M 289.066667 473.12801 C 297.066667 473.12801 305.066667 473.12801 313.066667 473.12801 329.066667 473.12801 337.066667 465.12801 337.066667 449.12801 337.066667 433.12801 329.066667 425.12801 313.066667 425.12801 305.066667 425.12801 297.066667 425.12801 289.066667 425.12801" fill="yellow" stroke-width="0" stroke="black"/>
+<path d="M 291.265656 473.12801 C 298.899158 473.12801 306.53266 473.12801 314.166162 473.12801 329.433165 473.12801 337.066667 465.12801 337.066667 449.12801 337.066667 433.12801 329.433165 425.12801 314.166162 425.12801 306.53266 425.12801 298.899158 425.12801 291.265656 425.12801" fill="none" stroke="red" stroke-width="1.066667" stroke-dasharray="5.6,4"/>
+<polygon stroke-width="0" points="298.666667,427.52801 289.066667,425.12801 298.666667,422.72801" fill="red"/>
+<polygon stroke-width="0" points="298.666667,475.52801 289.066667,473.12801 298.666667,470.72801" fill="red"/>
 </g>
 <g id="s90">
 </g>
 <g id="s91">
-<path d="M 346.666667 465.92801 C 354.666667 465.92801 362.666667 465.92801 370.666667 465.92801 386.666667 465.92801 394.666667 457.92801 394.666667 441.92801 394.666667 425.92801 386.666667 417.92801 370.666667 417.92801 362.666667 417.92801 354.666667 417.92801 346.666667 417.92801" fill="rgb(204,178,153)" stroke-width="0" stroke="black"/>
-<path d="M 356.266667 465.92801 C 362.666667 465.92801 369.066667 465.92801 375.466667 465.92801 388.266667 465.92801 394.666667 457.92801 394.666667 441.92801 394.666667 425.92801 388.266667 417.92801 375.466667 417.92801 369.066667 417.92801 362.666667 417.92801 356.266667 417.92801" fill="none" stroke="blue" stroke-width="5" stroke-dasharray="0.5,10" stroke-linecap="round"/>
-<polygon stroke-width="0" points="356.266667,420.32801 346.666667,417.92801 356.266667,415.52801" fill="blue"/>
-<polygon stroke-width="0" points="356.266667,468.32801 346.666667,465.92801 356.266667,463.52801" fill="blue"/>
+<path d="M 346.666667 473.12801 C 354.666667 473.12801 362.666667 473.12801 370.666667 473.12801 386.666667 473.12801 394.666667 465.12801 394.666667 449.12801 394.666667 433.12801 386.666667 425.12801 370.666667 425.12801 362.666667 425.12801 354.666667 425.12801 346.666667 425.12801" fill="rgb(204,178,153)" stroke-width="0" stroke="black"/>
+<path d="M 356.266667 473.12801 C 362.666667 473.12801 369.066667 473.12801 375.466667 473.12801 388.266667 473.12801 394.666667 465.12801 394.666667 449.12801 394.666667 433.12801 388.266667 425.12801 375.466667 425.12801 369.066667 425.12801 362.666667 425.12801 356.266667 425.12801" fill="none" stroke="blue" stroke-width="5" stroke-dasharray="0.5,10" stroke-linecap="round"/>
+<polygon stroke-width="0" points="356.266667,427.52801 346.666667,425.12801 356.266667,422.72801" fill="blue"/>
+<polygon stroke-width="0" points="356.266667,475.52801 346.666667,473.12801 356.266667,470.72801" fill="blue"/>
 </g>
 <g id="s92">
 </g>
 <g id="s93">
-<path d="M 1.066667 523.52801 C 10.666667 523.52801 49.066667 504.32801 49.066667 499.52801 C 49.066667 494.72801 10.666667 475.52801 1.066667 475.52801" fill="none" stroke="black" stroke-width="1.066667"/>
+<path d="M 1.066667 535.52801 C 10.666667 535.52801 49.066667 516.32801 49.066667 511.52801 C 49.066667 506.72801 10.666667 487.52801 1.066667 487.52801" fill="none" stroke="black" stroke-width="1.066667"/>
 </g>
 <g id="s94">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="25.066667" y="504.36801" text-anchor="middle">0.2</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="25.066667" y="516.36801" text-anchor="middle">0.2</text>
 </g>
 <g id="s95">
 </g>
 <g id="s96">
-<path d="M 58.666667 523.52801 C 73.066667 523.52801 106.666667 506.72801 106.666667 499.52801 C 106.666667 492.32801 73.066667 475.52801 58.666667 475.52801" fill="none" stroke="magenta" stroke-width="5.333333" stroke-dasharray="0.5,10.666667" stroke-linecap="round"/>
+<path d="M 58.666667 535.52801 C 73.066667 535.52801 106.666667 518.72801 106.666667 511.52801 C 106.666667 504.32801 73.066667 487.52801 58.666667 487.52801" fill="none" stroke="magenta" stroke-width="5.333333" stroke-dasharray="0.5,10.666667" stroke-linecap="round"/>
 </g>
 <g id="s97">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="82.666667" y="504.36801" text-anchor="middle">0.3</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="82.666667" y="516.36801" text-anchor="middle">0.3</text>
 </g>
 <g id="s98">
 </g>
 <g id="s99">
-<path d="M 116.266667 523.52801 C 135.466667 523.52801 164.266667 509.12801 164.266667 499.52801 C 164.266667 489.92801 135.466667 475.52801 116.266667 475.52801" fill="rgb(128,128,128)" stroke-width="0" stroke="black"/>
-<path d="M 116.266667 523.52801 C 135.466667 523.52801 164.266667 509.12801 164.266667 499.52801 C 164.266667 489.92801 135.466667 475.52801 116.266667 475.52801" fill="none" stroke="black" stroke-width="1.066667" stroke-dasharray="5.6,4"/>
+<path d="M 116.266667 535.52801 C 135.466667 535.52801 164.266667 521.12801 164.266667 511.52801 C 164.266667 501.92801 135.466667 487.52801 116.266667 487.52801" fill="rgb(128,128,128)" stroke-width="0" stroke="black"/>
+<path d="M 116.266667 535.52801 C 135.466667 535.52801 164.266667 521.12801 164.266667 511.52801 C 164.266667 501.92801 135.466667 487.52801 116.266667 487.52801" fill="none" stroke="black" stroke-width="1.066667" stroke-dasharray="5.6,4"/>
 </g>
 <g id="s100">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="140.266667" y="504.36801" text-anchor="middle">0.4</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="140.266667" y="516.36801" text-anchor="middle">0.4</text>
 </g>
 <g id="s101">
 </g>
 <g id="s102">
-<path d="M 173.866667 523.52801 C 197.866667 523.52801 221.866667 511.52801 221.866667 499.52801 C 221.866667 487.52801 197.866667 475.52801 173.866667 475.52801" fill="green" stroke-width="0" stroke="black"/>
+<path d="M 173.866667 535.52801 C 197.866667 535.52801 221.866667 523.52801 221.866667 511.52801 C 221.866667 499.52801 197.866667 487.52801 173.866667 487.52801" fill="green" stroke-width="0" stroke="black"/>
 </g>
 <g id="s103">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="197.866667" y="504.36801" text-anchor="middle">0.5</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="197.866667" y="516.36801" text-anchor="middle">0.5</text>
 </g>
 <g id="s104">
 </g>
 <g id="s105">
-<path d="M 231.466667 523.52801 C 260.266667 523.52801 279.466667 513.92801 279.466667 499.52801 C 279.466667 485.12801 260.266667 475.52801 231.466667 475.52801" fill="yellow" stroke-width="0" stroke="black"/>
-<path d="M 233.665656 523.52801 C 261.146263 523.52801 279.466667 513.92801 279.466667 499.52801 C 279.466667 485.12801 261.146263 475.52801 233.665656 475.52801" fill="none" stroke="black" stroke-width="1.066667"/>
-<polygon stroke-width="0" points="241.066667,477.92801 231.466667,475.52801 241.066667,473.12801" fill="black"/>
-<polygon stroke-width="0" points="241.066667,525.92801 231.466667,523.52801 241.066667,521.12801" fill="black"/>
+<path d="M 231.466667 535.52801 C 260.266667 535.52801 279.466667 525.92801 279.466667 511.52801 C 279.466667 497.12801 260.266667 487.52801 231.466667 487.52801" fill="yellow" stroke-width="0" stroke="black"/>
+<path d="M 233.665656 535.52801 C 261.146263 535.52801 279.466667 525.92801 279.466667 511.52801 C 279.466667 497.12801 261.146263 487.52801 233.665656 487.52801" fill="none" stroke="black" stroke-width="1.066667"/>
+<polygon stroke-width="0" points="241.066667,489.92801 231.466667,487.52801 241.066667,485.12801" fill="black"/>
+<polygon stroke-width="0" points="241.066667,537.92801 231.466667,535.52801 241.066667,533.12801" fill="black"/>
 </g>
 <g id="s106">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="255.466667" y="504.36801" text-anchor="middle">0.6</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="255.466667" y="516.36801" text-anchor="middle">0.6</text>
 </g>
 <g id="s107">
 </g>
 <g id="s108">
-<path d="M 289.066667 523.52801 C 322.666667 523.52801 337.066667 516.32801 337.066667 499.52801 C 337.066667 482.72801 322.666667 475.52801 289.066667 475.52801" fill="yellow" stroke-width="0" stroke="black"/>
-<path d="M 291.265656 523.52801 C 323.326364 523.52801 337.066667 516.32801 337.066667 499.52801 C 337.066667 482.72801 323.326364 475.52801 291.265656 475.52801" fill="none" stroke="red" stroke-width="1.066667" stroke-dasharray="5.6,4"/>
-<polygon stroke-width="0" points="298.666667,477.92801 289.066667,475.52801 298.666667,473.12801" fill="red"/>
-<polygon stroke-width="0" points="298.666667,525.92801 289.066667,523.52801 298.666667,521.12801" fill="red"/>
+<path d="M 289.066667 535.52801 C 322.666667 535.52801 337.066667 528.32801 337.066667 511.52801 C 337.066667 494.72801 322.666667 487.52801 289.066667 487.52801" fill="yellow" stroke-width="0" stroke="black"/>
+<path d="M 291.265656 535.52801 C 323.326364 535.52801 337.066667 528.32801 337.066667 511.52801 C 337.066667 494.72801 323.326364 487.52801 291.265656 487.52801" fill="none" stroke="red" stroke-width="1.066667" stroke-dasharray="5.6,4"/>
+<polygon stroke-width="0" points="298.666667,489.92801 289.066667,487.52801 298.666667,485.12801" fill="red"/>
+<polygon stroke-width="0" points="298.666667,537.92801 289.066667,535.52801 298.666667,533.12801" fill="red"/>
 </g>
 <g id="s109">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="313.066667" y="504.36801" text-anchor="middle">0.7</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="313.066667" y="516.36801" text-anchor="middle">0.7</text>
 </g>
 <g id="s110">
 </g>
 <g id="s111">
-<path d="M 346.666667 523.52801 C 385.066667 523.52801 394.666667 518.72801 394.666667 499.52801 C 394.666667 480.32801 385.066667 475.52801 346.666667 475.52801" fill="rgb(204,178,153)" stroke-width="0" stroke="black"/>
-<path d="M 356.266667 523.52801 C 386.986667 523.52801 394.666667 518.72801 394.666667 499.52801 C 394.666667 480.32801 386.986667 475.52801 356.266667 475.52801" fill="none" stroke="blue" stroke-width="5.666667" stroke-dasharray="0.5,11.333333" stroke-linecap="round"/>
-<polygon stroke-width="0" points="356.266667,477.92801 346.666667,475.52801 356.266667,473.12801" fill="blue"/>
-<polygon stroke-width="0" points="356.266667,525.92801 346.666667,523.52801 356.266667,521.12801" fill="blue"/>
+<path d="M 346.666667 535.52801 C 385.066667 535.52801 394.666667 530.72801 394.666667 511.52801 C 394.666667 492.32801 385.066667 487.52801 346.666667 487.52801" fill="rgb(204,178,153)" stroke-width="0" stroke="black"/>
+<path d="M 356.266667 535.52801 C 386.986667 535.52801 394.666667 530.72801 394.666667 511.52801 C 394.666667 492.32801 386.986667 487.52801 356.266667 487.52801" fill="none" stroke="blue" stroke-width="5.666667" stroke-dasharray="0.5,11.333333" stroke-linecap="round"/>
+<polygon stroke-width="0" points="356.266667,489.92801 346.666667,487.52801 356.266667,485.12801" fill="blue"/>
+<polygon stroke-width="0" points="356.266667,537.92801 346.666667,535.52801 356.266667,533.12801" fill="blue"/>
 </g>
 <g id="s112">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="370.666667" y="504.36801" text-anchor="middle">0.8</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="370.666667" y="516.36801" text-anchor="middle">0.8</text>
 </g>
 <g id="s113">
 </g>
 <g id="s114">
-<polyline points="1.066667,605.12801 49.066667,533.12801 49.066667,605.12801" fill="none" stroke="black" stroke-width="1.066667"/>
-<text font-size="11pt" stroke-width="0.2pt" fill="black" x="25.066667" y="602.634677" text-anchor="middle">1</text>
-<text font-size="11pt" stroke-width="0.2pt" fill="black" x="25.066667" y="617.301343" text-anchor="middle">2</text>
+<polyline points="1.066667,619.52801 49.066667,547.52801 49.066667,619.52801" fill="none" stroke="black" stroke-width="1.066667"/>
+<text font-size="11pt" stroke-width="0.2pt" fill="black" x="25.066667" y="617.034677" text-anchor="middle">1</text>
+<text font-size="11pt" stroke-width="0.2pt" fill="black" x="25.066667" y="631.701343" text-anchor="middle">2</text>
 </g>
 <g id="s115">
 </g>
 <g id="s116">
-<polyline points="58.666667,605.12801 106.666667,533.12801 106.666667,605.12801" fill="none" stroke="magenta" stroke-width="6" stroke-dasharray="0.5,12" stroke-linecap="round"/>
-<text font-size="11pt" stroke-width="0.2pt" fill="black" x="82.666667" y="602.634677" text-anchor="middle">1</text>
-<text font-size="11pt" stroke-width="0.2pt" fill="black" x="82.666667" y="617.301343" text-anchor="middle">2</text>
+<polyline points="58.666667,619.52801 106.666667,547.52801 106.666667,619.52801" fill="none" stroke="magenta" stroke-width="6" stroke-dasharray="0.5,12" stroke-linecap="round"/>
+<text font-size="11pt" stroke-width="0.2pt" fill="black" x="82.666667" y="617.034677" text-anchor="middle">1</text>
+<text font-size="11pt" stroke-width="0.2pt" fill="black" x="82.666667" y="631.701343" text-anchor="middle">2</text>
 </g>
 <g id="s117">
 </g>
 <g id="s118">
-<line x1="116.266667" y1="605.12801" x2="164.266667" y2="533.12801" stroke="black" stroke-width="1.066667" stroke-dasharray="5.6,4"/>
+<line x1="116.266667" y1="619.52801" x2="164.266667" y2="547.52801" stroke="black" stroke-width="1.066667" stroke-dasharray="5.6,4"/>
 </g>
 <g id="s119">
 </g>
 <g id="s120">
-<line x1="175.086447" y1="603.29834" x2="220.646887" y2="534.95768" stroke="black" stroke-width="1.066667" stroke-dasharray="5.6,4"/>
-<polygon stroke-width="0" points="214.544624,539.784412 221.866667,533.12801 218.538465,542.446973" fill="black"/>
-<polygon stroke-width="0" points="181.188709,598.471608 173.866667,605.12801 177.194868,595.809047" fill="black"/>
+<line x1="175.086447" y1="617.69834" x2="220.646887" y2="549.35768" stroke="black" stroke-width="1.066667" stroke-dasharray="5.6,4"/>
+<polygon stroke-width="0" points="214.544624,554.184412 221.866667,547.52801 218.538465,556.846973" fill="black"/>
+<polygon stroke-width="0" points="181.188709,612.871608 173.866667,619.52801 177.194868,610.209047" fill="black"/>
 </g>
 <g id="s121">
 </g>
 <g id="s122">
-<line x1="236.791789" y1="597.140327" x2="274.141545" y2="541.115693" stroke="rgb(204,178,153)" stroke-width="6.333333" stroke-dasharray="0.5,12.666667" stroke-linecap="round"/>
-<polygon stroke-width="0" points="272.144624,539.784412 279.466667,533.12801 276.138465,542.446973" fill="rgb(204,178,153)"/>
-<polygon stroke-width="0" points="238.788709,598.471608 231.466667,605.12801 234.794868,595.809047" fill="rgb(204,178,153)"/>
+<line x1="236.791789" y1="611.540327" x2="274.141545" y2="555.515693" stroke="rgb(204,178,153)" stroke-width="6.333333" stroke-dasharray="0.5,12.666667" stroke-linecap="round"/>
+<polygon stroke-width="0" points="272.144624,554.184412 279.466667,547.52801 276.138465,556.846973" fill="rgb(204,178,153)"/>
+<polygon stroke-width="0" points="238.788709,612.871608 231.466667,619.52801 234.794868,610.209047" fill="rgb(204,178,153)"/>
 </g>
 <g id="s123">
 </g>
 <g id="s124">
-<line x1="294.391789" y1="597.140327" x2="331.741545" y2="541.115693" stroke="red" stroke-width="6.666667" stroke-dasharray="0.5,13.333333" stroke-linecap="round"/>
-<polygon stroke-width="0" points="329.744624,539.784412 337.066667,533.12801 333.738465,542.446973" fill="red"/>
-<polygon stroke-width="0" points="296.388709,598.471608 289.066667,605.12801 292.394868,595.809047" fill="red"/>
+<line x1="294.391789" y1="611.540327" x2="331.741545" y2="555.515693" stroke="red" stroke-width="6.666667" stroke-dasharray="0.5,13.333333" stroke-linecap="round"/>
+<polygon stroke-width="0" points="329.744624,554.184412 337.066667,547.52801 333.738465,556.846973" fill="red"/>
+<polygon stroke-width="0" points="296.388709,612.871608 289.066667,619.52801 292.394868,610.209047" fill="red"/>
 </g>
 <g id="s125">
 </g>
 <g id="s126">
 </g>
 <g id="s127">
-<line x1="346.666667" y1="545.12801" x2="394.666667" y2="545.12801" stroke="black" stroke-width="1.066667"/>
-<text font-size="11pt" stroke-width="0.2pt" fill="black" x="370.666667" y="542.461343" text-anchor="middle">above</text>
+<line x1="346.666667" y1="559.52801" x2="394.666667" y2="559.52801" stroke="black" stroke-width="1.066667"/>
+<text font-size="11pt" stroke-width="0.2pt" fill="black" x="370.666667" y="556.861343" text-anchor="middle">above</text>
 </g>
 <g id="s128">
 </g>
 <g id="s129">
-<line x1="346.666667" y1="569.12801" x2="394.666667" y2="569.12801" stroke="black" stroke-width="1.066667"/>
-<text font-size="11pt" stroke-width="0.2pt" fill="black" x="370.666667" y="573.96801" text-anchor="middle">on</text>
+<line x1="346.666667" y1="583.52801" x2="394.666667" y2="583.52801" stroke="black" stroke-width="1.066667"/>
+<text font-size="11pt" stroke-width="0.2pt" fill="black" x="370.666667" y="588.36801" text-anchor="middle">on</text>
 </g>
 <g id="s130">
 </g>
 <g id="s131">
-<line x1="346.666667" y1="593.12801" x2="394.666667" y2="593.12801" stroke="black" stroke-width="1.066667"/>
-<text font-size="11pt" stroke-width="0.2pt" fill="black" x="370.666667" y="605.474677" text-anchor="middle">below</text>
+<line x1="346.666667" y1="607.52801" x2="394.666667" y2="607.52801" stroke="black" stroke-width="1.066667"/>
+<text font-size="11pt" stroke-width="0.2pt" fill="black" x="370.666667" y="619.874677" text-anchor="middle">below</text>
 </g>
 <g id="s132">
-<rect x="1.066667" y="614.72801" width="35.781818" height="72" fill="rgb(0,0,0)" stroke="black" stroke-width="1.066667"/>
-<text font-size="11pt" stroke-width="0.2pt" fill="black" x="18.957576" y="655.56801" text-anchor="middle">0</text>
+<rect x="1.066667" y="629.12801" width="35.781818" height="72" fill="rgb(0,0,0)" stroke="black" stroke-width="1.066667"/>
+<text font-size="11pt" stroke-width="0.2pt" fill="black" x="18.957576" y="669.96801" text-anchor="middle">0</text>
 </g>
 <g id="s133">
-<rect x="36.848485" y="614.72801" width="35.781818" height="72" fill="rgb(26,26,26)" stroke="black" stroke-width="1.066667"/>
-<text font-size="11pt" stroke-width="0.2pt" fill="black" x="54.739394" y="655.56801" text-anchor="middle">0.1</text>
+<rect x="36.848485" y="629.12801" width="35.781818" height="72" fill="rgb(26,26,26)" stroke="black" stroke-width="1.066667"/>
+<text font-size="11pt" stroke-width="0.2pt" fill="black" x="54.739394" y="669.96801" text-anchor="middle">0.1</text>
 </g>
 <g id="s134">
-<rect x="72.630303" y="614.72801" width="35.781818" height="72" fill="rgb(51,51,51)" stroke="black" stroke-width="1.066667"/>
-<text font-size="11pt" stroke-width="0.2pt" fill="black" x="90.521212" y="655.56801" text-anchor="middle">0.2</text>
+<rect x="72.630303" y="629.12801" width="35.781818" height="72" fill="rgb(51,51,51)" stroke="black" stroke-width="1.066667"/>
+<text font-size="11pt" stroke-width="0.2pt" fill="black" x="90.521212" y="669.96801" text-anchor="middle">0.2</text>
 </g>
 <g id="s135">
-<rect x="108.412121" y="614.72801" width="35.781818" height="72" fill="rgb(77,77,77)" stroke="black" stroke-width="1.066667"/>
-<text font-size="11pt" stroke-width="0.2pt" fill="black" x="126.30303" y="655.56801" text-anchor="middle">0.30000000000000004</text>
+<rect x="108.412121" y="629.12801" width="35.781818" height="72" fill="rgb(77,77,77)" stroke="black" stroke-width="1.066667"/>
+<text font-size="11pt" stroke-width="0.2pt" fill="black" x="126.30303" y="669.96801" text-anchor="middle">0.30000000000000004</text>
 </g>
 <g id="s136">
-<rect x="144.193939" y="614.72801" width="35.781818" height="72" fill="rgb(102,102,102)" stroke="black" stroke-width="1.066667"/>
-<text font-size="11pt" stroke-width="0.2pt" fill="black" x="162.084848" y="655.56801" text-anchor="middle">0.4</text>
+<rect x="144.193939" y="629.12801" width="35.781818" height="72" fill="rgb(102,102,102)" stroke="black" stroke-width="1.066667"/>
+<text font-size="11pt" stroke-width="0.2pt" fill="black" x="162.084848" y="669.96801" text-anchor="middle">0.4</text>
 </g>
 <g id="s137">
-<rect x="179.975758" y="614.72801" width="35.781818" height="72" fill="rgb(128,128,128)" stroke="black" stroke-width="1.066667"/>
-<text font-size="11pt" stroke-width="0.2pt" fill="black" x="197.866667" y="655.56801" text-anchor="middle">0.5</text>
+<rect x="179.975758" y="629.12801" width="35.781818" height="72" fill="rgb(128,128,128)" stroke="black" stroke-width="1.066667"/>
+<text font-size="11pt" stroke-width="0.2pt" fill="black" x="197.866667" y="669.96801" text-anchor="middle">0.5</text>
 </g>
 <g id="s138">
-<rect x="215.757576" y="614.72801" width="35.781818" height="72" fill="rgb(153,153,153)" stroke="black" stroke-width="1.066667"/>
-<text font-size="11pt" stroke-width="0.2pt" fill="black" x="233.648485" y="655.56801" text-anchor="middle">0.6</text>
+<rect x="215.757576" y="629.12801" width="35.781818" height="72" fill="rgb(153,153,153)" stroke="black" stroke-width="1.066667"/>
+<text font-size="11pt" stroke-width="0.2pt" fill="black" x="233.648485" y="669.96801" text-anchor="middle">0.6</text>
 </g>
 <g id="s139">
-<rect x="251.539394" y="614.72801" width="35.781818" height="72" fill="rgb(179,179,179)" stroke="black" stroke-width="1.066667"/>
-<text font-size="11pt" stroke-width="0.2pt" fill="black" x="269.430303" y="655.56801" text-anchor="middle">0.7</text>
+<rect x="251.539394" y="629.12801" width="35.781818" height="72" fill="rgb(179,179,179)" stroke="black" stroke-width="1.066667"/>
+<text font-size="11pt" stroke-width="0.2pt" fill="black" x="269.430303" y="669.96801" text-anchor="middle">0.7</text>
 </g>
 <g id="s140">
-<rect x="287.321212" y="614.72801" width="35.781818" height="72" fill="rgb(204,204,204)" stroke="black" stroke-width="1.066667"/>
-<text font-size="11pt" stroke-width="0.2pt" fill="black" x="305.212121" y="655.56801" text-anchor="middle">0.7999999999999999</text>
+<rect x="287.321212" y="629.12801" width="35.781818" height="72" fill="rgb(204,204,204)" stroke="black" stroke-width="1.066667"/>
+<text font-size="11pt" stroke-width="0.2pt" fill="black" x="305.212121" y="669.96801" text-anchor="middle">0.7999999999999999</text>
 </g>
 <g id="s141">
-<rect x="323.10303" y="614.72801" width="35.781818" height="72" fill="rgb(229,229,229)" stroke="black" stroke-width="1.066667"/>
-<text font-size="11pt" stroke-width="0.2pt" fill="black" x="340.993939" y="655.56801" text-anchor="middle">0.8999999999999999</text>
+<rect x="323.10303" y="629.12801" width="35.781818" height="72" fill="rgb(229,229,229)" stroke="black" stroke-width="1.066667"/>
+<text font-size="11pt" stroke-width="0.2pt" fill="black" x="340.993939" y="669.96801" text-anchor="middle">0.8999999999999999</text>
 </g>
 <g id="s142">
-<rect x="358.884848" y="614.72801" width="35.781818" height="72" fill="rgb(255,255,255)" stroke="black" stroke-width="1.066667"/>
-<text font-size="11pt" stroke-width="0.2pt" fill="black" x="376.775758" y="655.56801" text-anchor="middle">0.9999999999999999</text>
+<rect x="358.884848" y="629.12801" width="35.781818" height="72" fill="rgb(255,255,255)" stroke="black" stroke-width="1.066667"/>
+<text font-size="11pt" stroke-width="0.2pt" fill="black" x="376.775758" y="669.96801" text-anchor="middle">0.9999999999999999</text>
 </g>
 </svg>

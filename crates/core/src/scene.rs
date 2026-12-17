@@ -2101,7 +2101,9 @@ mod review_regressions {
         let tc = |i: usize| items[i].get("text_center").cloned();
         assert_eq!(tc(0), Some(serde_json::json!([0, 0])));
         assert_eq!(tc(1), Some(serde_json::json!([1, 0])));
-        assert_eq!(tc(2), Some(serde_json::json!([4, 0])));
+        // `ljust … at P`: P is the box's west side (dpic), so its centre
+        // — the layout centre — is half a box to the right
+        assert_eq!(tc(2), Some(serde_json::json!([4.375, 0])));
         assert_eq!(tc(3), None, "no text, no centre");
         assert_eq!(v["rescale"], 1.0);
         assert_eq!(tc(5), Some(serde_json::json!([3, 1])));

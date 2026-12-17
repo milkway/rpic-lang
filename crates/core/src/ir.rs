@@ -559,6 +559,10 @@ pub enum Shape {
         w: f64,
         h: f64,
         standalone: bool,
+        /// From `at` to the centre of the object's own box (`w` × `h`):
+        /// zero unless justification moved the object (dpic). The ink is
+        /// drawn from `at`; the page fit measures the box.
+        shift: Point,
     },
 }
 

@@ -85,7 +85,10 @@ box "b"
 
 ## Text is an object too
 
-A quoted string on its own places text; several strings stack as lines.
+A quoted string on its own places text; several strings stack as lines. With
+no `at`, the text is centred on the current position, which then moves on by
+half the text's width (`textwid`, 0 by default) — so loose text between two
+objects does not push them apart.
 
 <PicExample code={`.PS
 box "attached" "to a box"
