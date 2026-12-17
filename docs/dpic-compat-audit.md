@@ -114,7 +114,7 @@ dpi). Before and after:
 
 | Set | dpic renders | agree before | agree after |
 | --- | --- | --- | --- |
-| `examples/dpic` | 56 | 51 | 54 (2 of the 4 left are text-only files the measure cannot read) |
+| `examples/dpic` | 56 | 51 | 52 (of the 4 left, `man26` and `man28` are text only, which the measure cannot read) |
 | `examples/figuras` | 45 | 41 | 45 |
 | Circuit_macros examples from m4 | 111 | 87, nine of them only after a uniform rescale | 98, none rescaled |
 
@@ -141,6 +141,8 @@ Left as they are, on purpose or for later:
 - `arc up cw` (turn word after the direction word): dpic starts the arc away
   from the current position. rpic reads it as `arc cw up`.
 - `print` above about 1e9: dpic's digits carry rounding noise.
+- A negative `ht`/`wid` on a block: dpic keeps the sign (`B.n` ends up
+  below `B.s`); rpic takes the magnitude.
 - `arcs.pic`: a block holding an arc with heads is 0.004 in off.
 - `Btree.m4`, `Csource.m4`: a few pixels at one edge; not traced.
 - `man47.pic` draws with unseeded `rand()`.
