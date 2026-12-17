@@ -4820,3 +4820,50 @@ fn a_raw_group_takes_over_only_the_paint_it_sets() {
         .unwrap();
     assert!(line.contains("stroke=\"black\""), "{line}");
 }
+
+#[test]
+fn review_round_two_cases_follow_dpic() {
+    let printed = |src: &str| crate::compile(src).unwrap().diagnostics.join("|");
+    // a macro name pasted from `pre$1` still has its `(` against it
+    assert_eq!(
+        printed("define prelf {print \"$1\"}\ndefine call {pre$1(7)}\ncall(lf)"),
+        "7"
+    );
+    // a block size written before `scaled` grows with the block
+    assert_eq!(printed("B: [box] ht 0.5 scaled 2; print B.ht"), "1");
+    assert_eq!(printed("B: [box] scaled 2 ht 0.5; print B.ht"), "0.5");
+    // `continue` takes arrowhead room for the segments it adds
+    assert_eq!(
+        printed("B: [arrow right 1; continue up 1]; print (B.wid,B.ht)"),
+        "(1.025,1.025)"
+    );
+    // a justified text object is measured where its box is
+    let d = crate::compile("maxpsht=2; box ht 1.3; \"x\" ht 1 above at last box.n").unwrap();
+    assert!(d.rescale < 0.9, "{}", d.rescale);
+    // `close` ends the pending segment by the same rule as the path's end
+    let d = crate::compile("line to (1,0) to (1,1) left 1 close").unwrap();
+    let Shape::Path { pts, .. } = &d.shapes[0] else {
+        panic!()
+    };
+    assert_eq!(pts.len(), 4, "{pts:?}");
+}
+
+#[test]
+fn a_raw_group_may_set_its_paint_in_a_style_attribute() {
+    let opts = crate::CompileOptions {
+        trust: crate::Trust {
+            raw_output: true,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let d = crate::compile_with_options(
+        "command \"<g style=\\\"stroke:red;fill:blue\\\">\"\nline right 1 then up 1\ncommand \"</g>\"",
+        &opts,
+    )
+    .unwrap();
+    let svg = crate::svg::to_svg(&d);
+    let line = svg.lines().find(|l| l.starts_with("<polyline")).unwrap();
+    assert!(!line.contains("stroke=\"black\""), "{line}");
+    assert!(!line.contains("fill="), "{line}");
+}

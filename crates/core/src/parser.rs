@@ -1201,8 +1201,14 @@ fn paste_name_with_args(
     }
     let mut toks = lex(&text).ok()?;
     toks.retain(|t| !matches!(t.tok, Token::Eof | Token::Newline));
+    // the pasted name stands where its pieces stood: it keeps their whole
+    // extent, so a `(` right after the last piece is still against the name
+    let extent = end_col(prev).unwrap_or(first.end_col);
     for t in &mut toks {
+        let file = first.file.clone();
         *t = Spanned::new(t.tok.clone(), first.line, first.col);
+        t.end_col = extent;
+        t.file = file;
     }
     Some((toks, end))
 }

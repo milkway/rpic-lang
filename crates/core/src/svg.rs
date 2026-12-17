@@ -1352,11 +1352,17 @@ fn track_raw_groups(open: &mut Vec<(bool, bool)>, text: &str) {
         {
             let end = rest.find('>').map_or(text.len(), |e| at + e);
             let attrs = &text[at + 2..end];
+            // as an attribute (`stroke="…"`) or as a declaration inside
+            // `style="…"` (`stroke:…`); `stroke-width` is neither
             let sets = |name: &str| {
                 attrs.match_indices(name).any(|(p, _)| {
                     let before = attrs[..p].chars().next_back();
-                    let after = attrs[p + name.len()..].trim_start().starts_with('=');
-                    after && before.is_none_or(|c| c.is_whitespace())
+                    let after = attrs[p + name.len()..].trim_start();
+                    (after.starts_with('=') && before.is_none_or(|c| c.is_whitespace()))
+                        || (after.starts_with(':')
+                            && before.is_some_and(|c| {
+                                c.is_whitespace() || matches!(c, '"' | '\'' | ';')
+                            }))
                 })
             };
             open.push((sets("stroke"), sets("fill")));
@@ -2707,6 +2713,7 @@ mod tests {
                 w: 0.0,
                 h: 0.0,
                 standalone: true,
+                shift: Point::ZERO,
             }],
             shape_layers: vec![0],
             shape_classes: vec![None],

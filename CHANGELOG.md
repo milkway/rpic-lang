@@ -77,6 +77,9 @@ resolves to the latest version.
   caption no longer shrinks the whole picture — eleven Circuit_macros
   examples came out up to 28 % smaller than in dpic (`Resistors.m4`,
   `Crow.m4`, `LT3724.m4`, …). The canvas still grows to show the text.
+- `continue` takes arrowhead room for the segments it adds, a block size
+  written before `scaled` grows with the block, and `close` ends a pending
+  segment by the same rule as the end of the path.
 - Inside a raw `<g …>` a shape leaves to the group only the paint the group
   sets: under `<g fill="…">` an outline stays black, as in dpic (the boxes
   of Circuit_macros' `Conn.m4` vanished).

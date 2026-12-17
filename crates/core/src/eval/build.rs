@@ -92,13 +92,32 @@ impl State {
         }
 
         let new: Vec<Point> = pts[1..].to_vec();
-        let visible = match &mut self.shapes[idx] {
-            Shape::Path { pts: p, style, .. } | Shape::Spline { pts: p, style, .. } => {
+        let (visible, head) = match &mut self.shapes[idx] {
+            Shape::Path {
+                pts: p,
+                style,
+                arrows,
+                ..
+            }
+            | Shape::Spline {
+                pts: p,
+                style,
+                arrows,
+                ..
+            } => {
                 p.extend_from_slice(&new);
-                (!style.invis, stroke_half_width(style))
+                (
+                    (!style.invis, stroke_half_width(style)),
+                    (!matches!(arrows, Arrowheads::None))
+                        .then_some((style.arrow_ht, style.arrow_wid)),
+                )
             }
             _ => unreachable!(),
         };
+        // the segments added take the same room for a head as the first ones
+        if let Some((ht, wid)) = head {
+            self.arrowhead_room(&pts, ht, wid);
+        }
         let end = *pts.last().unwrap();
         let mut bb = Bbox::new();
         for q in &new {
@@ -118,6 +137,22 @@ impl State {
             self.placed[pi].points.extend_from_slice(&new);
         }
         Ok(pidx.unwrap_or(idx))
+    }
+
+    /// dpic: room for an arrowhead at the end of every segment of `pts` —
+    /// the two back corners of a head there — in the layout bounds.
+    fn arrowhead_room(&mut self, pts: &[Point], ht: f64, wid: f64) {
+        for seg in pts.windows(2) {
+            let d = seg[1] - seg[0];
+            let len = d.len();
+            if len > f64::EPSILON {
+                let u = d / len;
+                let side = Point::new(-u.y, u.x) * (wid / 2.0);
+                let back = seg[1] - u * ht;
+                self.layout_bbox.add(back + side);
+                self.layout_bbox.add(back - side);
+            }
+        }
     }
 
     /// rpic extension: a junction dot — circle machinery with `dotrad` as
@@ -611,10 +646,19 @@ impl State {
                 }
                 Attr::Close => {
                     if pend != Point::ZERO {
-                        let np = *pts.last().unwrap() + pend;
-                        pts.push(np);
+                        // the pending move ends its segment by the same
+                        // rule as everywhere else
+                        match to_idx {
+                            Some(i) if !pend_by => pts[i] = pts[i] + pend,
+                            _ => {
+                                let np = *pts.last().unwrap() + pend;
+                                pts.push(np);
+                            }
+                        }
                         pend = Point::ZERO;
                     }
+                    to_idx = None;
+                    pend_by = false;
                     if pts.len() < 3 {
                         return err("need at least 3 vertices in order to close the polygon");
                     }
@@ -707,18 +751,7 @@ impl State {
         // makes `[arrow]` 0.05 high, and it sizes the blocks Circuit_macros
         // builds its contacts and relays from.
         if !matches!(arrows, Arrowheads::None) {
-            let (ht, wid) = (style.arrow_ht, style.arrow_wid);
-            for seg in pts.windows(2) {
-                let d = seg[1] - seg[0];
-                let len = d.len();
-                if len > f64::EPSILON {
-                    let u = d / len;
-                    let side = Point::new(-u.y, u.x) * (wid / 2.0);
-                    let back = seg[1] - u * ht;
-                    self.layout_bbox.add(back + side);
-                    self.layout_bbox.add(back - side);
-                }
-            }
+            self.arrowhead_room(&pts, style.arrow_ht, style.arrow_wid);
         }
         if !style.invis {
             self.bbox
@@ -1119,6 +1152,7 @@ impl State {
                 w,
                 h,
                 standalone: true,
+                shift: center - at,
             },
             layer,
         )?;
@@ -1216,12 +1250,31 @@ impl State {
         // dpic: `[ … ] ht h wid w` gives the block that size, around the
         // centre of what it holds (Circuit_macros' Autologix spaces its
         // gates with `[ … ] ht …`); what is drawn inside does not change.
+        // A size written before `scaled` is scaled with the block; one
+        // written after it is the size as given.
+        let last = |k: DimKind| {
+            obj.attrs
+                .iter()
+                .rposition(|a| matches!(a, Attr::Dim(d, _) if *d == k))
+        };
+        let scaled_at = last(DimKind::Scaled);
+        let grown = |at: Option<usize>| {
+            if block_scale > 0.0 && at < scaled_at {
+                block_scale
+            } else {
+                1.0
+            }
+        };
         let w = self
             .dim(obj, DimKind::Wid)?
-            .map_or(layout_sub_bb.width(), f64::abs);
+            .map_or(layout_sub_bb.width(), |v| {
+                v.abs() * grown(last(DimKind::Wid))
+            });
         let h = self
             .dim(obj, DimKind::Ht)?
-            .map_or(layout_sub_bb.height(), f64::abs);
+            .map_or(layout_sub_bb.height(), |v| {
+                v.abs() * grown(last(DimKind::Ht))
+            });
         let half = Point::new(w / 2.0, h / 2.0);
         let mut layout_sub_bb = Bbox::new();
         layout_sub_bb.add(local_center - half);
@@ -1323,6 +1376,7 @@ impl State {
                     w: 0.0,
                     h: 0.0,
                     standalone: false,
+                    shift: Point::ZERO,
                 },
                 layer,
             )?;

@@ -541,11 +541,19 @@ fn shape_bbox_with(sh: &Shape, labels: bool) -> Bbox {
         Shape::Text { bbox, .. } if labels => out.union(bbox),
         // for the page fit a text is the box it was given (`wid`/`ht`, or
         // `textwid` × lines), not the width of its glyphs
-        Shape::Text { at, bbox, w, h, .. } => {
+        Shape::Text {
+            at,
+            bbox,
+            w,
+            h,
+            shift,
+            ..
+        } => {
             if !bbox.is_empty() {
+                let c = *at + *shift;
                 let half = Point::new(w / 2.0, h / 2.0);
-                out.add(*at - half);
-                out.add(*at + half);
+                out.add(c - half);
+                out.add(c + half);
             }
         }
     }
@@ -1441,11 +1449,19 @@ pub(super) fn scale_shape(sh: &mut Shape, f: f64) {
             }
             scale_style(style, f);
         }
-        Shape::Text { at, bbox, w, h, .. } => {
+        Shape::Text {
+            at,
+            bbox,
+            w,
+            h,
+            shift,
+            ..
+        } => {
             *at = *at * f;
             scale_bbox_in_place(bbox, f);
             *w *= f;
             *h *= f;
+            *shift = *shift * f;
         }
     }
 }
