@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="644.266667" height="213.115887" viewBox="0 0 644.266667 213.115887" font-family="sans-serif" font-size="14.666667" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="646.933333" height="213.115887" viewBox="0 0 646.933333 213.115887" font-family="sans-serif" font-size="14.666667" fill="none">
 <g id="s0">
 <text font-size="11pt" stroke-width="0.266667" fill="black" x="20.266667" y="82.942553" text-anchor="middle">+</text>
 </g>
@@ -28,27 +28,27 @@
 <g id="s8">
 </g>
 <g id="s9">
-<path stroke-width="0" stroke="black" fill="black" d="M 29.802795,151.059358 L 29.325988,153.411517 A 48 48 0 0 0 20.266667 150.102553 A 48 48 0 0 1 30.279601 148.707198 L 29.802795,151.059358"/>
-<path d="M 68.266667 198.102553 A 48 48 0 0 0 22.399298 150.149953" fill="none" stroke="black" stroke-width="1.066667"/>
+<path stroke-width="0" stroke="black" fill="black" d="M 32.469461,151.059358 L 31.992655,153.411517 A 48 48 0 0 0 22.933333 150.102553 A 48 48 0 0 1 32.946268 148.707198 L 32.469461,151.059358"/>
+<path d="M 70.933333 198.102553 A 48 48 0 0 0 25.065964 150.149953" fill="none" stroke="black" stroke-width="1.066667"/>
 </g>
 <g id="s10">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="20.266667" y="202.942553" text-anchor="middle">+</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="22.933333" y="202.942553" text-anchor="middle">+</text>
 </g>
 <g id="s11">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="68.266667" y="210.44922" text-anchor="middle">A</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="70.933333" y="210.44922" text-anchor="middle">A</text>
 </g>
 <g id="s12">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="17.6" y="154.942553" text-anchor="end">B</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="20.266667" y="154.942553" text-anchor="end">B</text>
 </g>
 <g id="s13">
-<path stroke-width="0" stroke="black" fill="black" d="M 21.223471,140.566425 L 23.575631,141.043232 A 48 48 0 0 0 20.266667 150.102553 A 48 48 0 0 1 18.871311 140.089619 L 21.223471,140.566425"/>
-<path d="M 68.266667 198.102553 A 48 48 0 1 0 20.314066 147.969922" fill="none" stroke="black" stroke-width="1.066667" stroke-dasharray="5.6,4"/>
+<path stroke-width="0" stroke="black" fill="black" d="M 23.890138,140.566425 L 26.242297,141.043232 A 48 48 0 0 0 22.933333 150.102553 A 48 48 0 0 1 21.537978 140.089619 L 23.890138,140.566425"/>
+<path d="M 70.933333 198.102553 A 48 48 0 1 0 22.980733 147.969922" fill="none" stroke="black" stroke-width="1.066667" stroke-dasharray="5.6,4"/>
 </g>
 <g id="s14">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="68.266667" y="154.942553" text-anchor="middle">+</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="70.933333" y="154.942553" text-anchor="middle">+</text>
 </g>
 <g id="s15">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="166.933333" y="150.02922" text-anchor="start">Possible arcs {\tt "arc from A to B"}</text>
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="166.933333" y="164.695887" text-anchor="start">Add {\tt "with .c at ..."} to specify the arc uniquely</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="169.6" y="153.782553" text-anchor="start">Possible arcs {\tt "arc from A to B"}</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="169.6" y="168.44922" text-anchor="start">Add {\tt "with .c at ..."} to specify the arc uniquely</text>
 </g>
 </svg>

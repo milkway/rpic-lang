@@ -72,6 +72,22 @@ resolves to the latest version.
 
 ### Fixed
 
+- A text object sits where dpic puts it. Three rules were missing:
+  - `ljust`/`rjust`/`above`/`below` move the text object itself, not only
+    its ink: its centre, the place its label names and the current position
+    shift by half the text's box plus `textoffset` (`P: "P" at X ljust
+    above` no longer leaves `P` at `X`). The last justification on each axis
+    decides.
+  - A text with no `at` is centred on the current position, which then
+    moves on by half the text's extent; rpic started the text there, so
+    stacked texts (`up; "a"; "b"`) stood twice as far apart.
+  - Where the ink is drawn does not change.
+- An arc drawn `to` a point leaves the direction as it was (dpic); only a
+  free arc turns it. rpic turned it to the end tangent, so a following `arc
+  from A to B` could take the other of its two centres — the angle β of
+  Circuit_macros' `Ball.m4` came out as a near-full circle.
+- 24 corpus SVGs regenerated for these (text and label positions move by a
+  few points; measured against dpic, see the PR).
 - Text outside `.PS` … `.PE` is not read, as in dpic: before the first
   `.PS`, and after a `.PE` until the next `.PS`. A source can now be a whole
   TeX document around the picture (Circuit_macros' `Ball.m4`). **A `define`,
