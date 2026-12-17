@@ -248,11 +248,11 @@ fn shape_budget_caps_loop_expansion() {
 
 #[test]
 fn for_loop_can_assign_subscripted_counter() {
-    let d = draw("i = 1\nfor A[i] = 1 to 3 do { i += 1 }\nbox wid A[1] + A[2] + A[3] ht 0.3");
-    let Shape::Box { w, .. } = &d.shapes[0] else {
-        panic!()
-    };
-    assert!((*w - 6.0).abs() < 1e-9, "w = {w}");
+    // dpic oracle: the subscript is read once, when the loop starts, so
+    // `a[1]` is the counter throughout even though the body moves `i`.
+    let d = draw("i = 1\nfor a[i] = 1 to 3 do { i += 1 }\nprint i; print a[1]");
+    assert_eq!(d.diagnostics, ["4", "4"]);
+    assert!(crate::compile("i = 1\nfor a[i] = 1 to 3 do { i += 1 }\nprint a[2]").is_err());
 }
 
 #[test]
@@ -4188,4 +4188,55 @@ fn a_zero_line_thickness_is_kept_like_dpic() {
     assert_eq!(svg.matches("stroke-width=\"0\"").count(), 2, "{svg}");
     let svg = crate::to_svg(&draw("linethick = -1; line"));
     assert!(svg.contains("stroke-width=\"1.066667\""), "{svg}");
+}
+
+#[test]
+fn a_for_loop_counts_with_its_variable_like_dpic() {
+    // dpic oracle for every line. The variable is the counter: assigned
+    // before the first test, read back after the body, left at the first
+    // value that fails the test. The test is exact (no tolerance).
+    let out = |src: &str| draw(src).diagnostics.join(" ");
+    assert_eq!(out("for x = 1 to 3 do { }; print x"), "4");
+    assert_eq!(out("for x = 3 to 1 by -1 do { }; print x"), "0");
+    assert_eq!(out("for x = 1 to 8 by *2 do { }; print x"), "16");
+    assert_eq!(out("for x = 5 to 1 do { }; print x"), "5");
+    assert_eq!(out("for i[2] = 1 to 2 do { }; print i[2]"), "3");
+    assert_eq!(
+        out("n = 0; for x = 1 to 10 do { x += 1; n += 1 }; print n; print x"),
+        "5 11"
+    );
+    assert_eq!(
+        out("n = 0; for x = 0 to 0.3 by 0.1 do { n += 1 }; print n"),
+        "3"
+    );
+    assert_eq!(
+        out("n = 0; for x = 0 to 0.7 by 0.1 do { n += 1 }; print n"),
+        "8"
+    );
+    // dpictools' `loop` keeps a `for … = 0 to 1` turning from its body
+    assert_eq!(
+        out(
+            "n = 0; i = 1\nfor k = 0 to 1 do { if i <= 5 then { k = 0; n += i; i += 1 } else { k = 1 } }\nprint n"
+        ),
+        "15"
+    );
+}
+
+#[test]
+fn an_assignment_in_a_block_makes_the_name_the_blocks_own() {
+    // dpic oracle. `x += 1` in a block reaches the outer `x` — until the
+    // block assigns `x` itself (`x = …`, `for x = …`); what was already
+    // given to the outer `x` stays.
+    let out = |src: &str| draw(src).diagnostics.join(" ");
+    assert_eq!(out("lo = 1; [ lo += 1; print lo ]; print lo"), "2 2");
+    assert_eq!(out("[ lo = 1; [ lo = 5; lo += 1 ]; print lo ]"), "1");
+    assert_eq!(
+        out("lo = 1; [ lo += 1; lo = 9; lo += 1; print lo ]; print lo"),
+        "10 2"
+    );
+    assert_eq!(
+        out("x = 1; [ for x = 1 to 3 do { }; x += 10; print x ]; print x"),
+        "14 1"
+    );
+    assert_eq!(out("x = 1; [ x = 5; [ x += 1 ]; print x ]; print x"), "6 1");
 }

@@ -1000,6 +1000,7 @@ impl State {
         sub.vars = self.vars.clone();
         sub.inherited_vars = self.vars.keys().cloned().collect();
         sub.export_vars.clear();
+        sub.export_frozen.clear();
         sub.macros = self.macros.clone();
         sub.includes = self.includes.clone();
         sub.rng = self.rng.clone();
@@ -1018,6 +1019,12 @@ impl State {
         for note in sub.notes.drain(..) {
             if !self.notes.contains(&note) {
                 self.notes.push(note);
+            }
+        }
+        for (key, val) in std::mem::take(&mut sub.export_frozen) {
+            self.vars.insert(key.clone(), val);
+            if self.inherited_vars.contains(&key) {
+                self.export_vars.insert(key);
             }
         }
         for key in &sub.export_vars {

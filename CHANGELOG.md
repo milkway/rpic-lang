@@ -76,6 +76,18 @@ resolves to the latest version.
   write `stroke-width="0"` (an outline that is not stroked). rpic drew the
   default thickness instead, which put a black mesh over the shaded facets
   of Circuit_macros' `graysurf.m4`. A negative thickness is still the default.
+- `for` counts the way dpic does. The loop variable is the counter itself:
+  it is assigned before the first test (so it exists after a loop that
+  never runs), read back after the body (a body that changes it changes the
+  count), and left at the first value that fails the test — `for x = 1 to 3
+  do { }` leaves `x` at 4, not 3. The test is exact: `for x = 0 to 0.3 by
+  0.1` runs three times, as in dpic, where rpic's tolerance ran a fourth.
+  The `loop` macro of Circuit_macros' `dpictools.pic` depends on this, and
+  through it `dpquicksort`, which returned an unsorted list: the stray strip
+  on the Dini surface and the misplaced facets of `graysurf.m4`.
+- A plain assignment in a block (`x = v`, `for x = …`) makes the name the
+  block's own from there on: a later `x += 1` no longer changes the outer
+  `x` (dpic).
 - `[ … ] scaled f` scales the block, as in dpic: positions, sizes, corner
   radii, inner labels and nested blocks grow by `f`; arrowheads, dashes,
   line thickness and text size stay. rpic accepted the word and drew the
