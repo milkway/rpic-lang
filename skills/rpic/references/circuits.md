@@ -1,7 +1,7 @@
 # Circuits with rpic
 
 rpic ships a native circuit-element library (the `-c` flag, or `copy "circuits"` as the
-first line of the source — the in-source spelling, works everywhere including the
+first line INSIDE the picture (after `.PS` when the source has one: nothing above `.PS` is read) — the in-source spelling, works everywhere including the
 browser). It is the circuit_macros vocabulary (Aplevich) drawn natively: two-terminal
 elements take two points and draw the wiring, multi-terminal devices take a centre.
 

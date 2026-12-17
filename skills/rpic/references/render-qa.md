@@ -44,8 +44,8 @@ them with `kind` (`invalid_color`, `ignored_attribute`, `unsupported_style`, …
 | Dark theme shows a white page | the SVG has no background: call `page(w, h)` first (dark theme) |
 | `invalid_color` warning | use a CSS name, `"#rrggbb"`, `0xrrggbb` or `rgb()` |
 | Positions off after a macro edit | labels inside `[ ]` are reached as `Blk.Label`; variables set inside a block are local (`:=` to export) |
-| Circuit element unknown | add `-c` or `copy "circuits"` as the first line |
-| `$…$` shows raw TeX | add `-t` (or `texlabels = 1`); one backslash per command in the pic source |
+| Circuit element unknown | add `-c` or `copy "circuits"` as the first line after `.PS` (nothing above `.PS` is read) |
+| `$…$` shows raw TeX | add `-t` (or `texlabels = 1` inside the picture); one backslash per command in the pic source |
 
 ## Contact sheet (several figures)
 

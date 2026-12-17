@@ -21,7 +21,9 @@ Brian W. Kernighan's paper/manual:
   inches at use sites.
 - `[ ... ]` block assignments to variables and environment parameters are local.
 - Unknown variables are errors instead of implicit zeroes.
-- Standalone text occupies the invisible `textwid` by `n * textht` box.
+- Standalone text occupies an invisible box `textwid` wide and `textht` high
+  for the first line plus one 11 pt em for each further line; justification
+  moves the box (2026-12-17).
 - `same`, `chop r1 chop r2` (including negative chops that extend endpoints),
   dash lengths, `linethick`, and arbitrary-delimiter `define` bodies follow
   dpic/classic behavior more closely.
@@ -86,8 +88,9 @@ if dpicopt == optSVG then { textht=11/72*dptextratio
 With it the file compiles under dpic and matches rpic on the parity metric
 (1 polyline + 12 text elements, no dashes, both sides). rpic evaluates the
 line — `dptextratio` (0.66) and `dpPPI` (96) are predefined as in dpic — but,
-as with every `command`, does not inject the raw `<g>` into its output, so
-the monospace face applies under dpic only.
+as with every `command`, does not write the raw `<g>` into its output by
+default, so the monospace face applies under dpic and under
+`rpic --raw-output` only.
 
 Credits: the language and original examples trace back to **Brian W.
 Kernighan**'s pic; the reference implementation and this corpus come from

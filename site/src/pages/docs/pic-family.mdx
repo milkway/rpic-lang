@@ -33,9 +33,9 @@ run under gpic and vice versa, minus each side's extensions.
 **dpic (Aplevich).** The modern reference implementation with the richest
 backend set, and the engine behind circuit_macros. When documents are terse,
 rpic's behavior is decided by comparing against `dpic -v` output — the
-corpus of 72 manual figures renders at parity, and the
+dpic corpus of 56 files compiles, 55 of them matching dpic in element counts and dashes, and the
 [compatibility audit](https://github.com/milkway/rpic-lang/blob/main/docs/dpic-compat-audit.md)
-tracks every boundary (e.g. `command`/`sh` are tolerated but never executed).
+tracks every boundary (e.g. `command`/`sh` are skipped unless you turn them on for a source you trust).
 
 The implementations do not share one syntax: GNU pic does not duplicate AT&T
 pic, and dpic does not duplicate GNU pic. A source that uses only the common

@@ -33,7 +33,8 @@ users who expect LaTeX to typeset them eventually.
 2. **Backend stability** — PNG/PDF rasterize from the SVG via resvg/svg2pdf;
    any math output must be static SVG that resvg accepts. resvg has **no
    `<foreignObject>`/HTML support** (confirmed: usvg drops it).
-3. **#129 policy** — the `.pic` source never triggers process execution.
+3. **#129 policy** — the `.pic` source triggers no process execution (the
+   0.20 opt-in `--allow-sh` is for a trusted source and is not used here).
 4. **WASM budget** — the playground wasm is ~316 KB today.
 5. **Exact metrics needed** — label bbox/anchors feed pic layout; rpic's
    current text metrics are heuristic (0.6 em/char).
@@ -214,8 +215,8 @@ behind a feature and register it once at module init.
 math = ["dep:rpic-render"]
 
 [dependencies]
-rpic-core = "0.16"
-rpic-render = { version = "0.16", default-features = false, features = ["math"], optional = true }
+rpic-core = "0.20"
+rpic-render = { version = "0.20", default-features = false, features = ["math"], optional = true }
 ```
 
 ```rust

@@ -161,8 +161,9 @@ close. A path object is one of:
 { "at": "end", "filled": true,  "path": { "closed": true, "start": [...], "cubics": [...] } }
 ```
 
-- `filled: true` + `points`: a solid triangle (`arrowhead=2`, the default),
-  painted in the stroke color, no outline.
+- `filled: true` + `points`: a solid head painted in the stroke color, no
+  outline — three points for the triangle (`arrowhead=1`, the default, and
+  `2`), four for dpic's head with a notched back (`arrowhead=3`, since 0.20).
 - `filled: false` + `points`: an open head — a polyline stroked exactly like
   the shaft (`arrowhead=0`).
 - `path`: arc arrowheads (both styles) are curved wedges; they come as a
@@ -353,6 +354,8 @@ compile paths are untouched):
 1. **TeX label glyphs without `outline`** — the line carries the literal and
    the ink metrics, not the typeset paths.
 2. **Non-hex-resolvable colors** — passed through verbatim (§8).
+3. **Raw `command` output** (`--raw-output`) — SVG only; the scene leaves it
+   out and the warning has no source span.
 
 Deliberately out of scope, documented rather than warned: the `animations` /
 `interactions` manifests (own channel), the `type`-effect `<tspan>` splitting

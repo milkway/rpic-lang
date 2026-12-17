@@ -307,8 +307,9 @@ animate B2 with "fade" after 1st arrow delay 0.2
   (default) or `by word`. The SVG backend wraps each unit of a `type` target in
   a `<tspan class="rpic-ch">` (natively — GSAP's SplitText doesn't support SVG
   `<text>`), and the player staggers their opacity over the `for` duration; no
-  plugin needed. The tspans are unpositioned, so the static render is identical
-  and a drawing with no `type` animation is byte-for-byte unchanged. `by word`
+  plugin needed. The tspans are unpositioned, so the static render of an ordinary label is
+  identical (a label's own inline `<tspan>` formatting is dropped by the
+  split) and a drawing with no `type` animation is byte-for-byte unchanged. `by word`
   rides the manifest as `"unit":"word"` (char is the default, so no key); `by`
   on any other effect warns `by_without_type`.
 - **Scramble reveal** (`scramble`): glyphs cycle through random characters and
@@ -637,7 +638,8 @@ For classic sources you do not want to edit (e.g. an existing dpic corpus),
 the activation can also come from the invocation as a convenience
 initializer — `rpic -t`/`--texlabels`, `rpic.render_svg(src, texlabels=True)`
 in Python, `compile(src, { texlabels: true })` in JS — all equivalent to
-prepending `texlabels = 1`. The source stays sovereign: the canonical switch
+`texlabels = 1` as the picture's first statement (after `.PS`; nothing
+above `.PS` is read). The source stays sovereign: the canonical switch
 is the variable (it affects geometry, so the picture should describe itself),
 and a `texlabels = 0` in the source overrides the flag.
 

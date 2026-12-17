@@ -33,7 +33,7 @@ sub-blocks, as in dpic; `:=` assigns to an existing outer variable. See
 ### Subscripts
 
 Variables and labels take a subscript in brackets, which can be any
-expression. It is a dpic extension of the original pic and the natural way
+expression (rounded to the nearest integer). It is a dpic extension of the original pic and the natural way
 to keep computed points:
 
 <PicExample code={`.PS
@@ -63,7 +63,9 @@ for i = 0 to n-1 do {
 Macros take any number of arguments (`$1`, `$2`, … `$10`, `$11`, … — like
 dpic, and unlike the original pic and GNU pic, which stop at `$9`) and expand
 inline — they are
-the reuse mechanism for geometry *and* for styles:
+the reuse mechanism for geometry *and* for styles. The `(` of a call stands
+right against the name (`node("hi")`, not `node ("hi")`), and a name written
+against an argument is one name: with `$1` = `lo`, `x_$1` is `x_lo`.
 
 <PicExample code={`.PS
 define node { circle rad 0.2 $1 shaded "honeydew" outlined "darkgreen" }
@@ -95,8 +97,8 @@ box sprintf("sqrt(2) = %.4f", x) wid 1.5
 
 ## copy
 
-`copy "file.pic"` includes another file — how the circuit corpus shares its
-macro shim. Paths resolve relative to the source file.
+`copy "file.pic"` includes another file — how a set of figures shares its
+macros. Write it inside the picture (nothing above `.PS` is read). Paths resolve relative to the source file.
 
 ## Where to go next
 

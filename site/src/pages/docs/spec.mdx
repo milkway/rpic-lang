@@ -139,12 +139,12 @@ Attributes read left to right; when two conflict, the later one wins.
 |---|---|---|
 | *direction* [*expr*] | `line right 2` · `arrow up` | Go that way (default length if omitted) |
 | `from` *position* | `from A.s` | Start here instead of the current point |
-| `to` *position* | `to B.n` | End here. Inside one segment a direction word and `to` make one end point: `line right to P` ends at `P`, `line to P right` half an inch right of it; `then` starts the next segment |
+| `to` *position* | `to B.n` | End here (`to P then to Q` uses `P` once; a leading `then` closes a default first segment). Inside one segment a direction word and `to` make one end point: `line right to P` ends at `P`, `line to P right` half an inch right of it; `then` starts the next segment |
 | `by` *position* | `by (0.5, 0.2)` | Step by a relative offset |
 | `then` | `right 1 then up 0.5` | Chain another segment |
 | `close` **(ext)** | `line right 1 then up 1 close` | Close the path into a polygon |
 | `chop` [*expr*] [`chop` *expr*] | `chop 0.3` · `chop 0.2 chop 0.4` | Trim a fixed length off each end (bare `chop` trims `circlerad`) |
-| `->` · `<-` · `<->` | `line -> right 1` | Arrowheads at end / start / both |
+| `->` · `<-` · `<->` [*expr*] | `line -> right 1` · `line -> 3` | Arrowheads at end / start / both; a number after the arrow picks the head for this object (`0` open, `1`/`2` filled, `3` filled with a notched back), otherwise `arrowhead` (default 1) decides |
 | `cw` · `ccw` | `arc cw` | Arc direction. A direction word on a free arc (`arc cw up`) keeps its centre and start; naming the opposite of the way the arc would leave turns it the other way round, and the direction left behind is the word after the turn. An arc drawn `to` a point leaves the direction as it was |
 
 ### Placement
@@ -237,9 +237,10 @@ Corners: `.n .ne .e .se .s .sw .w .nw` · `.c`/`.center` ·
 ## Environment variables
 
 Numeric variables consulted as defaults; assign to change everything drawn
-afterwards. An assignment inside a macro, an `if` or a `for` body is global;
-inside a `[ … ]` block `x = v` is the block's own (`x := v` assigns to the
-variable outside), matching dpic.
+afterwards. Square brackets are the only scope, as in dpic: inside `[ … ]`,
+`x = v` (and `for x = …`) makes `x` the block's own from there on, while
+`x := v` and `x += v` change the nearest `x` that already exists. Macros,
+`if` and `for` bodies add no scope.
 
 | Group | Variables |
 |---|---|
@@ -247,7 +248,7 @@ variable outside), matching dpic.
 | Arrows | `arrowwid arrowht arrowhead` |
 | Text | `textwid textht textoffset` |
 | Stroke & fill | `linethick dashwid fillval` |
-| Picture | `scale maxpswid maxpsht` — a picture wider or taller than the page (8.5 × 11 in) is scaled down to fit; the width of text does not count, as in dpic |
+| Picture | `scale maxpswid maxpsht` — a picture wider or taller than the page (8.5 × 11 in) is scaled down to fit. Shapes, strokes, margins and a text object's own box (`wid`/`ht`) count; the width of the glyphs does not, as in dpic, though the canvas still grows to show them |
 | **(ext)** canvas | `margin topmargin rightmargin bottommargin leftmargin` |
 | **(ext)** math | `texlabels` — typeset `$…$` labels as TeX |
 | **(ext)** dots | `dotrad` — default `dot` radius (0.035) |
@@ -279,16 +280,17 @@ For implementers: the same language in compact EBNF
 
 ```text
 picture     ::= ".PS" number? EOL statement-list ".PE"
-statement-list ::= (statement (EOL | ";"))*
+              | statement-list            (* a source with no ".PS" at all *)
+statement-list ::= (statement (EOL | ";"))* statement?
 
-statement   ::= label ":" statement | object
+statement   ::= label ":" EOL* statement | object
               | assignment ("," assignment)* | direction
               | "{" statement-list "}"
               | "if" expr "then" "{" statement-list "}"
                 ("else" "{" statement-list "}")?
               | "for" name "=" expr "to" expr ("by" "*"? expr)? "do"
                 "{" statement-list "}"
-              | "print" (expr | string) | "copy" string
+              | "print" (expr | string | position) | "copy" string
               | "reset" (name ("," name)*)?
               | "define" name "{" body "}" | "undef" name
               | "sh" string | "command" string
@@ -318,7 +320,7 @@ attribute   ::= ("wid"|"width"|"ht"|"height"|"rad"|"radius"
               | "gradientangle" expr | "opacity" expr
               | "bracepos" expr | "labeloffset" expr
 
-position    ::= place | "(" expr "," expr ")"
+position    ::= place | "(" expr "," expr ")" | expr "," expr
               | position ("+"|"-") "(" expr "," expr ")"
               | expr "between" position "and" position
               | expr "of" "the" "way" "between" position "and" position

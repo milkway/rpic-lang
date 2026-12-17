@@ -47,14 +47,14 @@ story is about. Four accents is no decision at all. Everything else is `ink`, `m
 | `focal(…)` | accent stroke `thick 1.4`, accent tint fill | the one focal node |
 | `store(…)` | muted stroke, `paper2` fill | database, cache, queue, state |
 | `ext(…)` | muted dashed stroke | external system, third party, user |
-| `group("Label" wid w ht h at P behind X)` | hairline `rule` container, `paper2`, drawn under `X` | boundary, zone, lane |
+| `group("Label", wid w ht h at P behind X)` | hairline `rule` container, `paper2`, drawn under `X` | boundary, zone, lane |
 | `flow(A.e, B.w [, "LABEL" [, AT]])` · `flowhot` · `flowapi` · `flowopt` | muted / accent / link / dashed arrow; the quoted LABEL hugs the stroke — just above a horizontal run, just right of a vertical one — at fraction AT of the way (default 0.5) | relation / headline / API call / optional, async, return |
 | `alabel("…", P)` · `alabelw("…", P)` · `alabele("…", P)` | mono small soft text at P / hugging a vertical stroke on its left / right | labels on elbows and on the left arrow of a parallel pair, 14 chars max |
 | `eyebrow("SERVICE", Box)` | mono small soft, above the box's top-left | type tag |
 | `title("…", P)` · `callout("…", P)` | big bold ink · italic muted | page title · one editorial aside |
 
-A macro takes its text and any extra attributes inside the parentheses:
-`node("Queue" wid 1.2 at A + (0, -1))`. Two lines in a node = name, then a `mono small`
+A macro takes its text, then a comma, then any extra attributes:
+`node("Queue", wid 1.2 at A + (0, -1))`. Without the comma the attributes are lost. Two lines in a node = name, then a `mono small`
 sublabel (port, protocol, version). Never a third.
 
 Dark paper: call `page(w, h)` first — the SVG has no background of its own — then draw.

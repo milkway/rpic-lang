@@ -335,7 +335,7 @@ export function ready(
   opts?: ReadyOptions
 ): Promise<void>;
 
-/** Compile pic source into `{ svg, animations, diagnostics, warnings, objects }`. Throws on a pic error. */
+/** Compile pic source into `{ svg, animations, diagnostics, warnings, objects }` (plus `places`, `passthrough`, `notes` — kinds `skipped_directive` and `skipped_preamble` — when there are any). Throws on a pic error. */
 export function compile(src: string, opts?: CompileOptions): Bundle;
 
 /** Compile and return only the SVG string. */

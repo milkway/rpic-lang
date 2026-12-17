@@ -31,7 +31,7 @@ A path continues across a newline next to `then`, or with a trailing `\`.
 Sizes: `wid` `ht` (boxes, ellipses, blocks), `rad` / `diam` (circles, arcs; `box rad 0.08` =
 rounded corners), `same` copies the previous object's size. Defaults: `boxwid 0.75`,
 `boxht 0.5`, `circlerad 0.25`, `linewid 0.5`, `arrowht 0.1`, `arrowwid 0.05`,
-`linethick 0.8` (points), `textht 0.14`.
+`linethick 0.8` (points), `textht 0.1` (11 pt), `arrowhead 1`.
 
 ## Positioning
 
@@ -50,7 +50,7 @@ rounded corners), `same` copies the previous object's size. Defaults: `boxwid 0.
 | `chop` · `chop 0.1` | trim a line's ends (bare `chop` = `circlerad`, for lines between circles) |
 
 Blocks: `Svc: [ box "a"; arrow; box "b" ]` groups objects; `Svc.n`, `Svc.wid`, and inner
-labels `Svc.A`. Inside `[ ]`, `x = v` is block-local; `x := v` writes the outer variable.
+labels `Svc.A`. Inside `[ ]`, `x = v` is block-local from there on; `x := v` and `x += v` write the nearest existing variable.
 
 ## Attributes
 
@@ -72,7 +72,8 @@ box outlined ink`). Unknown names raise an `invalid_color` warning: check `--jso
 
 Text objects carry their own attributes: `"API" "port 8080" mono small` sets mono+small
 on the second string only. A text at a point: `"label" at B.n + (0, 0.12)`; `above`
-puts the text's bottom on the point, `ljust` its left edge.
+puts the text's bottom on the point, `ljust` its left edge — each `textoffset` (2 pt)
+away from the point.
 
 The same words on a SHAPE's text move the shape: `box "x" ljust at P` puts the box's
 west side at `P` (dpic). To keep a box centred on `P` with left-aligned text, write
@@ -101,8 +102,8 @@ if gap > 0.3 then { "wide" at S2.s + (0, -0.2) }
 ```
 
 Call a macro with the `(` right against its name — `step("parse")`, never
-`step ("parse")`: with a space the macro gets no arguments (dpic and m4 rule) and the
-source fails to parse.
+`step ("parse")`: with a space the macro gets no arguments (dpic and m4 rule) and what follows is read
+by itself: an error, or silently a different drawing (a box with no label).
 
 Labelled macro calls name what the body draws: `R1: step("x")` → `R1.n` works even
 when the body starts with assignments. Functions: `sqrt sin cos atan2 log exp max min int rand`.
@@ -115,7 +116,7 @@ when the body starts with assignments. Functions: `sqrt sin cos atan2 log exp ma
 - `texlabels = 1` or `-t` — `$…$` labels typeset as math (single backslash in pic: `"$\frac{1}{2}$"`).
 - `copy "circuits"` — the circuit library in-source (same as `-c`), see `circuits.md`.
 - `geo_lon`, `geo_lat`, `geo_scale`, `geo_bearing` — place the drawing on the Earth, see `maps.md`.
-- Troff passthrough: a line starting with `.` in column 1 is kept aside (`.tran 1u 1m` for SPICE decks).
+- Troff passthrough: a line starting with `.` in column 1 INSIDE the picture is kept aside (`.tran 1u 1m` for SPICE decks).
 
 ## Reading errors
 

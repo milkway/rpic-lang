@@ -72,27 +72,23 @@ line from A to B then to C then to A shaded "yellow"
 
 ## Raw Backend Policy
 
-Decided in #129. rpic treats dpic's raw backend directives as **tolerated,
-silent no-ops**:
+Decided in #129, amended by #481 (notes) and DECISIONS E5 (opt-in). By
+default rpic neither runs nor copies dpic's raw backend directives:
 
-- **`sh "..."` is never executed** — permanently, and not behind any flag. A
-  picture-description language has no business running a shell; rendering a
-  `.pic` file from an untrusted source must always be safe. The directive is
-  tolerated (not an error) because dpic corpus sources use it
-  (`manual/man19`, `manual/man31`, `sources/basictests`, `sources/arcs`,
-  `sources/diag6`) and only need it to parse, not to run.
-- **`command "..."` raw text is never injected** into the SVG/PNG/PDF output.
-  rpic's SVG is structured — stable `s<N>` shape ids drive the GSAP animation
-  layer, and PNG/PDF rasterize from that same tree — so unvalidated raw
-  snippets could silently corrupt every backend. dpic uses `command` mostly
-  for TeX/PSTricks lines that are meaningless in rpic's native SVG anyway.
-- Both parse as true no-ops: no shapes, no diagnostics, no effect on the
-  current position or direction. Geometry flows across them unchanged.
-- Styling needs that dpic solved with raw `command` snippets belong to the
-  structured style extension work (#116); TeX/LaTeX labels belong to #115 as
-  their own layer. If #116 ever leaves a real gap, a raw-SVG escape hatch
-  would need its own explicit, opt-in design — it must not ride in through
-  dpic parity.
+- **`sh "..."` is not executed by default.** Rendering a `.pic` file from an
+  untrusted source must be safe. The directive parses (dpic corpus sources
+  use it: `manual/man19`, `manual/man31`, `sources/basictests`,
+  `sources/arcs`, `sources/diag6`) and, when it is reached, leaves a
+  `skipped_directive` note.
+- **`command "..."` raw text is not written by default** into the SVG/PNG/PDF
+  output. rpic's SVG is structured — stable `s<N>` shape ids drive the GSAP
+  animation layer, and PNG/PDF rasterize from that same tree — so an
+  unvalidated snippet can corrupt every backend. A reached `command` leaves a
+  note too.
+- A skipped directive draws nothing and has no effect on the current
+  position or direction. Geometry flows across it unchanged.
+- For a source you trust, each directive is turned on by itself — see the
+  amendment below. No binding turns them on.
 
 ### Amendment: opt-in for a trusted source (DECISIONS E5)
 
@@ -132,7 +128,8 @@ What changed, each rule read from `dpic -v`:
 - Inside one segment, direction words and `to P` make one end point.
 - Macro arguments are read only when `(` stands against the name.
 - The fit to `maxpswid`/`maxpsht` does not count glyph widths.
-- `print` writes six decimals.
+- `print` takes strings, numbers and positions; a number is rounded to at
+  most six decimals, trailing zeros dropped (`sprintf` keeps its own format).
 
 Left as they are, on purpose or for later:
 
@@ -154,7 +151,7 @@ Left as they are, on purpose or for later:
 
 | Candidate | Priority | Notes |
 | --- | --- | --- |
-| Raw backend `command`/`sh` parity policy | Done | Policy decided in #129: permanent skip-only no-ops, `sh` never executed. Documented above. Since #481 each skipped directive that is reached leaves a note: the `notes` array of `--json` (absent when empty), a `note:` line on the CLI's stderr. Notes are not warnings, so the corpus stays warning-clean. |
+| Raw backend `command`/`sh` parity policy | Done | Policy decided in #129: skipped by default; opt-in for a trusted source since DECISIONS E5 (`--allow-sh`, `--raw-output`). Documented above. Since #481 each skipped directive that is reached leaves a note: the `notes` array of `--json` (absent when empty), a `note:` line on the CLI's stderr. Notes are not warnings, so the corpus stays warning-clean. |
 | Style/CSS/gradients | High | Track in #116. Should not overload dpic `shaded` color strings unless the syntax is explicit and backend-stable. |
 | TeX/LaTeX labels | Medium | Track in #115. Backend raw commands and TeX labels interact, but should remain separate from geometry parity. |
 | Native `close` extension | Done | Implemented as a contextual `line` attribute inspired by Pikchr; documented in `docs/extensions.md`. |
