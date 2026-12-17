@@ -80,6 +80,10 @@ resolves to the latest version.
   than comments. A source with no `.PS` at all is still read whole. The 29
   corpus files that had such lines above `.PS` (27 figuras, 2 lib3D) were
   edited; their pictures did not change.
+  The feature injection of `compileGeoJSON` (JS) and `rpic.geo.compile`
+  (Python) used to prepend its places to the source; it now puts them
+  right after `.PS`. **An embedder that prepends text to a user's source
+  must do the same, or pass it as a `prelude`.**
 - A bare coordinate pair may open with a parenthesis: `line to (a)+(b), c`,
   `A: (1), 2` (dpic; Circuit_macros' `exp.m4`). rpic took the `(` for the
   start of `(x, y)` and stopped at the `)`.

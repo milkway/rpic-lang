@@ -224,3 +224,20 @@ def test_a_prelude_defined_feature_is_not_clobbered_by_a_placeholder():
     arrow = next(f for f in out["geojson"]["features"] if f["properties"]["geopic:kind"] == "arrow")
     first = arrow["geometry"]["coordinates"][0]
     assert math.isclose(first[0], -34.8711, abs_tol=1e-6) and math.isclose(first[1], -8.0631, abs_tol=1e-6)
+
+
+def test_injected_features_are_read_in_a_source_with_ps():
+    # pic reads nothing before `.PS`: the injected places go right after it,
+    # and an error still reports the caller's own line
+    src = (
+        "% a note above the picture\n.PS 2\nscale = 10\n"
+        "geo_lon = -34.8711\ngeo_lat = -8.0631\ngeo_scale = 1000\n"
+        "line from (0,0) to (40, 0)\ndot at Olinda\n.PE"
+    )
+    out = rpic.geo.compile(src, features={"Olinda": (-34.8553, -8.0089)})
+    dot = next(f for f in out["geojson"]["features"] if f["properties"]["geopic:kind"] == "dot")
+    lon, lat = dot["geometry"]["coordinates"]
+    assert abs(lon - -34.8553) < 1e-6 and abs(lat - -8.0089) < 1e-6
+    with pytest.raises(rpic.CompileError) as e:
+        rpic.geo.compile(src.replace("dot at Olinda", "dot at"), features={"Olinda": (-34.8553, -8.0089)})
+    assert e.value.info["line"] == 8
