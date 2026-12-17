@@ -22,7 +22,7 @@ pub mod svg;
 mod textmarkup;
 pub mod token;
 
-pub use ast::{IncludeCtx, IncludePolicy};
+pub use ast::{IncludeCtx, IncludePolicy, Trust};
 pub use diagnostic::{CompileError, Diagnostic, Span};
 pub use eval::{EvalError, EvalLimits, eval, eval_with_limits};
 pub use ir::Drawing;
@@ -348,6 +348,10 @@ pub struct CompileOptions {
     /// carry `file` = the name as the `copy` wrote it. The reserved
     /// `copy "circuits"` is not affected.
     pub files: Vec<(String, String)>,
+    /// What the source may do beyond drawing: run `sh "…"`, copy
+    /// `command "…"` into the SVG. Both off by default — a source from a
+    /// stranger then does neither, and says so in `notes`. See [`Trust`].
+    pub trust: Trust,
 }
 
 /// A named source unit for [`CompileOptions::preludes`].
@@ -473,7 +477,9 @@ pub fn render_svg_with_options(src: &str, opts: &CompileOptions) -> Result<Strin
 fn parse_options(src: &str, opts: &CompileOptions) -> Result<ast::Picture, ParseError> {
     parser::parse_units(
         src,
-        ast::IncludeCtx::with_policy(opts.base.clone(), opts.includes).with_files(&opts.files),
+        ast::IncludeCtx::with_policy(opts.base.clone(), opts.includes)
+            .with_files(&opts.files)
+            .with_trust(opts.trust),
         opts.circuits,
         opts.texlabels,
         &opts.preludes,
@@ -1657,6 +1663,65 @@ mod tests {
         let f = compile_json("for i = 1 to 2 do { bxo }\n");
         assert!(f.contains("\"kind\":\"expected_token\""), "{f}");
         assert!(f.contains("\"hint\":\"did you mean `box`?\""), "{f}");
+    }
+
+    #[test]
+    fn command_text_reaches_the_svg_only_for_a_trusted_source() {
+        let src = "box\ncommand \"<g opacity=\\\"0.5\\\">\"\n\
+                   for i = 1 to 2 do { command sprintf(\"<!-- %g -->\", i); circle }\n\
+                   command \"</g>\"\n[ command \"<!-- in -->\"; box ]";
+        // default: nothing copied, four notes (the block's included)
+        let plain = compile_with_options(src, &CompileOptions::default()).unwrap();
+        assert!(plain.raw.is_empty());
+        assert_eq!(plain.notes.len(), 4);
+        assert!(!to_svg(&plain).contains("<!--"));
+        // trusted: in draw order, the block's text among the block's shapes
+        let opts = CompileOptions {
+            trust: Trust {
+                raw_output: true,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let d = compile_with_options(src, &opts).unwrap();
+        assert!(d.notes.is_empty());
+        let svg = to_svg(&d);
+        let at = |needle: &str| {
+            svg.find(needle)
+                .unwrap_or_else(|| panic!("{needle} in {svg}"))
+        };
+        assert!(at("<g id=\"s0\">") < at("<g opacity=\"0.5\">"));
+        assert!(at("<g opacity=\"0.5\">") < at("<!-- 1 -->"));
+        assert!(at("<!-- 1 -->") < at("<g id=\"s1\">"));
+        assert!(at("<g id=\"s1\">") < at("<!-- 2 -->"));
+        assert!(at("<g id=\"s2\">") < at("</g>\n<!-- in -->"));
+        assert!(at("<!-- in -->") < at("<g id=\"s3\">"));
+        // `sh` is its own switch: still a note here
+        let d = compile_with_options("sh \"true\"\nbox", &opts).unwrap();
+        assert_eq!(d.notes.len(), 1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn sh_runs_only_for_a_trusted_source() {
+        let dir = std::env::temp_dir().join(format!("rpic-sh-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let src = "sh \"echo hi; echo x > made.txt\"\nsh sprintf(\"exit %g\", 3)\nbox";
+        let mut opts = CompileOptions {
+            base: Some(dir.clone()),
+            ..Default::default()
+        };
+        let d = compile_with_options(src, &opts).unwrap();
+        assert_eq!(d.notes.len(), 2);
+        assert!(!dir.join("made.txt").exists());
+        opts.trust.shell = true;
+        let d = compile_with_options(src, &opts).unwrap();
+        assert!(d.notes.is_empty());
+        assert!(dir.join("made.txt").exists(), "ran in the base directory");
+        assert_eq!(d.diagnostics, ["hi"]);
+        assert_eq!(d.warnings.len(), 1);
+        assert_eq!(d.warnings[0].kind, "sh_failed");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

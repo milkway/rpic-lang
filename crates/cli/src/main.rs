@@ -104,6 +104,7 @@ fn main() -> ExitCode {
     let mut out: Option<String> = None;
     // `--m4`: expand with m4 first; `-I`/`-D` are m4's
     let mut m4 = false;
+    let mut trust = rpic_core::Trust::default();
     let mut m4_opts = rpic_core::M4Options::default();
     let mut scale: f32 = 1.0;
     let mut mode = Mode::Svg;
@@ -179,6 +180,9 @@ fn main() -> ExitCode {
                 None => return fail(&format!("rpic: `{a}` needs NAME=LON,LAT")),
             },
             "--m4" => m4 = true,
+            // Both are for a source the caller trusts: see DECISIONS E5.
+            "--allow-sh" => trust.shell = true,
+            "--raw-output" => trust.raw_output = true,
             "--m4-expand" => {
                 m4 = true;
                 mode = Mode::Expand;
@@ -364,6 +368,7 @@ fn main() -> ExitCode {
         includes: rpic_core::IncludePolicy::Unrestricted,
         // `--prelude NAME=FILE` units, in command-line order
         preludes,
+        trust,
         ..Default::default()
     };
     // m4 runs here, once, whatever the mode: what it reports goes to
@@ -606,6 +611,10 @@ fn print_help() {
          -I DIR              m4: a directory `include` searches (repeatable; M4PATH adds more)\n    \
          -D NAME[=VALUE]     m4: define a macro (repeatable)\n    \
          --m4-expand         print the pic text m4 produces, and stop\n    \
+         --allow-sh          run `sh` directives with the system shell (off by default: only for\n    \
+         \x20                   a source you trust)\n    \
+         --raw-output        copy `command` text into the SVG as written (off by\n    \
+         \x20                   default: only for a source you trust)\n    \
          -o, --output FILE   write to FILE (default: stdout)\n    \
          --scale N           PNG scale factor, 1.0 = 96 dpi (default 1.0)\n    \
          --flatten TOL       scene: deliver curves as polylines within TOL inches\n    \

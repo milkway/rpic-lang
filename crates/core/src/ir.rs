@@ -61,6 +61,10 @@ pub struct Drawing {
     /// apart from `warnings` so that a source can be warning-clean and
     /// still say what it skipped.
     pub notes: Vec<Diagnostic>,
+    /// Raw backend text from `command "…"`, present only when the embedder
+    /// allowed it ([`crate::Trust::raw_output`]). Written to the SVG
+    /// unescaped, in draw order.
+    pub raw: Vec<RawText>,
     /// rpic scene extension: final values of the user's variables plus the
     /// pic built-ins (by their pic names), recorded at the end of eval.
     /// Read only by the scene export; never affects rendering. Note: the
@@ -472,6 +476,14 @@ impl TextLine {
             }
         }
     }
+}
+
+/// A piece of raw backend text and where it goes: just before the shape
+/// with index `before` (after the last shape when `before` is their count).
+#[derive(Debug, Clone, PartialEq)]
+pub struct RawText {
+    pub before: usize,
+    pub text: String,
 }
 
 /// A placed drawing primitive.

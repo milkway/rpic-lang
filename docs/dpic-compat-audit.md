@@ -16,8 +16,8 @@ closure.
 | `colored "color"` / `color "color"` | dpic stores both shade and outline for objects that support both. For open lines, the practical SVG behavior is stroke/arrowhead color, not a filled area. | Supported. rpic records fill and stroke but does not enable open-area fill for `colored`, matching dpic's line behavior. | Keep as compatibility feature. |
 | `rgbstring(r,g,b)` | Not a dpic lexer token or builtin. It is defined in `examples/sources/dpictools.pic`, with an SVG branch producing `rgb(R,G,B)`. | Supported: static backend `if dpicopt == optSVG` folds before parsing, so copied `dpictools.pic` can define `rgbstring` before `shaded rgbstring(...)` is parsed. | Compatibility fix, not an rpic extension. |
 | backend option strings in `shaded` | dpic passes backend-specific strings through to PGF/PSTricks/etc. For SVG, strings are color values. | SVG color strings are passed through. TikZ/PSTricks option lists are not parsed into native SVG style. | Leave backend-option parsing to #116 unless a dpic SVG parity bug appears. |
-| `command "..."` | Native dpic element that emits raw backend text. dpic examples use it for TeX/PSTricks/SVG snippets. | Recognized and skipped; raw text is never injected into the output. Reported as a note (`skipped_directive`, #481). | **Policy decided (#129)**: skip-only is the permanent behavior. See [Raw backend policy](#raw-backend-policy). |
-| `sh "..."` | Native dpic shell escape. | Recognized and skipped, never executed; reported as a note (`skipped_directive`, #481). | **Policy decided (#129)**: never executed, not even behind a flag. See [Raw backend policy](#raw-backend-policy). |
+| `command "..."` | Native dpic element that emits raw backend text. dpic examples use it for TeX/PSTricks/SVG snippets. | Skipped by default and reported as a note (`skipped_directive`, #481). Copied into the SVG as written when the embedder sets `Trust::raw_output` (CLI `--raw-output`). | **Policy (#129, amended by DECISIONS E5)**: off unless asked for. See [Raw backend policy](#raw-backend-policy). |
+| `sh "..."` | Native dpic shell escape. | Skipped by default and reported as a note (`skipped_directive`, #481). Run with the system shell when the embedder sets `Trust::shell` (CLI `--allow-sh`); never under wasm. | **Policy (#129, amended by DECISIONS E5)**: off unless asked for. See [Raw backend policy](#raw-backend-policy). |
 | `close` path command | Not a dpic command in 2025.08.01. `line right then up close` reports `close` as a missing variable. | Implemented as an explicit rpic extension on `line`, inspired by Pikchr. It remains contextual so classic variable uses still work. | Keep documented outside dpic parity. Use explicit final segments for classic/dpic-compatible input. |
 | `xslanted` / `yslanted` | Not native tokens in dpic 2025.08.01. `dpictools.pic` provides a `slantbox(wid,ht,xslant,yslant,attributes)` macro. | No native attributes. Macro-style slanted boxes work when written as paths/macros. | Do not add native attributes under dpic parity. Revisit only as an explicit extension. |
 | `opacity <expr>` | Not a dpic core attribute. Some dpic docs show backend-specific strings such as PGF `shaded "orange, opacity=0.5"`. | rpic extension from #118: fill-only opacity via SVG `fill-opacity`. | Keep separate from `shaded` color strings; broader style syntax belongs to #116. |
@@ -93,6 +93,18 @@ silent no-ops**:
   their own layer. If #116 ever leaves a real gap, a raw-SVG escape hatch
   would need its own explicit, opt-in design — it must not ride in through
   dpic parity.
+
+### Amendment: opt-in for a trusted source (DECISIONS E5)
+
+The defaults above stand. An embedder that trusts the source can turn each
+directive on by itself: `CompileOptions::trust` = `Trust { shell,
+raw_output }`, CLI `--allow-sh` and `--raw-output`. Then `sh "…"` runs with
+the system shell in the directory `copy` resolves against (what it prints
+joins the `print` stream, a non-zero exit is an `sh_failed` warning), and
+`command "…"` is written to the SVG unescaped, just before the next shape.
+Neither is reachable from the wasm build's `sh`, and no binding turns them
+on: a service that renders other people's sources is exposed to nothing
+new. With a directive on, its note is not emitted.
 
 ## Follow-up Candidates
 

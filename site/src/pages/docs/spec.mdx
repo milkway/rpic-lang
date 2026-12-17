@@ -46,7 +46,7 @@ of the forms below.
 | `print` *expr-or-string* | `print sprintf("x=%g", x)` | Write to the diagnostic stream (stderr) |
 | `copy` *"file"* | `copy "lib.pic"` | Include another file, relative to the source |
 | `reset` [*names*] | `reset boxwid, boxht` | Restore variables (or all) to their defaults |
-| `sh` *"cmd"* | | Classic shell escape — **tolerated, never executed**; reported as a note |
+| `sh` *"cmd"* | | Classic shell escape — skipped and reported as a note, unless `rpic --allow-sh` |
 | `command` *"text"* | | Classic raw output — **tolerated, never injected** |
 | `animate` … **(ext)** | `animate A with "pop"` | Declare a GSAP animation (metadata only) |
 | `class` *place* *"name"* **(ext)** | `class A "critical"` | Attach a CSS class to an object already drawn |

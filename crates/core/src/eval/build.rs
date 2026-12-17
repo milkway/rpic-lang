@@ -1015,6 +1015,11 @@ impl State {
         self.groups += sub.groups;
         self.diagnostics.append(&mut sub.diagnostics);
         self.warnings.append(&mut sub.warnings);
+        for note in sub.notes.drain(..) {
+            if !self.notes.contains(&note) {
+                self.notes.push(note);
+            }
+        }
         for key in &sub.export_vars {
             if let Some(val) = sub.vars.get(key).copied() {
                 self.vars.insert(key.clone(), val);
@@ -1058,6 +1063,13 @@ impl State {
         let shift = target - local_center;
 
         let first_shape = self.shapes.len();
+        // raw `command` text written inside the block keeps its place
+        // among the block's shapes
+        self.raw
+            .extend(sub.raw.drain(..).map(|r| crate::ir::RawText {
+                before: r.before + first_shape,
+                text: r.text,
+            }));
         // capture inner labels (translated into parent space) before the block's
         // shapes are moved out, so `B.A` / `last [].Outer` can resolve.
         let mut members: HashMap<String, Placed> = HashMap::new();

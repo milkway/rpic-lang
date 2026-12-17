@@ -2202,8 +2202,13 @@ impl Parser {
                     "command"
                 };
                 let span = Some(self.cur_span());
+                let src = self.toks[self.idx].src;
                 self.bump();
-                Ok(Stmt::Skipped { directive, span })
+                Ok(Stmt::Skipped {
+                    directive,
+                    span,
+                    src,
+                })
             }
             _ => self.err("`copy` is not supported yet (planned milestone)"),
         }
