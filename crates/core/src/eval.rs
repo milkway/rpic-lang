@@ -1113,7 +1113,7 @@ impl State {
             Stmt::Print(item) => match item {
                 PrintItem::Expr(e) => {
                     let v = self.eval_expr(e)?;
-                    self.diagnostics.push(fmt_num(v));
+                    self.diagnostics.push(fmt_print(v));
                 }
                 PrintItem::Str(se) => {
                     let s = self.eval_stringexpr(se)?;
@@ -1128,7 +1128,7 @@ impl State {
                 PrintItem::ExprOrPos(e, pos) => {
                     if self.names_are_variables(e) {
                         let v = self.eval_expr(e)?;
-                        self.diagnostics.push(fmt_num(v));
+                        self.diagnostics.push(fmt_print(v));
                     } else {
                         match self.eval_pos(pos) {
                             Ok(p) => self.print_pos(p),
@@ -1609,7 +1609,7 @@ impl State {
     fn print_pos(&mut self, p: Point) {
         let (x, y) = (self.to_user_dim(p.x), self.to_user_dim(p.y));
         self.diagnostics
-            .push(format!("({},{})", fmt_num(x), fmt_num(y)));
+            .push(format!("({},{})", fmt_print(x), fmt_print(y)));
     }
 
     /// Whether every name in `e` is a variable that exists; a name that is
@@ -2011,7 +2011,9 @@ impl State {
 
     /// Compute the center of a closed object given direction and extents.
     fn place_center(&mut self, obj: &Object, dir: Dir, extent: f64, w: f64, h: f64) -> ER<Point> {
-        self.place_with_corner_offset(obj, dir, extent, w, h, corner_offset)
+        // a text object moves by its own rule (half its box plus
+        // `textoffset`), applied by the caller
+        self.place_with_corner_offset(obj, dir, extent, w, h, false, corner_offset)
     }
 
     fn place_closed_center(
@@ -2024,11 +2026,12 @@ impl State {
         rad: f64,
     ) -> ER<Point> {
         let (w, h) = dims;
-        self.place_with_corner_offset(obj, dir, extent, w, h, |c, w, h| {
+        self.place_with_corner_offset(obj, dir, extent, w, h, true, |c, w, h| {
             closed_corner_offset(p, c, w, h, rad)
         })
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn place_with_corner_offset(
         &mut self,
         obj: &Object,
@@ -2036,10 +2039,16 @@ impl State {
         extent: f64,
         w: f64,
         h: f64,
+        justify: bool,
         corner: impl Fn(Corner, f64, f64) -> Point,
     ) -> ER<Point> {
         if let Some(at) = self.at_of(obj)? {
-            return Ok(at);
+            // dpic: the justification of an object's text says which of
+            // its points `at` names (see `justified_corner`)
+            return Ok(match justified_corner(obj) {
+                Some(c) if justify => at - corner(c, w, h),
+                _ => at,
+            });
         }
         for a in &obj.attrs {
             if let Attr::With { anchor, at } = a {
@@ -2070,7 +2079,10 @@ impl State {
         sub: &mut State,
     ) -> ER<Point> {
         if let Some(at) = self.at_of(obj)? {
-            return Ok(at);
+            return Ok(match justified_corner(obj) {
+                Some(c) => at - corner_offset(c, w, h),
+                None => at,
+            });
         }
         for a in &obj.attrs {
             if let Attr::With { anchor, at } = a {

@@ -72,6 +72,25 @@ resolves to the latest version.
 
 ### Fixed
 
+- Justified text says which point of an object `at` names, like dpic:
+  `box "x" ljust at P` has its west side at `P`, `rjust` its east, `above`
+  its south, `below` its north, and a pair the corner (`ljust above` → the
+  south-west). Boxes, circles, ellipses and blocks; `with .c at P`, an object
+  with no `at`, and unjustified text are as before. rpic centred the object
+  on `P` whatever the text said. No corpus figure used the form.
+- A direction word on a free arc (`arc left`, `arc cw up`, …) follows dpic:
+  the centre and the start stay; a word naming the opposite of the way the
+  arc would leave turns it the other way round the same centre; the
+  direction left behind is the word after the arc's turn. Several words
+  apply one after the other. rpic ignored the word.
+- A free arc is placed by `at P` and `with .x at P` (centre, a compass point
+  of its circle, `.start`, `.end`), like dpic; both were ignored when the
+  arc had no `to`.
+- `print` writes numbers as dpic does: six decimals, trailing zeros dropped
+  (`print 1/3` → `0.333333`, `print 0.1+0.2` → `0.3`, a position likewise).
+  Only `print` rounds; `sprintf` is unchanged. Above about 1e9 dpic's own
+  output carries rounding noise (`print 1e10` → `10000000000.00004`), which
+  rpic does not copy.
 - A text object sits where dpic puts it. Three rules were missing:
   - `ljust`/`rjust`/`above`/`below` move the text object itself, not only
     its ink: its centre, the place its label names and the current position

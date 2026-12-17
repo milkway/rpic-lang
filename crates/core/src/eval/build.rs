@@ -767,6 +767,16 @@ impl State {
             None
         };
 
+        let free_words: Vec<Dir> = obj
+            .attrs
+            .iter()
+            .filter_map(|a| match a {
+                Attr::Direction(d, _) => Some(*d),
+                _ => None,
+            })
+            .collect();
+        let mut free_exit = None;
+        let mut moved = Point::ZERO;
         // (center, radius, start angle, end angle)
         let (center, r, a0, a1) = if let Some(end) = to {
             // arc from `start` to `to`, optional radius
@@ -826,9 +836,64 @@ impl State {
             };
             let center = start + normal * r;
             let a0 = (start - center).y.atan2((start - center).x);
-            let sweep = if cw { -PI / 2.0 } else { PI / 2.0 };
-            (center, r, a0, a0 + sweep)
+            // dpic: a direction word on a free arc does not move its centre
+            // or its start. If it names the opposite of the way the arc
+            // would leave, the arc turns the other way round the same
+            // centre; and the direction left behind is the word, turned.
+            // Several words apply one after the other.
+            let mut turn_cw = cw;
+            let mut leaves = quarter_turn(self.dir, cw);
+            for word in &free_words {
+                if *word == opposite(leaves) {
+                    turn_cw = !turn_cw;
+                }
+                leaves = quarter_turn(*word, turn_cw);
+                free_exit = Some(leaves);
+            }
+            let sweep = if turn_cw { -PI / 2.0 } else { PI / 2.0 };
+            let a1 = a0 + sweep;
+            // dpic: `at P` / `with .x at P` move the whole arc so that the
+            // named point (its centre by default; a compass point of its
+            // circle, its start or its end) lands on P. Justified text
+            // chooses the point for a plain `at`, as on a box.
+            let on_circle = |c: Corner| {
+                let d = corner_offset(c, 2.0 * r, 2.0 * r);
+                if d.x != 0.0 && d.y != 0.0 {
+                    d * std::f64::consts::FRAC_1_SQRT_2
+                } else {
+                    d
+                }
+            };
+            let mut target = None;
+            for a in &obj.attrs {
+                match a {
+                    Attr::At(pos) => {
+                        let off = justified_corner(obj).map_or(Point::ZERO, on_circle);
+                        target = Some((self.eval_pos(pos)?, center + off));
+                        break;
+                    }
+                    Attr::With { anchor, at } => {
+                        let named = match anchor {
+                            WithAnchor::Plain | WithAnchor::Corner(Corner::Center) => center,
+                            WithAnchor::Corner(Corner::Start) => start,
+                            WithAnchor::Corner(Corner::End) => {
+                                center + Point::new(a1.cos(), a1.sin()) * r
+                            }
+                            WithAnchor::Corner(c) => center + on_circle(*c),
+                            _ => continue,
+                        };
+                        target = Some((self.eval_pos(at)?, named));
+                        break;
+                    }
+                    _ => {}
+                }
+            }
+            if let Some((p, named)) = target {
+                moved = p - named;
+            }
+            (center + moved, r, a0, a1)
         };
+        let start = start + moved;
 
         let at = |t: f64| center + Point::new(t.cos(), t.sin()) * r;
         let end = at(a1);
@@ -873,7 +938,7 @@ impl State {
         self.dir = if to.is_some() {
             arc_dir
         } else {
-            nearest_dir(tang)
+            free_exit.unwrap_or(nearest_dir(tang))
         };
         self.pos = end;
         let sh = self.shapes.len() - 1;
@@ -968,10 +1033,18 @@ impl State {
         // X. The last `ljust`/`rjust` and the last `above`/`below` among
         // the strings decide. The ink stays where it was drawn.
         let toff = self.env_dim(EnvVar::Textoffset)?;
-        let last = |pick: fn(&TextLine) -> i8| {
-            text.iter().rev().map(pick).find(|j| *j != 0).unwrap_or(0) as f64
+        // the same reading of the words as for a box (`justified_corner`)
+        let (jh, jv) = match justified_corner(obj) {
+            Some(Corner::W) => (-1.0, 0.0),
+            Some(Corner::E) => (1.0, 0.0),
+            Some(Corner::S) => (0.0, 1.0),
+            Some(Corner::N) => (0.0, -1.0),
+            Some(Corner::Sw) => (-1.0, 1.0),
+            Some(Corner::Se) => (1.0, 1.0),
+            Some(Corner::Nw) => (-1.0, -1.0),
+            Some(Corner::Ne) => (1.0, -1.0),
+            _ => (0.0, 0.0),
         };
-        let (jh, jv) = (last(|l| l.halign), last(|l| l.valign));
         let center = at + Point::new(-jh * (w / 2.0 + toff), jv * (h / 2.0 + toff));
         let mut bb = Bbox::new();
         bb.add(center - Point::new(w / 2.0, h / 2.0));

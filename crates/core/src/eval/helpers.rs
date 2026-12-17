@@ -170,6 +170,49 @@ pub(super) fn apply_text_pos(halign: &mut i8, valign: &mut i8, pos: token::TextP
     }
 }
 
+/// `d` after a quarter turn, clockwise or counter-clockwise.
+pub(super) fn quarter_turn(d: Dir, cw: bool) -> Dir {
+    match (d, cw) {
+        (Dir::Right, false) | (Dir::Left, true) => Dir::Up,
+        (Dir::Up, false) | (Dir::Down, true) => Dir::Left,
+        (Dir::Left, false) | (Dir::Right, true) => Dir::Down,
+        (Dir::Down, false) | (Dir::Up, true) => Dir::Right,
+    }
+}
+
+pub(super) fn opposite(d: Dir) -> Dir {
+    quarter_turn(quarter_turn(d, false), false)
+}
+
+/// dpic: on an object that carries text, the text's justification says
+/// which point of the object `at P` names — `ljust` its west side, `rjust`
+/// its east, `above` its south, `below` its north, and the corners for a
+/// pair (`box "x" ljust above at P` has its south-west corner at `P`). The
+/// last word on each axis decides; with no justification `at` names the
+/// centre, as always. `with .c at P` is not affected.
+pub(super) fn justified_corner(obj: &Object) -> Option<Corner> {
+    let (mut h, mut v) = (0i8, 0i8);
+    for a in &obj.attrs {
+        // `center` re-centres the ink only: dpic keeps the corner
+        if let Attr::TextPos(tp) = a
+            && !matches!(tp, token::TextPos::Center)
+        {
+            apply_text_pos(&mut h, &mut v, *tp);
+        }
+    }
+    Some(match (h, v) {
+        (-1, 0) => Corner::W,
+        (1, 0) => Corner::E,
+        (0, 1) => Corner::S,
+        (0, -1) => Corner::N,
+        (-1, 1) => Corner::Sw,
+        (1, 1) => Corner::Se,
+        (-1, -1) => Corner::Nw,
+        (1, -1) => Corner::Ne,
+        _ => return None,
+    })
+}
+
 pub(super) fn ensure_hatch(style: &mut Style) -> &mut Hatch {
     style.hatch.get_or_insert_with(|| Hatch {
         cross: false,
@@ -683,6 +726,28 @@ pub(super) fn text_object_vertical_bbox(center: Point, lines: &[TextLine], h: f6
 /// Render a number the way pic's `%g`/string contexts do (no trailing zeros).
 pub(super) fn fmt_num(v: f64) -> String {
     format!("{v}")
+}
+
+/// A number as `print` writes it — dpic's form: six decimals, trailing
+/// zeros dropped (`1/3` is `0.333333`, `0.1+0.2` is `0.3`, `1e-7` is `0`).
+/// Only `print` rounds; values inside strings (`sprintf`) keep their own
+/// format.
+pub(super) fn fmt_print(v: f64) -> String {
+    if v == 0.0 || !v.is_finite() {
+        return fmt_num(if v == 0.0 { 0.0 } else { v });
+    }
+    // millionths, a half rounding away from zero as dpic's does
+    // (`0.0000005` prints `0.000001`); past 2^53 the product is no longer
+    // an integer count and the plain six-decimal form is used
+    let n = (v.abs() * 1e6).round();
+    let s = if n < 9.0e15 {
+        let n = n as u64;
+        let sign = if v < 0.0 { "-" } else { "" };
+        format!("{sign}{}.{:06}", n / 1_000_000, n % 1_000_000)
+    } else {
+        format!("{v:.6}")
+    };
+    s.trim_end_matches('0').trim_end_matches('.').to_string()
 }
 
 pub(super) fn install_dpic_compat_vars(vars: &mut HashMap<String, f64>) {

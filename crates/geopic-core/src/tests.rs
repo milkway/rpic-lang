@@ -1426,8 +1426,11 @@ fn title_points_follow_text_center_for_blank_valign_and_halign_idioms() {
     assert_eq!(title("s0").properties["title"], "below");
     // `above`: the midpoint, not the shifted baseline; `s` puts it on top
     check("s1", [1.0, 0.0], "s");
-    // `ljust`: the centre, `w` = the text extends right of it
-    check("s2", [4.0, 0.0], "w");
+    // `ljust`: the centre, `w` = the text extends right of it. The box
+    // itself has its west side at (4,0) — dpic: a justified text says
+    // which point of the object `at` names — so its centre is half a box
+    // further right.
+    check("s2", [4.375, 0.0], "w");
     // the arrow's label is its title point; its heads carry no label
     check("s3", [1.0, -1.0], "c");
     let heads: Vec<_> = fs

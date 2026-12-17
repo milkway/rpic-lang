@@ -4380,3 +4380,125 @@ fn an_arc_drawn_to_a_point_keeps_the_direction_like_dpic() {
     let (x, _) = c("arc\narc ccw from (0.3,0.4) to (0.31,0.55)");
     assert!((x - 0.067096).abs() < 1e-5, "{x}");
 }
+
+#[test]
+fn justified_text_says_which_point_of_an_object_at_names_like_dpic() {
+    // dpic oracle for every value: `box "x" ljust at P` has its WEST side
+    // at P, `above` its south, a pair the corner. `with .c at P` and a box
+    // with no `at` are not affected; `center` re-centres the ink only.
+    let out = |src: &str| draw(src).diagnostics.join(" ");
+    assert_eq!(out("B: box \"x\" at (1,1); print B"), "(1,1)");
+    assert_eq!(
+        out("B: box \"x\" ljust at (1,1); print B; print B.w"),
+        "(1.375,1) (1,1)"
+    );
+    assert_eq!(out("B: box \"x\" above at (1,1); print B"), "(1,1.25)");
+    assert_eq!(
+        out("B: box \"x\" ljust above at (1,1); print B; print Here"),
+        "(1.375,1.25) (1.75,1.25)"
+    );
+    assert_eq!(
+        out("B: box \"x\" rjust below at (1,1); print B"),
+        "(0.625,0.75)"
+    );
+    assert_eq!(
+        out("B: box \"a\" ljust \"b\" rjust at (1,1); print B"),
+        "(0.625,1)"
+    );
+    assert_eq!(
+        out("B: box wid 2 ht 1 \"x\" ljust at (1,1); print B"),
+        "(2,1)"
+    );
+    assert_eq!(
+        out("B: box \"x\" ljust center at (1,1); print B"),
+        "(1.375,1)"
+    );
+    assert_eq!(out("B: box \"x\" ljust with .c at (1,1); print B"), "(1,1)");
+    assert_eq!(out("B: box \"x\" ljust; print B"), "(0.375,0)");
+    assert_eq!(out("C: circle \"x\" ljust at (1,1); print C"), "(1.25,1)");
+    assert_eq!(
+        out("E: ellipse \"x\" ljust below at (1,1); print E"),
+        "(1.265165,0.823223)"
+    );
+    assert_eq!(out("B: [box] \"x\" ljust at (1,1); print B"), "(1.375,1)");
+    // the justification of a text INSIDE a block is the inner box's affair
+    assert_eq!(out("B: [box \"x\" ljust] at (1,1); print B"), "(1,1)");
+}
+
+#[test]
+fn a_direction_word_on_a_free_arc_follows_dpic() {
+    // dpic oracle (all 40 combinations of start direction, sense and word
+    // were compared; these are the telling ones). Centre and start never
+    // move. A word naming the opposite of the way the arc would leave turns
+    // it the other way; the direction left behind is the word, turned.
+    let run = |src: &str| {
+        draw(&format!(
+            "{src}\nprint last arc.c; print last arc.end\nline\n\
+             print (last line.end.x - last line.start.x, last line.end.y - last line.start.y)"
+        ))
+        .diagnostics
+        .join(" ")
+    };
+    assert_eq!(run("arc"), "(0,0.25) (0.25,0.25) (0,0.5)");
+    assert_eq!(run("arc right"), "(0,0.25) (0.25,0.25) (0,0.5)");
+    assert_eq!(run("arc up"), "(0,0.25) (0.25,0.25) (-0.5,0)");
+    assert_eq!(run("arc left"), "(0,0.25) (0.25,0.25) (0,-0.5)");
+    assert_eq!(run("arc down"), "(0,0.25) (-0.25,0.25) (-0.5,0)");
+    assert_eq!(run("arc cw up"), "(0,-0.25) (-0.25,-0.25) (-0.5,0)");
+    assert_eq!(run("arc cw left"), "(0,-0.25) (0.25,-0.25) (0,0.5)");
+    assert_eq!(run("up\narc right"), "(-0.25,0) (-0.25,-0.25) (0,-0.5)");
+    assert_eq!(run("down\narc cw right"), "(-0.25,0) (-0.25,0.25) (0,0.5)");
+    // several words apply one after the other
+    assert_eq!(run("arc left up"), "(0,0.25) (-0.25,0.25) (0.5,0)");
+    assert_eq!(run("arc cw up down"), "(0,-0.25) (-0.25,-0.25) (0.5,0)");
+}
+
+#[test]
+fn a_free_arc_is_placed_by_at_and_with_like_dpic() {
+    // dpic oracle. rpic used to ignore both on an arc with no `to`.
+    let run = |src: &str| {
+        draw(&format!(
+            "{src}\nprint last arc.c; print last arc.start; print Here"
+        ))
+        .diagnostics
+        .join(" ")
+    };
+    assert_eq!(run("arc at (1,1)"), "(1,1) (1,0.75) (1.25,1)");
+    assert_eq!(run("arc with .c at (1,1)"), "(1,1) (1,0.75) (1.25,1)");
+    assert_eq!(run("arc with .n at (1,1)"), "(1,0.75) (1,0.5) (1.25,0.75)");
+    assert_eq!(
+        run("arc with .start at (1,1)"),
+        "(1,1.25) (1,1) (1.25,1.25)"
+    );
+    assert_eq!(run("arc with .end at (1,1)"), "(0.75,1) (0.75,0.75) (1,1)");
+    assert_eq!(
+        run("arc with .sw at (1,1)"),
+        "(1.176777,1.176777) (1.176777,0.926777) (1.426777,1.176777)"
+    );
+    assert_eq!(run("arc cw rad 1 at (1,1)"), "(1,1) (1,2) (2,1)");
+    assert_eq!(run("up\narc at (1,1)"), "(1,1) (1.25,1) (1,1.25)");
+    assert_eq!(run("arc from (2,2) at (1,1)"), "(1,1) (1,0.75) (1.25,1)");
+    assert_eq!(
+        run("arc \"x\" ljust at (1,1)"),
+        "(1.25,1) (1.25,0.75) (1.5,1)"
+    );
+}
+
+#[test]
+fn print_rounds_to_six_decimals_like_dpic() {
+    // dpic oracle
+    let out = |src: &str| draw(src).diagnostics.join(" ");
+    assert_eq!(out("print 1/3"), "0.333333");
+    assert_eq!(out("print -2/3"), "-0.666667");
+    assert_eq!(out("print 0.1+0.2"), "0.3");
+    assert_eq!(out("print 1e-7"), "0");
+    assert_eq!(out("print 0.0000005"), "0.000001");
+    assert_eq!(out("print 3.9999999"), "4");
+    assert_eq!(out("print 1234567.5"), "1234567.5");
+    assert_eq!(out("print 123456789"), "123456789");
+    assert_eq!(out("print 1e6+0.123456789"), "1000000.123457");
+    assert_eq!(out("print (1/3,2/3)"), "(0.333333,0.666667)");
+    assert_eq!(out("print (0,-0)"), "(0,0)");
+    // only `print` rounds: a number inside a string keeps its digits
+    assert_eq!(out("print sprintf(\"%.9f\", 1/3)"), "0.333333333");
+}
