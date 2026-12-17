@@ -8,8 +8,7 @@ primitives. The result is flat 2D line art — exactly what rpic renders to SVG 
 so no 3D backend is needed, only the projection math.
 
 This shim reimplements that core in rpic's own expression language, reusing the
-native 2D primitives (the same "reuse, don't reinvent" approach as the
-[circuit_macros element shim](../figuras/circuit_macros.pic)).
+native 2D primitives.
 
 ## Use
 

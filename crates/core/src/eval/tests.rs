@@ -3022,40 +3022,14 @@ fn block_mutating_var_assignments_update_inherited_vars() {
 
 #[test]
 fn figuras_examples_compile() {
-    // a few of André Leite's circuit_macros figures (examples/figuras/),
-    // adapted with the compatibility shim — they must keep compiling/drawing.
+    // a few of André Leite's figures drawn with raw primitives
+    // (examples/figuras/) — they must keep compiling/drawing.
     for src in [
         include_str!("../../../../examples/figuras/fig01.pic"),
         include_str!("../../../../examples/figuras/fig36.pic"),
         include_str!("../../../../examples/figuras/fig40.pic"),
     ] {
         let d = eval(&parse(src).unwrap()).unwrap();
-        assert!(!d.shapes.is_empty());
-    }
-}
-
-#[test]
-fn figuras_element_examples_compile() {
-    // The shim versions of André Leite's circuit_macros figures
-    // (examples/figuras/shim/): the *element API* (resistor(dir len), bi_tr,
-    // opamp, …) written in pic over the native circuit library (-c). The
-    // shim is `copy`-d in by each file; here we splice it in directly and
-    // prepend the circuit library. (The figures drawn from the original m4
-    // sources, one directory up, are covered by the corpus test.)
-    let shim = include_str!("../../../../examples/figuras/circuit_macros.pic");
-    for body in [
-        include_str!("../../../../examples/figuras/shim/fig23.pic"),
-        include_str!("../../../../examples/figuras/shim/fig26.pic"),
-        include_str!("../../../../examples/figuras/shim/fig30.pic"),
-        include_str!("../../../../examples/figuras/shim/fig33.pic"),
-        include_str!("../../../../examples/figuras/shim/fig46.pic"),
-        include_str!("../../../../examples/figuras/shim/fig09.pic"),
-        include_str!("../../../../examples/figuras/shim/fig11.pic"),
-    ] {
-        assert!(body.contains("copy \"../circuit_macros.pic\""));
-        let body = body.replace("copy \"../circuit_macros.pic\"", shim);
-        let src = format!("{}\n{}", crate::CIRCUITS, body);
-        let d = eval(&parse(&src).unwrap()).unwrap();
         assert!(!d.shapes.is_empty());
     }
 }

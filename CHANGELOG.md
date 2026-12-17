@@ -64,9 +64,9 @@ resolves to the latest version.
 - `examples/figuras`: the 21 figures that use circuit_macros elements are
   now drawn from their original m4 sources (`figNN.m4`, kept beside the
   committed expansion `figNN.pic`), with the geometry dpic draws from the
-  same text; six of the earlier pic rewrites had the wrong topology. The
-  rewrites that remain moved to `examples/figuras/shim/` as examples of the
-  compatibility shim (#488).
+  same text. The pic rewrites they replace, and the compatibility shim
+  those were written over (`examples/figuras/circuit_macros.pic`), are
+  removed: they were approximations, six with the wrong topology (#488).
 - `\"` inside a string is a quote, as in dpic: `"say \"hi\""` draws
   `say "hi"` (rpic kept the backslashes). Other escapes (`\\`, troff, TeX)
   are unchanged. Three corpus figures were regenerated (#493).

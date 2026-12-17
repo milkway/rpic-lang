@@ -47,9 +47,6 @@ D3:line dashed from (0,2.5*linewid) to (2*linewid,2.5*linewid);
 C2:circle radius .05 with .c at (2*linewid,2.5*linewid)
 D4:line dashed from (.8*2*linewid,0) to (2*.8*linewid,3*linewid);
 C3:circle radius .05 with .c at (2*.8*linewid,3*linewid)
-# the shim's dimension_ splices its label into a string ("$3"), so it takes a
-# plain label, not label-plus-justification — `"…" ljust` would render the
-# word into the text (adapted; the m4 original passes attributes textually)
 line invis from C2.c to C1.c
   rpoint__
   
@@ -71,7 +68,7 @@ line invis from C2.c to C1.c
       { AS_dimen_: arrow from Here+(((-arrowht*1.5)*(cos(rp_ang))),((-arrowht*1.5)*(sin(rp_ang)))) to Here
         AE_dimen_: arrow from Here+(((rp_len+arrowht*1.5)*(cos(rp_ang))),((rp_len+arrowht*1.5)*(sin(rp_ang)))) to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang)))) }
     }
-  "$^{0.2}$" at Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang))))
+  "$^{0.2}$" ljust at Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang))))
   };
 line invis from C3.c to C1.c
   rpoint__

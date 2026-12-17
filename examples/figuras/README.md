@@ -64,23 +64,6 @@ were rewritten with rpic's font attributes (`{\small …}` → `small`,
   expansion, compared side by side for every figure (#488). Labels differ
   from dpic's SVG on purpose: dpic shows the TeX source, rpic typesets it.
 
-## The same circuits written in pic: `shim/`
-
-[`circuit_macros.pic`](circuit_macros.pic) is a compatibility shim: the
-circuit_macros element API (`resistor(up_ dimen_)`, `bi_tr`, `opamp`,
-`ebox`, `source`, the labels, `dimension_`) written in pic over rpic's native
-circuit library (`-c`), with no m4. [`shim/`](shim) holds 15 of the figures
-written that way:
-
-```sh
-rpic -c --svg examples/figuras/shim/fig30.pic -o fig30.svg
-```
-
-They are **approximations**, kept as examples of the shim: the native
-elements have other proportions than circuit_macros' and labels are not
-placed relative to the drawing direction. For the figure as it was drawn,
-use the one above.
-
 ## A few highlights
 
 ![fig02](fig02.svg)
