@@ -794,3 +794,41 @@ the old one: corpus proof, main vs branch binaries (isolated target dirs,
 `cmp` differ), `-c -t`: `--svg`, `--json` and `--scene` 128/128 identical.
 
 **G11, third addendum (2026-11-08).** The `font: 'style'` pick prefers plain faces: among the style's symbol layers, the most common `text-font` stack whose first face is Regular or Medium (not Italic); only with none, the most common of all. Reason: CARTO positron's most common stack is `Montserrat SemiBold …` (15 place-name layers) against `Montserrat Medium …` (7), and the drawing's labels must not come out bold. rpic-r's `add_rpic(font = "style")` applies the same rule, so both consumers choose `Montserrat Medium` there.
+
+### E5. `sh` and `command` are carried out only for a trusted source (#481, amends #129)
+
+#129 decided that `sh "…"` is never run and `command "…"` never copied,
+"not even behind a flag". That keeps rpic safe to call on a stranger's
+source, and it also leaves a dpic user without two things their sources
+use: Circuit_macros' `graysurf.m4` shades its facets with raw
+`<g fill=…>` written by `command`, and sources that generate a file and
+`copy` it need `sh`. Decision: **two independent switches, both off**,
+`CompileOptions::trust = Trust { shell, raw_output }`; the CLI spells them
+`--allow-sh` and `--raw-output`. dpic goes the other way (on by default,
+`-z` turns them off); rpic is called from CI, knitr and services, so the
+default stays closed and #129's reasoning holds for it.
+
+- Off (default): the directive is skipped and leaves a note (#481).
+- `shell`: the argument (a string expression, as in dpic) runs with
+  `sh -c` (`cmd /C` on Windows) in the include base directory, stdin
+  closed. Its stdout and stderr join the `print` stream, because standard
+  output carries the picture. A non-zero exit is an `sh_failed` warning,
+  not an error. The wasm build has no shell: with the switch on it is an
+  error, never a silent skip.
+- `raw_output`: the text goes to the SVG as written, just before the shape
+  that follows it in draw order (`Drawing::raw`, `RawText { before, text
+  }`); a block keeps its raw text among its own shapes. rpic does not
+  check it: unbalanced or hostile markup is the caller's responsibility,
+  which is what "trusted" means here. PNG/PDF are made from that SVG. The
+  scene output does not carry it (a `scene_unsupported` warning says so).
+- The lexer still skips the argument unread, so nothing changes for a
+  source that is not trusted; the evaluator re-reads it from the source
+  table only when the switch is on. An argument in generated text (not in
+  the table) is an error then.
+- Bindings (Python, JS, C, R) do not expose the switches. Adding them is a
+  separate decision per binding.
+
+Known limit: rpic writes `stroke`/`fill` on every shape, so a raw
+`<g fill="…">` does not recolour the shapes inside it the way it does in
+dpic's SVG, whose shapes inherit.
+

@@ -125,6 +125,12 @@ impl Svg {
         let mut order: Vec<usize> = (0..d.shapes.len()).collect();
         order.sort_by_key(|&i| (d.shape_layers.get(i).copied().unwrap_or(0), i));
         for i in order {
+            // `command` text the embedder allowed (Trust::raw_output) goes
+            // out as written, just before the shape that followed it.
+            for raw in d.raw.iter().filter(|r| r.before == i) {
+                self.out.push_str(&raw.text);
+                self.out.push('\n');
+            }
             let s = &d.shapes[i];
             // A `link` extension wraps the group in `<a>` — outside it, so
             // the stable `s<N>` id (the GSAP/animation target) is untouched.
@@ -2650,6 +2656,7 @@ mod tests {
             passthrough: Vec::new(),
             warnings: Vec::new(),
             notes: Vec::new(),
+            raw: Vec::new(),
             vars: Vec::new(),
             shape_labels: vec![None],
             shape_blocks: vec![None],

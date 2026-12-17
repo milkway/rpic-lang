@@ -51,6 +51,12 @@ pub fn scene_json(d: &Drawing, opts: &SceneOptions) -> SceneOutput {
         flatten_exhausted: std::cell::Cell::new(false),
     };
     sc.build();
+    if !d.raw.is_empty() {
+        sc.warnings.push(Diagnostic::new(
+            "scene_unsupported",
+            "raw `command` text is written to the SVG only; the scene does not carry it",
+        ));
+    }
     if sc.flatten_exhausted.get() {
         sc.warnings.push(Diagnostic::new(
             "scene_unsupported",

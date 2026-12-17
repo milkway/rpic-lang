@@ -73,6 +73,19 @@ pub struct IncludeCtx {
     /// In-memory `copy` targets ([`crate::CompileOptions::files`]), looked
     /// up before the filesystem and under every policy.
     pub(crate) files: std::sync::Arc<Vec<(String, String)>>,
+    /// What the embedder lets the source do beyond drawing.
+    pub(crate) trust: Trust,
+}
+
+/// What a source may do beyond drawing (DECISIONS E5). Everything is off
+/// unless the embedder turns it on, and the wasm build cannot turn `shell`
+/// on at all.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Trust {
+    /// `sh "…"` runs its argument with the system shell.
+    pub shell: bool,
+    /// `command "…"` copies its argument into the SVG, unescaped.
+    pub raw_output: bool,
 }
 
 impl IncludeCtx {
@@ -84,6 +97,7 @@ impl IncludeCtx {
             fence: None,
             sources: Default::default(),
             files: Default::default(),
+            trust: Trust::default(),
         }
     }
 
@@ -102,6 +116,7 @@ impl IncludeCtx {
             fence,
             sources: Default::default(),
             files: Default::default(),
+            trust: Trust::default(),
         }
     }
 
@@ -113,10 +128,16 @@ impl IncludeCtx {
             fence: self.fence.clone(),
             sources: self.sources.clone(),
             files: self.files.clone(),
+            trust: self.trust,
         }
     }
 
     /// Give the context the in-memory `copy` targets of a compilation.
+    pub(crate) fn with_trust(mut self, trust: Trust) -> Self {
+        self.trust = trust;
+        self
+    }
+
     pub(crate) fn with_files(mut self, files: &[(String, String)]) -> Self {
         if !files.is_empty() {
             self.files = std::sync::Arc::new(files.to_vec());
@@ -188,6 +209,10 @@ pub enum Stmt {
     Skipped {
         directive: &'static str,
         span: Option<Span>,
+        /// Where the directive and its argument sit in the lexed text, so
+        /// the argument can be read when the embedder trusts the source
+        /// ([`Trust`]); the lexer itself skips it unread.
+        src: crate::lexer::SrcRange,
     },
     /// rpic animation directive (extension; see [`Animate`]).
     // Boxed: `Animate` carries several `Place`s and is far larger than the

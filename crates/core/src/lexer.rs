@@ -44,8 +44,8 @@ pub struct Spanned {
 /// A token's char range `[start, end)` in lexed text number `unit` of the
 /// compilation's [`SourceTable`]. `unit == 0` = unknown (synthesized
 /// tokens, or text lexed without a table).
-#[derive(Clone, Copy, Default, Debug)]
-pub(crate) struct SrcRange {
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
+pub struct SrcRange {
     pub(crate) unit: u32,
     pub(crate) start: u32,
     pub(crate) end: u32,

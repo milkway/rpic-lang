@@ -29,6 +29,13 @@ resolves to the latest version.
   rebuilds tspans from a fixed list of attributes, and anything else stays
   literal text. The scene's line `text` holds the visible characters and a
   new `markup` key the string as written.
+- `sh "…"` and `command "…"` can be carried out for a source you trust
+  (DECISIONS E5). Both stay off by default. `rpic --allow-sh` runs `sh`
+  with the system shell (what it prints goes to standard error; a failing
+  command is a warning); `rpic --raw-output` copies `command` text into the
+  SVG as written, in draw order. In the library: `CompileOptions::trust`,
+  `Trust { shell, raw_output }`. No binding exposes them, and the wasm
+  build has no shell.
 - A skipped `sh "…"` or `command "…"` is no longer silent (#481). `--json`
   gains a `notes` array (kind `skipped_directive`, with line, column and a
   hint), present only when something was skipped and separate from

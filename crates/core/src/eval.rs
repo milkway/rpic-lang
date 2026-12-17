@@ -162,6 +162,7 @@ pub fn eval_with_limits(pic: &Picture, limits: EvalLimits) -> ER<Drawing> {
         passthrough: pic.passthrough.clone(),
         warnings: st.warnings,
         notes: st.notes,
+        raw: st.raw,
         rescale: 1.0,
     };
     apply_ps_size(&mut d, want_w, want_h);
@@ -705,6 +706,7 @@ struct State {
     diagnostics: Vec<String>,
     warnings: Vec<Diagnostic>,
     notes: Vec<Diagnostic>,
+    raw: Vec<crate::ir::RawText>,
     anim_cursor: f64,
     anim_end: HashMap<usize, f64>,
     limits: EvalLimits,
@@ -856,6 +858,7 @@ impl State {
             diagnostics: Vec::new(),
             warnings: Vec::new(),
             notes: Vec::new(),
+            raw: Vec::new(),
             anim_cursor: 0.0,
             anim_end: HashMap::new(),
             limits,
@@ -953,29 +956,11 @@ impl State {
                 span,
                 call_site,
             } => self.labelled_call(label, body, span.as_ref(), call_site.as_deref())?,
-            Stmt::Skipped { directive, span } => {
-                // Said once per place in the source: a loop body would
-                // otherwise repeat it on every turn.
-                let (message, hint) = if *directive == "sh" {
-                    (
-                        "`sh` was skipped: rpic never runs a shell command",
-                        "remove it, or run the command before calling rpic",
-                    )
-                } else {
-                    (
-                        "`command` was skipped: rpic never copies raw text into its output",
-                        "style text with `bold`, `italic`, `mono`, `font` or a `<tspan>` \
-                         in the string; shapes with `class`",
-                    )
-                };
-                let mut note = Diagnostic::new("skipped_directive", message).hint(hint);
-                if let Some(span) = span {
-                    note = note.at(span.clone());
-                }
-                if !self.notes.contains(&note) {
-                    self.notes.push(note);
-                }
-            }
+            Stmt::Skipped {
+                directive,
+                span,
+                src,
+            } => self.directive(directive, span.as_ref(), *src)?,
             Stmt::Group(stmts) => {
                 let (pos, dir) = (self.pos, self.dir);
                 self.eval_stmts(stmts)?;
@@ -1775,6 +1760,126 @@ impl State {
         obj.attrs
             .iter()
             .any(|a| matches!(a, Attr::Dim(k, _) if *k == kind))
+    }
+
+    /// `sh "…"` / `command "…"`. Carried out only when the embedder trusts
+    /// the source ([`crate::Trust`]); otherwise skipped, with a note.
+    fn directive(
+        &mut self,
+        directive: &'static str,
+        span: Option<&Span>,
+        src: crate::lexer::SrcRange,
+    ) -> ER<()> {
+        let trust = self.includes.trust;
+        let allowed = if directive == "sh" {
+            trust.shell
+        } else {
+            trust.raw_output
+        };
+        if !allowed {
+            // Said once per place in the source: a loop body would
+            // otherwise repeat it on every turn.
+            let (message, hint) = if directive == "sh" {
+                (
+                    "`sh` was skipped: rpic runs a shell command only when asked to",
+                    "remove it, run the command before calling rpic, or pass --allow-sh \
+                     for a source you trust",
+                )
+            } else {
+                (
+                    "`command` was skipped: rpic copies raw text into its output only \
+                     when asked to",
+                    "style text with `bold`, `italic`, `mono`, `font` or a `<tspan>` \
+                     in the string; shapes with `class`; or pass --raw-output for a \
+                     source you trust",
+                )
+            };
+            let mut note = Diagnostic::new("skipped_directive", message).hint(hint);
+            if let Some(span) = span {
+                note = note.at(span.clone());
+            }
+            if !self.notes.contains(&note) {
+                self.notes.push(note);
+            }
+            return Ok(());
+        }
+        // The lexer skipped the argument unread; read it now, as the string
+        // expression dpic takes there, in the scope of this statement.
+        let fail = |what: String| EvalError {
+            msg: format!("`{directive}`: {what}"),
+            info: span.map(|sp| {
+                Box::new(
+                    Diagnostic::new("directive", format!("`{directive}`: {what}")).at(sp.clone()),
+                )
+            }),
+        };
+        let text = self
+            .includes
+            .sources
+            .slice(src, src)
+            .ok_or_else(|| fail("its argument is out of reach here (generated text)".into()))?;
+        let arg = text.trim_start().strip_prefix(directive).unwrap_or(&text);
+        let toks = crate::lexer::lex(arg).map_err(|e| fail(e.msg))?;
+        let toks = &toks[..toks.len().saturating_sub(1)]; // drop Eof
+        let includes = self.includes.clone();
+        let expr = crate::parser::parse_stringexpr_tokens(toks, &mut self.macros, &includes)
+            .map_err(|e| fail(e.msg))?;
+        let value = self.eval_stringexpr(&expr)?;
+        if directive == "sh" {
+            self.run_shell(&value).map_err(fail)?;
+        } else {
+            self.raw.push(crate::ir::RawText {
+                before: self.shapes.len(),
+                text: value,
+            });
+        }
+        Ok(())
+    }
+
+    /// Run `cmd` with the system shell, in the directory `copy` resolves
+    /// against. What it prints joins the `print` stream (it must not land
+    /// in the picture on standard output); a failure is a warning.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn run_shell(&mut self, cmd: &str) -> Result<(), String> {
+        let mut c = if cfg!(windows) {
+            let mut c = std::process::Command::new("cmd");
+            c.arg("/C").arg(cmd);
+            c
+        } else {
+            let mut c = std::process::Command::new("sh");
+            c.arg("-c").arg(cmd);
+            c
+        };
+        // an empty base is "the working directory" (a file named without one)
+        if let Some(dir) = self
+            .includes
+            .dir
+            .as_ref()
+            .filter(|d| !d.as_os_str().is_empty())
+        {
+            c.current_dir(dir);
+        }
+        let out = c
+            .stdin(std::process::Stdio::null())
+            .output()
+            .map_err(|e| format!("cannot run the shell: {e}"))?;
+        for stream in [&out.stdout, &out.stderr] {
+            for line in String::from_utf8_lossy(stream).lines() {
+                self.diagnostics.push(line.to_string());
+            }
+        }
+        if !out.status.success() {
+            self.warnings.push(Diagnostic::new(
+                "sh_failed",
+                format!("`sh` command ended with {}: {cmd}", out.status),
+            ));
+        }
+        Ok(())
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn run_shell(&mut self, _cmd: &str) -> Result<(), String> {
+        Err("there is no shell in this build".into())
     }
 
     fn scale_of(&mut self, obj: &Object) -> ER<f64> {
