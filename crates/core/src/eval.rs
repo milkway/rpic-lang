@@ -2083,8 +2083,10 @@ impl State {
             arrow_notched: self.env.get(EnvVar::Arrowhead).round() as i64 == 3,
             ..Default::default()
         };
+        // dpic: zero is a real thickness (an unstroked outline), a
+        // negative one means the default
         let lt = self.env.get(EnvVar::Linethick);
-        if lt > 0.0 {
+        if lt >= 0.0 {
             s.thick = Some(lt);
         }
         for a in &obj.attrs {
