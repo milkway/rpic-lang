@@ -1,24 +1,286 @@
-copy "circuit_macros.pic"
+# Generated from fig21.m4 by expand.sh (Circuit_macros 10.8 under svg.m4).
+# Edit the .m4, not this file.
 .PS
 texlabels = 1
-include(libcct.m4)
-cct_init
+
+# cct_init Version 10.8: SVG m4 macro settings.
+  
+  # gen_init Version 10.8: SVG m4 macro settings.
+  
+
+  define rpoint__ {
+    rp_wid = last line.end.x-last line.start.x
+    rp_ht = last line.end.y-last line.start.y
+    rp_len = sqrt(abs((rp_wid)^2+(rp_ht)^2)); move to last line.start
+    rp_ang = atan2(rp_ht,rp_wid) }
+
+  rtod_ = 57.295779513082323;  dtor_ = 0.017453292519943295
+  twopi_ = 6.2831853071795862;  pi_ = (twopi_/2)
+  rp_ang = 0;  right
+  define dpictools_ {0}
+  define copydpictools_ {if "$1"=="" then { copy "dpictools.pic";} \
+    else { copy "$1/dpictools.pic"; } }
+  
+  linethick = 0.8
+  arrowwid = 0.05*scale; arrowht = 0.1*scale
+  
+  
+  # gen_init end
+
+  
+
+# cct_init end
+
 linethick=linethick*(1.5)
 O:(0,0);
 C1:circle radius .03 with .c at O;
-L1:line from C1.e right_ dimen_/2;
-D1:diode(up_ .75*dimen_)
-L2:line right_ 1.5*dimen_
-I1:inductor(right_ dimen_,W); llabel(,L,)
-L3:line right_ dimen_/2 then down_ dimen_/2;
-R0: resistor(down_ dimen_); llabel(,R,)
-L4:line down_ dimen_/2 then left_ 3*dimen_
-D2:diode(up_ .75*dimen_)
-L5:line up_ .5*dimen_
-C2:circle radius .03 with .c at O-(0,.5*dimen_);
-L1:crossover(from C2.e right_ 1.25*dimen_,L,L5);
-move down_ .75*dimen_;
-D3:diode(up_ .75*dimen_)
-L6:line up_ .5*dimen_
-D4:diode(up_ .75*dimen_)
+L1:line from C1.e  right linewid/2;
+D1:        
+  
+  line invis  up .75*linewid
+  rpoint__
+  
+   
+  {            M4_s: last line.start; M4_e: last line.end
+     line from M4_s to 0.5 between M4_s and M4_e \
+      chop 0 chop sqrt(3)*linewid/6/2/2
+    
+  
+  
+  
+             
+    { line from Here+(0,0) \
+             to Here+(((0+linewid/6/2)*((-sin(rp_ang)))),((0+linewid/6/2)*(cos(rp_ang)))) \
+        then to Here+(((sqrt(3)*linewid/6/2-linethick *(scale/72.27)/2)*(cos(rp_ang))),((sqrt(3)*linewid/6/2-linethick *(scale/72.27)/2)*(sin(rp_ang)))) \
+        then to Here+(((0-linewid/6/2)*((-sin(rp_ang)))),((0-linewid/6/2)*(cos(rp_ang)))) \
+        then to Here+(0,0)   fill 0}
+    
+    
+    move to Here+(((sqrt(3)*linewid/6/2)*(cos(rp_ang))),((sqrt(3)*linewid/6/2)*(sin(rp_ang)))) 
+  
+     { line from      Here+(((-linewid/6/2-(linethick *(scale/72.27))*(sqrt(3)-1)/2)*((-sin(rp_ang)))),((-linewid/6/2-(linethick *(scale/72.27))*(sqrt(3)-1)/2)*(cos(rp_ang)))) \
+       to Here+(((linewid/6/2+(linethick *(scale/72.27))*(sqrt(3)-1)/2)*((-sin(rp_ang)))),((linewid/6/2+(linethick *(scale/72.27))*(sqrt(3)-1)/2)*(cos(rp_ang))))  }
+      
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+      
+     line from 0.5 between M4_s and M4_e to M4_e \
+      chop sqrt(3)*linewid/6/2 /2 chop 0
+  }
+  
+   { [ box invis wid linewid/6+linethick *(scale/72.27)*sqrt(3) ht sqrt(3)*linewid/6/2+linethick *(scale/72.27) + 0
+     ] at Here+(((rp_len/2+0/2)*(cos(rp_ang))),((rp_len/2+0/2)*(sin(rp_ang)))) }
+ line invis to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang))))
+
+L2:line  right 1.5*linewid
+I1:line invis  right linewid
+  rpoint__
+  
+   
+    { line to Here+((((rp_len-((2*4-2)*sin((40)*dtor_)+2*sin((65)*dtor_))*linewid/10)/2)*(cos(rp_ang))),(((rp_len-((2*4-2)*sin((40)*dtor_)+2*sin((65)*dtor_))*linewid/10)/2)*(sin(rp_ang))))
+   {M4coil: [ S: Here;
+           { circle thick linethick/2 \
+  diameter linethick/2 *(scale/72.27) \
+  at Here } 
+      arc cw from Here to Here+((((((linewid/10)*(sin((65)*dtor_)+sin((40)*dtor_))))*(cos(rp_ang)))+((((linewid/10)*(sin((25)*dtor_)-sin((50)*dtor_))))*((-sin(rp_ang))))),(((((linewid/10)*(sin((65)*dtor_)+sin((40)*dtor_))))*(sin(rp_ang)))+((((linewid/10)*(sin((25)*dtor_)-sin((50)*dtor_))))*(cos(rp_ang))))) \
+         with .c at Here+((((((linewid/10)*(sin((65)*dtor_))))*(cos(rp_ang)))+((((linewid/10)*(sin((25)*dtor_))))*((-sin(rp_ang))))),(((((linewid/10)*(sin((65)*dtor_))))*(sin(rp_ang)))+((((linewid/10)*(sin((25)*dtor_))))*(cos(rp_ang))))); { circle thick linethick/2 \
+  diameter linethick/2 *(scale/72.27) \
+  at Here } 
+      for m4i=3 to 4 do { arc cw from Here to Here+(((((linewid/10)*(2*sin((40)*dtor_))))*(cos(rp_ang))),((((linewid/10)*(2*sin((40)*dtor_))))*(sin(rp_ang)))) \
+         with .c at Here+((((((linewid/10)*(sin((40)*dtor_))))*(cos(rp_ang)))+((((linewid/10)*(sin((50)*dtor_))))*((-sin(rp_ang))))),(((((linewid/10)*(sin((40)*dtor_))))*(sin(rp_ang)))+((((linewid/10)*(sin((50)*dtor_))))*(cos(rp_ang))))); { circle thick linethick/2 \
+  diameter linethick/2 *(scale/72.27) \
+  at Here }  }
+      arc cw from Here to Here+((((((linewid/10)*(sin((65)*dtor_)+sin((40)*dtor_))))*(cos(rp_ang)))+((((linewid/10)*(sin((50)*dtor_)-sin((25)*dtor_))))*((-sin(rp_ang))))),(((((linewid/10)*(sin((65)*dtor_)+sin((40)*dtor_))))*(sin(rp_ang)))+((((linewid/10)*(sin((50)*dtor_)-sin((25)*dtor_))))*(cos(rp_ang))))) \
+         with .c at Here+((((((linewid/10)*(sin((40)*dtor_))))*(cos(rp_ang)))+((((linewid/10)*(sin((50)*dtor_))))*((-sin(rp_ang))))),(((((linewid/10)*(sin((40)*dtor_))))*(sin(rp_ang)))+((((linewid/10)*(sin((50)*dtor_))))*(cos(rp_ang))))); { circle thick linethick/2 \
+  diameter linethick/2 *(scale/72.27) \
+  at Here }   ] with .S at Here }
+    
+   line from Here+(((((2*4-2)*sin((40)*dtor_)+2*sin((65)*dtor_))*linewid/10)*(cos(rp_ang))),((((2*4-2)*sin((40)*dtor_)+2*sin((65)*dtor_))*linewid/10)*(sin(rp_ang)))) to Here+((((rp_len+((2*4-2)*sin((40)*dtor_)+2*sin((65)*dtor_))*linewid/10)/2)*(cos(rp_ang))),(((rp_len+((2*4-2)*sin((40)*dtor_)+2*sin((65)*dtor_))*linewid/10)/2)*(sin(rp_ang)))) }
+   line to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang)))) invis ;   {"$L$" \
+     at last [].n above };  
+L3:line  right linewid/2 then  down linewid/2;
+R0: line invis  down linewid
+  rpoint__
+  
+   ; M4S: last line.start; M4E: last line.end
+            if (3*(linewid/6)) > rp_len then { line invis to Here+((((3*(linewid/6)))*(cos(rp_ang))),(((3*(linewid/6)))*(sin(rp_ang))))
+  rpoint__
+  
+    }
+   M4_xyO: last line.c
+   { line from last line.start to M4_xyO+((((((linewid/6)/4)*(-6)))*(cos(rp_ang))),(((((linewid/6)/4)*(-6)))*(sin(rp_ang))))\
+     then to M4_xyO+(((((((linewid/6)/4)*(-5)))*(cos(rp_ang)))+(((((linewid/6)/4)*((2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(-5)))*(sin(rp_ang)))+(((((linewid/6)/4)*((2))))*(cos(rp_ang))))) \
+        then to M4_xyO+(((((((linewid/6)/4)*(-3)))*(cos(rp_ang)))+(((((linewid/6)/4)*((-2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(-3)))*(sin(rp_ang)))+(((((linewid/6)/4)*((-2))))*(cos(rp_ang))))) \
+then to M4_xyO+(((((-((linewid/6)/4)))*(cos(rp_ang)))+(((((linewid/6)/4)*((2))))*((-sin(rp_ang))))),((((-((linewid/6)/4)))*(sin(rp_ang)))+(((((linewid/6)/4)*((2))))*(cos(rp_ang))))) \
+        then to M4_xyO+(((((linewid/6)/4)*(cos(rp_ang)))+(((((linewid/6)/4)*((-2))))*((-sin(rp_ang))))),((((linewid/6)/4)*(sin(rp_ang)))+(((((linewid/6)/4)*((-2))))*(cos(rp_ang))))) \
+then to M4_xyO+(((((((linewid/6)/4)*(3)))*(cos(rp_ang)))+(((((linewid/6)/4)*((2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(3)))*(sin(rp_ang)))+(((((linewid/6)/4)*((2))))*(cos(rp_ang))))) \
+        then to M4_xyO+(((((((linewid/6)/4)*(5)))*(cos(rp_ang)))+(((((linewid/6)/4)*((-2))))*((-sin(rp_ang))))),((((((linewid/6)/4)*(5)))*(sin(rp_ang)))+(((((linewid/6)/4)*((-2))))*(cos(rp_ang))))) \
+        then to M4_xyO+((((((linewid/6)/4)*(6)))*(cos(rp_ang))),(((((linewid/6)/4)*(6)))*(sin(rp_ang)))) \
+        then to last line.end   # This could be replaced for obtuse directions:
+     [box invis wid (linewid/6)*2/2 ht (linewid/6)*6/2] at 2nd last line.c
+     }
+ line invis from M4S to M4E ;   {"$R$" \
+     at last [].e ljust };  
+L4:line  down linewid/2 then  left 3*linewid
+D2:        
+  
+  line invis  up .75*linewid
+  rpoint__
+  
+   
+  {            M4_s: last line.start; M4_e: last line.end
+     line from M4_s to 0.5 between M4_s and M4_e \
+      chop 0 chop sqrt(3)*linewid/6/2/2
+    
+  
+  
+  
+             
+    { line from Here+(0,0) \
+             to Here+(((0+linewid/6/2)*((-sin(rp_ang)))),((0+linewid/6/2)*(cos(rp_ang)))) \
+        then to Here+(((sqrt(3)*linewid/6/2-linethick *(scale/72.27)/2)*(cos(rp_ang))),((sqrt(3)*linewid/6/2-linethick *(scale/72.27)/2)*(sin(rp_ang)))) \
+        then to Here+(((0-linewid/6/2)*((-sin(rp_ang)))),((0-linewid/6/2)*(cos(rp_ang)))) \
+        then to Here+(0,0)   fill 0}
+    
+    
+    move to Here+(((sqrt(3)*linewid/6/2)*(cos(rp_ang))),((sqrt(3)*linewid/6/2)*(sin(rp_ang)))) 
+  
+     { line from      Here+(((-linewid/6/2-(linethick *(scale/72.27))*(sqrt(3)-1)/2)*((-sin(rp_ang)))),((-linewid/6/2-(linethick *(scale/72.27))*(sqrt(3)-1)/2)*(cos(rp_ang)))) \
+       to Here+(((linewid/6/2+(linethick *(scale/72.27))*(sqrt(3)-1)/2)*((-sin(rp_ang)))),((linewid/6/2+(linethick *(scale/72.27))*(sqrt(3)-1)/2)*(cos(rp_ang))))  }
+      
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+      
+     line from 0.5 between M4_s and M4_e to M4_e \
+      chop sqrt(3)*linewid/6/2 /2 chop 0
+  }
+  
+   { [ box invis wid linewid/6+linethick *(scale/72.27)*sqrt(3) ht sqrt(3)*linewid/6/2+linethick *(scale/72.27) + 0
+     ] at Here+(((rp_len/2+0/2)*(cos(rp_ang))),((rp_len/2+0/2)*(sin(rp_ang)))) }
+ line invis to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang))))
+
+L5:line  up .5*linewid
+C2:circle radius .03 with .c at O-(0,.5*linewid);
+L1:line invis from C2.e  right 1.25*linewid
+  rpoint__
+  
+   
+        M4Start: last line.start; M4End: last line.end
+  line  to (((L5.start.x-M4Start.x)*(L5.start.y-L5.end.y)-(L5.start.y-M4Start.y)*(L5.start.x-L5.end.x))/\
+   ((M4End.x-M4Start.x)*(L5.start.y-L5.end.y)-(M4End.y-M4Start.y)*(L5.start.x-L5.end.x)) between M4Start and M4End) \
+      chop 0 chop linewid/12-(linethick *(scale/72)/2)
+    move to Here+(((-(linethick *(scale/72)/2))*(cos(rp_ang))),((-(linethick *(scale/72)/2))*(sin(rp_ang))))
+    arc  cw to Here+(((2*linewid/12)*(cos(rp_ang))),((2*linewid/12)*(sin(rp_ang)))) \
+      with .c at Here+(((linewid/12)*(cos(rp_ang))),((linewid/12)*(sin(rp_ang))))
+    move to Here+(((-(linethick *(scale/72)/2))*(cos(rp_ang))),((-(linethick *(scale/72)/2))*(sin(rp_ang))))
+
+  line  to M4End ;
+move  down .75*linewid;
+D3:        
+  
+  line invis  up .75*linewid
+  rpoint__
+  
+   
+  {            M4_s: last line.start; M4_e: last line.end
+     line from M4_s to 0.5 between M4_s and M4_e \
+      chop 0 chop sqrt(3)*linewid/6/2/2
+    
+  
+  
+  
+             
+    { line from Here+(0,0) \
+             to Here+(((0+linewid/6/2)*((-sin(rp_ang)))),((0+linewid/6/2)*(cos(rp_ang)))) \
+        then to Here+(((sqrt(3)*linewid/6/2-linethick *(scale/72.27)/2)*(cos(rp_ang))),((sqrt(3)*linewid/6/2-linethick *(scale/72.27)/2)*(sin(rp_ang)))) \
+        then to Here+(((0-linewid/6/2)*((-sin(rp_ang)))),((0-linewid/6/2)*(cos(rp_ang)))) \
+        then to Here+(0,0)   fill 0}
+    
+    
+    move to Here+(((sqrt(3)*linewid/6/2)*(cos(rp_ang))),((sqrt(3)*linewid/6/2)*(sin(rp_ang)))) 
+  
+     { line from      Here+(((-linewid/6/2-(linethick *(scale/72.27))*(sqrt(3)-1)/2)*((-sin(rp_ang)))),((-linewid/6/2-(linethick *(scale/72.27))*(sqrt(3)-1)/2)*(cos(rp_ang)))) \
+       to Here+(((linewid/6/2+(linethick *(scale/72.27))*(sqrt(3)-1)/2)*((-sin(rp_ang)))),((linewid/6/2+(linethick *(scale/72.27))*(sqrt(3)-1)/2)*(cos(rp_ang))))  }
+      
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+      
+     line from 0.5 between M4_s and M4_e to M4_e \
+      chop sqrt(3)*linewid/6/2 /2 chop 0
+  }
+  
+   { [ box invis wid linewid/6+linethick *(scale/72.27)*sqrt(3) ht sqrt(3)*linewid/6/2+linethick *(scale/72.27) + 0
+     ] at Here+(((rp_len/2+0/2)*(cos(rp_ang))),((rp_len/2+0/2)*(sin(rp_ang)))) }
+ line invis to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang))))
+
+L6:line  up .5*linewid
+D4:        
+  
+  line invis  up .75*linewid
+  rpoint__
+  
+   
+  {            M4_s: last line.start; M4_e: last line.end
+     line from M4_s to 0.5 between M4_s and M4_e \
+      chop 0 chop sqrt(3)*linewid/6/2/2
+    
+  
+  
+  
+             
+    { line from Here+(0,0) \
+             to Here+(((0+linewid/6/2)*((-sin(rp_ang)))),((0+linewid/6/2)*(cos(rp_ang)))) \
+        then to Here+(((sqrt(3)*linewid/6/2-linethick *(scale/72.27)/2)*(cos(rp_ang))),((sqrt(3)*linewid/6/2-linethick *(scale/72.27)/2)*(sin(rp_ang)))) \
+        then to Here+(((0-linewid/6/2)*((-sin(rp_ang)))),((0-linewid/6/2)*(cos(rp_ang)))) \
+        then to Here+(0,0)   fill 0}
+    
+    
+    move to Here+(((sqrt(3)*linewid/6/2)*(cos(rp_ang))),((sqrt(3)*linewid/6/2)*(sin(rp_ang)))) 
+  
+     { line from      Here+(((-linewid/6/2-(linethick *(scale/72.27))*(sqrt(3)-1)/2)*((-sin(rp_ang)))),((-linewid/6/2-(linethick *(scale/72.27))*(sqrt(3)-1)/2)*(cos(rp_ang)))) \
+       to Here+(((linewid/6/2+(linethick *(scale/72.27))*(sqrt(3)-1)/2)*((-sin(rp_ang)))),((linewid/6/2+(linethick *(scale/72.27))*(sqrt(3)-1)/2)*(cos(rp_ang))))  }
+      
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+      
+     line from 0.5 between M4_s and M4_e to M4_e \
+      chop sqrt(3)*linewid/6/2 /2 chop 0
+  }
+  
+   { [ box invis wid linewid/6+linethick *(scale/72.27)*sqrt(3) ht sqrt(3)*linewid/6/2+linethick *(scale/72.27) + 0
+     ] at Here+(((rp_len/2+0/2)*(cos(rp_ang))),((rp_len/2+0/2)*(sin(rp_ang)))) }
+ line invis to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang))))
+
 .PE

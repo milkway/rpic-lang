@@ -3022,42 +3022,14 @@ fn block_mutating_var_assignments_update_inherited_vars() {
 
 #[test]
 fn figuras_examples_compile() {
-    // a few of André Leite's circuit_macros figures (examples/figuras/),
-    // adapted with the compatibility shim — they must keep compiling/drawing.
+    // a few of André Leite's figures drawn with raw primitives
+    // (examples/figuras/) — they must keep compiling/drawing.
     for src in [
         include_str!("../../../../examples/figuras/fig01.pic"),
         include_str!("../../../../examples/figuras/fig36.pic"),
         include_str!("../../../../examples/figuras/fig40.pic"),
     ] {
         let d = eval(&parse(src).unwrap()).unwrap();
-        assert!(!d.shapes.is_empty());
-    }
-}
-
-#[test]
-fn figuras_element_examples_compile() {
-    // André Leite's circuit_macros figures that use the *element API*
-    // (resistor(dir len), bi_tr, opamp, …). These render with the circuit
-    // library (-c) plus the compatibility shim, which reuses the native
-    // element geometry. The shim is `copy`-d in by each file; here we splice
-    // it in directly and prepend the circuit library.
-    let shim = include_str!("../../../../examples/figuras/circuit_macros.pic");
-    for body in [
-        include_str!("../../../../examples/figuras/fig21.pic"),
-        include_str!("../../../../examples/figuras/fig23.pic"),
-        include_str!("../../../../examples/figuras/fig26.pic"),
-        include_str!("../../../../examples/figuras/fig27.pic"),
-        include_str!("../../../../examples/figuras/fig28.pic"),
-        include_str!("../../../../examples/figuras/fig30.pic"),
-        include_str!("../../../../examples/figuras/fig33.pic"),
-        include_str!("../../../../examples/figuras/fig45.pic"),
-        include_str!("../../../../examples/figuras/fig46.pic"),
-        include_str!("../../../../examples/figuras/fig09.pic"),
-        include_str!("../../../../examples/figuras/fig11.pic"),
-    ] {
-        let body = body.replace("copy \"circuit_macros.pic\"", shim);
-        let src = format!("{}\n{}", crate::CIRCUITS, body);
-        let d = eval(&parse(&src).unwrap()).unwrap();
         assert!(!d.shapes.is_empty());
     }
 }

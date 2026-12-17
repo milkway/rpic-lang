@@ -135,8 +135,7 @@ dot at (0.35, 0) colored "red" rad 0.05
 - Behaves as a normal (tiny) closed object: anchors, `at`/`with`, `class`,
   fills; dots count as **circles** for ordinals (`last circle`).
 - Contextual: `dot = 2` stays an ordinary assignment. The circuit library's
-  `dot(P)` macro was retired in favor of the primitive; the figuras
-  compatibility shim keeps its own local macro.
+  `dot(P)` macro was retired in favor of the primitive.
 
 ## Class Hooks
 

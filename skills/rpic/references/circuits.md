@@ -55,8 +55,8 @@ Bin: B - (1.2, 0)                       # name the far end: macro arguments are 
 resistor(B, Bin); "Rb" above at (0.5 between B and Bin) + (0, 0.18)
 ```
 
-For pins as **labels** (`Q1.B`, `Q1.C`) use the circuit_macros compatibility shim
-(`examples/figuras/circuit_macros.pic` in the engine repo), which wraps devices as blocks.
+For pins as **labels** (`Q1.B`, `Q1.C`) wrap the device in a block (`Q1: [ npn(...); B: ...; C: ... ]`),
+or draw a Circuit_macros source directly: `rpic -I <circuit-macros dir> svg.m4 fig.m4`.
 
 ## Composition patterns
 

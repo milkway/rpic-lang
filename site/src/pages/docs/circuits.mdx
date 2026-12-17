@@ -68,10 +68,9 @@ line up 0.25 from (gColl_x, gColl_y); "C" above at last line.end
 line down 0.25 from (gEmit_x, gEmit_y); "E" below at last line.end
 .PE`} />
 
-The circuit_macros compatibility shim goes further and wraps devices as
-[blocks](/docs/blocks) exposing pins as labels (`Q1.B`, `Q1.C`, `Q1.E`) —
-reading [its source](https://github.com/milkway/rpic-lang/blob/main/examples/figuras/circuit_macros.pic)
-is a masterclass in block composition.
+To draw a figure written for circuit_macros itself, with its own elements
+and their pins (`Q1.B`, `Q1.C`, `Q1.E`), give rpic the m4 source: see
+[Circuit_macros sources](/docs/circuit-macros).
 
 ## With texlabels
 

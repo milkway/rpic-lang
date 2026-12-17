@@ -1,20 +1,136 @@
-copy "circuit_macros.pic"
+# Generated from fig11.m4 by expand.sh (Circuit_macros 10.8 under svg.m4).
+# Edit the .m4, not this file.
 .PS
 texlabels = 1
-include(libcct.m4)
-include(libgen.m4)
-cct_init
+
+
+# cct_init Version 10.8: SVG m4 macro settings.
+  
+  # gen_init Version 10.8: SVG m4 macro settings.
+  
+
+  define rpoint__ {
+    rp_wid = last line.end.x-last line.start.x
+    rp_ht = last line.end.y-last line.start.y
+    rp_len = sqrt(abs((rp_wid)^2+(rp_ht)^2)); move to last line.start
+    rp_ang = atan2(rp_ht,rp_wid) }
+
+  rtod_ = 57.295779513082323;  dtor_ = 0.017453292519943295
+  twopi_ = 6.2831853071795862;  pi_ = (twopi_/2)
+  rp_ang = 0;  right
+  define dpictools_ {0}
+  define copydpictools_ {if "$1"=="" then { copy "dpictools.pic";} \
+    else { copy "$1/dpictools.pic"; } }
+  
+  linethick = 0.8
+  arrowwid = 0.05*scale; arrowht = 0.1*scale
+  
+  
+  # gen_init end
+
+  
+
+# cct_init end
+
 linethick=linethick*(1.5)
-dimen_=dimen_*.75
+linewid=linewid*.75
 O:(0,0)
-X:line -> from O-(.5*dimen_,-.5*dimen_) right_ 2*dimen_; "$h$" above;
-Y:line -> from O-(.5*dimen_,-.5*dimen_) down_ 2*dimen_; "$v$" rjust;
+X:line -> from O-(.5*linewid,-.5*linewid)  right 2*linewid; "$h$" above;
+Y:line -> from O-(.5*linewid,-.5*linewid)  down 2*linewid; "$v$" rjust;
 "$0$" at X.start above rjust
 linethick=linethick*(.75)
-B1: box ht 3*dimen_ wid 4.5*dimen_ with .nw at O;
-B2: box ht 1*dimen_ wid 1.5*dimen_ with .nw at O+(1.5*dimen_,-1*dimen_);
-dimension_(from B1.ne to B1.se,.5,$V$,14bp__);
-dimension_(from B2.ne+(1.5*dimen_,0) to B2.se+(1.5*dimen_,0),.2,$\beta V$,14bp__);
-dimension_(from B1.sw to B1.se,-.4,$H$,20bp__);
-dimension_(from B2.sw-(0,1*dimen_) to B2.se-(0,1*dimen_),-.15,$\alpha H$,20bp__);
+B1: box ht 3*linewid wid 4.5*linewid with .nw at O;
+B2: box ht 1*linewid wid 1.5*linewid with .nw at O+(1.5*linewid,-1*linewid);
+line invis from B1.ne to B1.se
+  rpoint__
+  
+    ; {
+      if (.5) != 0 then {
+     m4toff = sign(.5)*3.6*(scale/72)
+     {move to Here+(((m4toff)*((-sin(rp_ang)))),((m4toff)*(cos(rp_ang))))
+    S_dimen_: line to Here+(((.5)*((-sin(rp_ang)))),((.5)*(cos(rp_ang))))}
+     {move to Here+((((rp_len)*(cos(rp_ang)))+((m4toff)*((-sin(rp_ang))))),(((rp_len)*(sin(rp_ang)))+((m4toff)*(cos(rp_ang)))))
+    E_dimen_: line to Here+(((.5)*((-sin(rp_ang)))),((.5)*(cos(rp_ang))))}
+     move to Here+(((.5)*((-sin(rp_ang)))),((.5)*(cos(rp_ang))))
+    AS_C: Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang)))) }
+  if (rp_len -(14*(scale/72))) > 2*arrowht then {
+      { AS_dimen_: line <- to Here+((((rp_len -(14*(scale/72)))/2)*(cos(rp_ang))),(((rp_len -(14*(scale/72)))/2)*(sin(rp_ang))))
+        move to Here+((((14*(scale/72)))*(cos(rp_ang))),(((14*(scale/72)))*(sin(rp_ang))))
+        AE_dimen_: line -> \
+          to Here+((((rp_len -(14*(scale/72)))/2)*(cos(rp_ang))),(((rp_len -(14*(scale/72)))/2)*(sin(rp_ang)))) }
+    } else {
+      { AS_dimen_: arrow from Here+(((-arrowht*1.5)*(cos(rp_ang))),((-arrowht*1.5)*(sin(rp_ang)))) to Here
+        AE_dimen_: arrow from Here+(((rp_len+arrowht*1.5)*(cos(rp_ang))),((rp_len+arrowht*1.5)*(sin(rp_ang)))) to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang)))) }
+    }
+  "$V$" at Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang))))
+  };
+line invis from B2.ne+(1.5*linewid,0) to B2.se+(1.5*linewid,0)
+  rpoint__
+  
+    ; {
+      if (.2) != 0 then {
+     m4toff = sign(.2)*3.6*(scale/72)
+     {move to Here+(((m4toff)*((-sin(rp_ang)))),((m4toff)*(cos(rp_ang))))
+    S_dimen_: line to Here+(((.2)*((-sin(rp_ang)))),((.2)*(cos(rp_ang))))}
+     {move to Here+((((rp_len)*(cos(rp_ang)))+((m4toff)*((-sin(rp_ang))))),(((rp_len)*(sin(rp_ang)))+((m4toff)*(cos(rp_ang)))))
+    E_dimen_: line to Here+(((.2)*((-sin(rp_ang)))),((.2)*(cos(rp_ang))))}
+     move to Here+(((.2)*((-sin(rp_ang)))),((.2)*(cos(rp_ang))))
+    AS_C: Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang)))) }
+  if (rp_len -(14*(scale/72))) > 2*arrowht then {
+      { AS_dimen_: line <- to Here+((((rp_len -(14*(scale/72)))/2)*(cos(rp_ang))),(((rp_len -(14*(scale/72)))/2)*(sin(rp_ang))))
+        move to Here+((((14*(scale/72)))*(cos(rp_ang))),(((14*(scale/72)))*(sin(rp_ang))))
+        AE_dimen_: line -> \
+          to Here+((((rp_len -(14*(scale/72)))/2)*(cos(rp_ang))),(((rp_len -(14*(scale/72)))/2)*(sin(rp_ang)))) }
+    } else {
+      { AS_dimen_: arrow from Here+(((-arrowht*1.5)*(cos(rp_ang))),((-arrowht*1.5)*(sin(rp_ang)))) to Here
+        AE_dimen_: arrow from Here+(((rp_len+arrowht*1.5)*(cos(rp_ang))),((rp_len+arrowht*1.5)*(sin(rp_ang)))) to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang)))) }
+    }
+  "$\beta V$" at Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang))))
+  };
+line invis from B1.sw to B1.se
+  rpoint__
+  
+    ; {
+      if (-.4) != 0 then {
+     m4toff = sign(-.4)*3.6*(scale/72)
+     {move to Here+(((m4toff)*((-sin(rp_ang)))),((m4toff)*(cos(rp_ang))))
+    S_dimen_: line to Here+(((-.4)*((-sin(rp_ang)))),((-.4)*(cos(rp_ang))))}
+     {move to Here+((((rp_len)*(cos(rp_ang)))+((m4toff)*((-sin(rp_ang))))),(((rp_len)*(sin(rp_ang)))+((m4toff)*(cos(rp_ang)))))
+    E_dimen_: line to Here+(((-.4)*((-sin(rp_ang)))),((-.4)*(cos(rp_ang))))}
+     move to Here+(((-.4)*((-sin(rp_ang)))),((-.4)*(cos(rp_ang))))
+    AS_C: Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang)))) }
+  if (rp_len -(20*(scale/72))) > 2*arrowht then {
+      { AS_dimen_: line <- to Here+((((rp_len -(20*(scale/72)))/2)*(cos(rp_ang))),(((rp_len -(20*(scale/72)))/2)*(sin(rp_ang))))
+        move to Here+((((20*(scale/72)))*(cos(rp_ang))),(((20*(scale/72)))*(sin(rp_ang))))
+        AE_dimen_: line -> \
+          to Here+((((rp_len -(20*(scale/72)))/2)*(cos(rp_ang))),(((rp_len -(20*(scale/72)))/2)*(sin(rp_ang)))) }
+    } else {
+      { AS_dimen_: arrow from Here+(((-arrowht*1.5)*(cos(rp_ang))),((-arrowht*1.5)*(sin(rp_ang)))) to Here
+        AE_dimen_: arrow from Here+(((rp_len+arrowht*1.5)*(cos(rp_ang))),((rp_len+arrowht*1.5)*(sin(rp_ang)))) to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang)))) }
+    }
+  "$H$" at Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang))))
+  };
+line invis from B2.sw-(0,1*linewid) to B2.se-(0,1*linewid)
+  rpoint__
+  
+    ; {
+      if (-.15) != 0 then {
+     m4toff = sign(-.15)*3.6*(scale/72)
+     {move to Here+(((m4toff)*((-sin(rp_ang)))),((m4toff)*(cos(rp_ang))))
+    S_dimen_: line to Here+(((-.15)*((-sin(rp_ang)))),((-.15)*(cos(rp_ang))))}
+     {move to Here+((((rp_len)*(cos(rp_ang)))+((m4toff)*((-sin(rp_ang))))),(((rp_len)*(sin(rp_ang)))+((m4toff)*(cos(rp_ang)))))
+    E_dimen_: line to Here+(((-.15)*((-sin(rp_ang)))),((-.15)*(cos(rp_ang))))}
+     move to Here+(((-.15)*((-sin(rp_ang)))),((-.15)*(cos(rp_ang))))
+    AS_C: Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang)))) }
+  if (rp_len -(20*(scale/72))) > 2*arrowht then {
+      { AS_dimen_: line <- to Here+((((rp_len -(20*(scale/72)))/2)*(cos(rp_ang))),(((rp_len -(20*(scale/72)))/2)*(sin(rp_ang))))
+        move to Here+((((20*(scale/72)))*(cos(rp_ang))),(((20*(scale/72)))*(sin(rp_ang))))
+        AE_dimen_: line -> \
+          to Here+((((rp_len -(20*(scale/72)))/2)*(cos(rp_ang))),(((rp_len -(20*(scale/72)))/2)*(sin(rp_ang)))) }
+    } else {
+      { AS_dimen_: arrow from Here+(((-arrowht*1.5)*(cos(rp_ang))),((-arrowht*1.5)*(sin(rp_ang)))) to Here
+        AE_dimen_: arrow from Here+(((rp_len+arrowht*1.5)*(cos(rp_ang))),((rp_len+arrowht*1.5)*(sin(rp_ang)))) to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang)))) }
+    }
+  "$\alpha H$" at Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang))))
+  };
 .PE

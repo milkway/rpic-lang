@@ -1,18 +1,109 @@
-copy "circuit_macros.pic"
+# Generated from fig24.m4 by expand.sh (Circuit_macros 10.8 under svg.m4).
+# Edit the .m4, not this file.
 .PS
 texlabels = 1
-margin = 0.3
-include(libcct.m4)
-cct_init
+
+# cct_init Version 10.8: SVG m4 macro settings.
+  
+  # gen_init Version 10.8: SVG m4 macro settings.
+  
+
+  define rpoint__ {
+    rp_wid = last line.end.x-last line.start.x
+    rp_ht = last line.end.y-last line.start.y
+    rp_len = sqrt(abs((rp_wid)^2+(rp_ht)^2)); move to last line.start
+    rp_ang = atan2(rp_ht,rp_wid) }
+
+  rtod_ = 57.295779513082323;  dtor_ = 0.017453292519943295
+  twopi_ = 6.2831853071795862;  pi_ = (twopi_/2)
+  rp_ang = 0;  right
+  define dpictools_ {0}
+  define copydpictools_ {if "$1"=="" then { copy "dpictools.pic";} \
+    else { copy "$1/dpictools.pic"; } }
+  
+  linethick = 0.8
+  arrowwid = 0.05*scale; arrowht = 0.1*scale
+  
+  
+  # gen_init end
+
+  
+
+# cct_init end
+
 linethick=linethick*(1.5)
-Q1:bi_tr(down_,R,P) with .B at Here
-B:line from Q1.E up_ dimen_/4
-C:line "$V_{cc}$" above from B.end - (dimen_/2,0) to B.end + (dimen_/2,0)
-move to Q1.C; line down_ dimen_/4;
-source(down_ dimen_/2,I); llabel(,1mA,);
-A:line down_ dimen_/4
-line "$V_{ss}$" below from A.end - (dimen_/2,0) to A.end + (dimen_/2,0)
-move to Q1.B; line left_ dimen_/4; down_; dot; rlabel(,V_{en},)
-move to Q1.C; line right_ dimen_/2; up_;dot; rlabel(,V_{sa},)
-line invis from C.start + (0,dimen_/4) to C.end + (0,dimen_/4)
+Q1:  [ line invis  down
+  rpoint__
+  
+   ; M4_xyO: last line.c
+
+    E: last line.start; line from E to M4_xyO+(((((linewid/10)*(-3)))*(cos(rp_ang))),((((linewid/10)*(-3)))*(sin(rp_ang)))) \
+        then to M4_xyO+(((((linewid/10)*(-3)))*(cos(rp_ang))),((((linewid/10)*(-3)))*(sin(rp_ang)))) + (((((linethick *(scale/72))*0.15)*(cos(rp_ang)))+((-(linethick *(scale/72))/3)*((-sin(rp_ang))))),((((linethick *(scale/72))*0.15)*(sin(rp_ang)))+((-(linethick *(scale/72))/3)*(cos(rp_ang)))))
+    C: E+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang)))); line from C to M4_xyO+(((((linewid/10)*(3)))*(cos(rp_ang))),((((linewid/10)*(3)))*(sin(rp_ang)))) \
+        then to M4_xyO+(((((linewid/10)*(3)))*(cos(rp_ang))),((((linewid/10)*(3)))*(sin(rp_ang)))) + ((((-(linethick *(scale/72))*0.15)*(cos(rp_ang)))+((-(linethick *(scale/72))/3)*((-sin(rp_ang))))),(((-(linethick *(scale/72))*0.15)*(sin(rp_ang)))+((-(linethick *(scale/72))/3)*(cos(rp_ang)))))
+  Bulk: line  from M4_xyO+((((((linewid/10)*(-2)))*(cos(rp_ang)))+((((linewid/10)*(-(4))))*((-sin(rp_ang))))),(((((linewid/10)*(-2)))*(sin(rp_ang)))+((((linewid/10)*(-(4))))*(cos(rp_ang))))) \
+         to M4_xyO+((((((linewid/10)*(2)))*(cos(rp_ang)))+((((linewid/10)*(-(4))))*((-sin(rp_ang))))),(((((linewid/10)*(2)))*(sin(rp_ang)))+((((linewid/10)*(-(4))))*(cos(rp_ang)))))
+  B: M4_xyO+(((((linewid/10)*(-(6.5))))*((-sin(rp_ang)))),((((linewid/10)*(-(6.5))))*(cos(rp_ang)))); line from B to M4_xyO+(((((linewid/10)*(-(4))))*((-sin(rp_ang)))),((((linewid/10)*(-(4))))*(cos(rp_ang))))
+  
+
+
+
+
+
+
+
+
+   E0: M4_xyO+(((((linewid/10)*(-(3+(0)*1.5))))*(cos(rp_ang))),((((linewid/10)*(-(3+(0)*1.5))))*(sin(rp_ang))))
+    Em0: line from E0 to M4_xyO+((((((linewid/10)*(-(1.2+(0)*1.5))))*(cos(rp_ang)))+((((linewid/10)*(-(4))))*((-sin(rp_ang))))),(((((linewid/10)*(-(1.2+(0)*1.5))))*(sin(rp_ang)))+((((linewid/10)*(-(4))))*(cos(rp_ang)))))
+    arrow  ht linewid/10*10/6 wid linewid/10*10/9  \
+      from 1/4 between Em0.start and Em0.end \
+      to 3/4 between Em0.start and Em0.end 
+    
+  
+
+
+
+
+
+
+
+
+  C0: M4_xyO+(((((linewid/10)*((3+(0)*1.5))))*(cos(rp_ang))),((((linewid/10)*((3+(0)*1.5))))*(sin(rp_ang))))
+    Cm0: line from C0 to M4_xyO+((((((linewid/10)*((1.2+(0)*1.5))))*(cos(rp_ang)))+((((linewid/10)*(-(4))))*((-sin(rp_ang))))),(((((linewid/10)*((1.2+(0)*1.5))))*(sin(rp_ang)))+((((linewid/10)*(-(4))))*(cos(rp_ang)))))
+    
+    
+  
+  
+  
+  
+  
+  
+  
+  ;  ]  with .B at Here
+B:line from Q1.E  up linewid/4
+C:line "$V_{cc}$" above from B.end - (linewid/2,0) to B.end + (linewid/2,0)
+move to Q1.C; line  down linewid/4;
+line invis  down linewid/2
+  rpoint__
+  
+   
+  { line to Here+(((rp_len/2-(0.25*linewid))*(cos(rp_ang))),((rp_len/2-(0.25*linewid))*(sin(rp_ang))))
+    move to Here+((((0.25*linewid))*(cos(rp_ang))),(((0.25*linewid))*(sin(rp_ang))))
+  { Src_C: circle rad (0.25*linewid)   at Here }
+  {arrow from Here+(((-(0.25*linewid)*3/4)*(cos(rp_ang))),((-(0.25*linewid)*3/4)*(sin(rp_ang)))) \
+          to Here+((((0.25*linewid)*3/4)*(cos(rp_ang))),(((0.25*linewid)*3/4)*(sin(rp_ang))))}
+  line from Here+((((0.25*linewid))*(cos(rp_ang))),(((0.25*linewid))*(sin(rp_ang)))) \
+          to Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang))))}
+  {[box invis wid (0.25*linewid)*2 ht (0.25*linewid)*2] at Here+(((rp_len/2)*(cos(rp_ang))),((rp_len/2)*(sin(rp_ang))))}
+  line to Here+(((rp_len)*(cos(rp_ang))),((rp_len)*(sin(rp_ang)))) invis ;   {"$1mA$" \
+     at last [].e ljust };  ;
+A:line  down linewid/4
+line "$V_{ss}$" below from A.end - (linewid/2,0) to A.end + (linewid/2,0)
+move to Q1.B; line  left linewid/4;  down; [       circle rad (0.04*linewid) fill 0     ] at Here
+  move to last [];   {"$V_{en}$" \
+     at last [].l rjust };  
+move to Q1.C; line  right linewid/2;  up;[       circle rad (0.04*linewid) fill 0     ] at Here
+  move to last [];   {"$V_{sa}$" \
+     at last [].r ljust };  
+line invis from C.start + (0,linewid/4) to C.end + (0,linewid/4)
 .PE
