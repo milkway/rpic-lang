@@ -4092,3 +4092,21 @@ fn long_position_chains_are_refused_not_overflowed() {
     let src = format!("print Here{}", "+Here".repeat(10_000));
     assert!(parse(&src).is_err());
 }
+
+#[test]
+fn subscripts_round_to_the_nearest_integer_like_dpic() {
+    // dpic oracle: d[1.4] is d[1], d[1.5] is d[2], d[0.5] is d[1],
+    // d[-1.5] is d[-2]; an assignment rounds the same way, and so do
+    // labels and each index of a multiple subscript.
+    let d = draw(
+        "d[1] = 5; d[2] = 7; i = 2.5; d[i] = 9; d[-1.5] = 4; d[-0.4] = 6\n\
+         h[1,2] = 3\n\
+         A[1]: box\n\
+         print sprintf(\"%g %g %g %g %g\", d[1.4], d[1.5], d[2.49], d[0.5], d[3])\n\
+         print sprintf(\"%g %g %g %g\", d[2], d[-2], d[0], h[1.2,1.6])\n\
+         print A[0.6].wid",
+    );
+    assert_eq!(d.diagnostics, ["5 7 7 5 9", "7 4 6 3", "0.75"]);
+    let e = crate::compile("d[1] = 5; print d[-0.5]").unwrap_err();
+    assert!(e.to_string().contains("d[-1]"), "{e}");
+}

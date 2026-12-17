@@ -3,6 +3,16 @@
 
 use super::*;
 
+/// A subscript as it names a variable or label. dpic rounds it to the
+/// nearest integer, halves away from zero: `d[1.5]` is `d[2]`, `d[-0.5]` is
+/// `d[-1]`. Circuit_macros' lib3D sorts with a midpoint index (`d[(lo+hi)/2]`)
+/// and relies on it.
+fn subscript_text(v: f64) -> String {
+    let r = v.round();
+    // `-0.4` rounds to negative zero, which must name the same element as 0.
+    fmt_num(if r == 0.0 { 0.0 } else { r })
+}
+
 impl State {
     // ---- positions & places ------------------------------------------------
 
@@ -162,11 +172,11 @@ impl State {
             Some(Expr::Index(items)) => {
                 let mut parts = Vec::with_capacity(items.len());
                 for e in items {
-                    parts.push(fmt_num(self.eval_expr(e)?));
+                    parts.push(subscript_text(self.eval_expr(e)?));
                 }
                 Ok(format!("{name}[{}]", parts.join(",")))
             }
-            Some(e) => Ok(format!("{name}[{}]", fmt_num(self.eval_expr(e)?))),
+            Some(e) => Ok(format!("{name}[{}]", subscript_text(self.eval_expr(e)?))),
             None => Ok(name.to_string()),
         }
     }
