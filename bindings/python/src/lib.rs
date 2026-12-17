@@ -487,6 +487,14 @@ fn compile<'py>(
         }
     }
     out.set_item("warnings", warnings)?;
+    // Present only when something was skipped (#481), like the JSON bundle.
+    if !d.notes.is_empty() {
+        let notes = PyList::empty(py);
+        for n in &d.notes {
+            notes.append(diagnostic_dict(py, n)?)?;
+        }
+        out.set_item("notes", notes)?;
+    }
     let objects = PyList::empty(py);
     for (i, g) in rpic_core::svg::object_geometries(&d).iter().enumerate() {
         let obj = PyDict::new(py);

@@ -2649,6 +2649,7 @@ mod tests {
             diagnostics: Vec::new(),
             passthrough: Vec::new(),
             warnings: Vec::new(),
+            notes: Vec::new(),
             vars: Vec::new(),
             shape_labels: vec![None],
             shape_blocks: vec![None],

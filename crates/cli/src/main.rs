@@ -568,6 +568,14 @@ fn emit_diagnostics(d: &rpic_core::Drawing) {
     for line in &d.diagnostics {
         eprintln!("{line}");
     }
+    for n in &d.notes {
+        let place = match (&n.file, n.line) {
+            (Some(f), Some(l)) => format!("{f}:{l}: "),
+            (None, Some(l)) => format!("line {l}: "),
+            _ => String::new(),
+        };
+        eprintln!("note: {place}{} ({})", n.message, n.kind);
+    }
 }
 
 fn print_help() {

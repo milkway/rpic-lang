@@ -161,6 +161,7 @@ pub fn eval_with_limits(pic: &Picture, limits: EvalLimits) -> ER<Drawing> {
         diagnostics: st.diagnostics,
         passthrough: pic.passthrough.clone(),
         warnings: st.warnings,
+        notes: st.notes,
         rescale: 1.0,
     };
     apply_ps_size(&mut d, want_w, want_h);
@@ -703,6 +704,7 @@ struct State {
     anim_scroll: bool,
     diagnostics: Vec<String>,
     warnings: Vec<Diagnostic>,
+    notes: Vec<Diagnostic>,
     anim_cursor: f64,
     anim_end: HashMap<usize, f64>,
     limits: EvalLimits,
@@ -853,6 +855,7 @@ impl State {
             anim_scroll: false,
             diagnostics: Vec::new(),
             warnings: Vec::new(),
+            notes: Vec::new(),
             anim_cursor: 0.0,
             anim_end: HashMap::new(),
             limits,
@@ -950,6 +953,29 @@ impl State {
                 span,
                 call_site,
             } => self.labelled_call(label, body, span.as_ref(), call_site.as_deref())?,
+            Stmt::Skipped { directive, span } => {
+                // Said once per place in the source: a loop body would
+                // otherwise repeat it on every turn.
+                let (message, hint) = if *directive == "sh" {
+                    (
+                        "`sh` was skipped: rpic never runs a shell command",
+                        "remove it, or run the command before calling rpic",
+                    )
+                } else {
+                    (
+                        "`command` was skipped: rpic never copies raw text into its output",
+                        "style text with `bold`, `italic`, `mono`, `font` or a `<tspan>` \
+                         in the string; shapes with `class`",
+                    )
+                };
+                let mut note = Diagnostic::new("skipped_directive", message).hint(hint);
+                if let Some(span) = span {
+                    note = note.at(span.clone());
+                }
+                if !self.notes.contains(&note) {
+                    self.notes.push(note);
+                }
+            }
             Stmt::Group(stmts) => {
                 let (pos, dir) = (self.pos, self.dir);
                 self.eval_stmts(stmts)?;

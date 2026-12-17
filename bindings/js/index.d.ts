@@ -239,6 +239,12 @@ export interface Bundle {
   diagnostics: string[];
   /** non-fatal compiler warnings for accepted but suspicious input */
   warnings: Diagnostic[];
+  /**
+   * Things to know that are not problems: a dpic directive accepted and not
+   * carried out (`sh`, `command`; kind `skipped_directive`). Present only
+   * when there is one.
+   */
+  notes?: Diagnostic[];
   /** per-object geometry, index-aligned with the `<g id="sN">` groups */
   objects: ObjectGeometry[];
   /** named places (`Label: position`) in SVG user units. Present only when the source defines some. */
