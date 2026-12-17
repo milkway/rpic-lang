@@ -321,6 +321,24 @@ function geoWasm() {
   return wasm;
 }
 
+/**
+ * `text` (whole lines the host adds) put where pic will read it, and how
+ * many lines the caller's own text moved down. pic reads nothing before
+ * `.PS`, so with a `.PS` in the source the added lines go right after it:
+ * the `.PS` line is lifted to the top and the lines up to it are blanked
+ * (they were not read anyway), which keeps the shift uniform — every line
+ * of the caller's text moves down by the same count.
+ */
+function lead(text, src) {
+  const added = (text.match(/\n/g) ?? []).length;
+  const lines = src.split('\n');
+  const ps = lines.findIndex((l) => /^\.PS(?![A-Za-z])/.test(l));
+  if (ps < 0) return [text + src, added];
+  const head = lines[ps];
+  for (let i = 0; i <= ps; i++) lines[i] = '';
+  return [`${head}\n${text}${lines.join('\n')}`, added + 1];
+}
+
 /** One native pass, diagnostics re-based by `k` lines. */
 function geoPass(src, k, geoOpts, opts) {
   const out = JSON.parse(geoWasm().compile_geo(src, !!opts.circuits, !!opts.texlabels, JSON.stringify(geoOpts)));
@@ -378,13 +396,12 @@ function prelude(registration, canvas, feats) {
  */
 function compileWithFeatures(src, feats, base, opts) {
   const names = new Set(feats.map((f) => f.name));
-  const k = feats.length;
-  const placeholders = feats.map((f) => `${f.name}: (0, 0)\n`).join('');
+  const [probe, k] = lead(feats.map((f) => `${f.name}: (0, 0)\n`).join(''), src);
   // which names does the source define? their definitions sit after the
   // placeholder lines (a span is relative to the caller's text + prelude)
   let scene;
   try {
-    scene = compile(placeholders + src, {
+    scene = compile(probe, {
       circuits: opts.circuits,
       texlabels: opts.texlabels,
       preludes: opts.preludes,
@@ -407,10 +424,10 @@ function compileWithFeatures(src, feats, base, opts) {
   // after any prelude, and would clobber a prelude's definition (last
   // label wins); the source's own definitions need none either.
   const holders = inject.map((f) => `${f.name}: (0, 0)\n`).join('');
-  const first = geoPass(holders + src, inject.length, { ...base, features: own }, opts);
+  const first = geoPass(...lead(holders, src), { ...base, features: own }, opts);
   if (!inject.length) return first;
   const pre = prelude(first.registration, first.canvas, inject);
-  const out = geoPass(pre + src, inject.length, { ...base, features: feats }, opts);
+  const out = geoPass(...lead(pre, src), { ...base, features: feats }, opts);
   if (first.registration.method === 'anchor' && first.registration.control_points === 0) {
     // the injected features were placed *by* the declared values; the second
     // pass's "declared values ignored" would blame the source

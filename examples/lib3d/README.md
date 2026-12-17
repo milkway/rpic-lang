@@ -13,8 +13,8 @@ native 2D primitives.
 ## Use
 
 ```pic
-copy "lib3d.pic"
 .PS
+copy "lib3d.pic"
 setview(35, 20)          # azimuth, elevation in degrees (optional 3rd: roll)
 axis3D(2)                # labelled x / y / z axes
 box3D(1.4, 1, 0.8)       # wireframe box from the origin to (a, b, c)

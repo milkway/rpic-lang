@@ -157,6 +157,29 @@ def _rebase(out: dict, k: int) -> dict:
     return out
 
 
+_PS_LINE = re.compile(r"\.PS(?![A-Za-z])")
+
+
+def _lead(text: str, src: str) -> tuple[str, int]:
+    """``text`` (whole lines the host adds) put where pic will read it, and
+    how many lines the caller's own text moved down.
+
+    pic reads nothing before ``.PS``, so with a ``.PS`` in the source the
+    added lines go right after it: the ``.PS`` line is lifted to the top and
+    the lines up to it are blanked (they were not read anyway), which keeps
+    the shift uniform.
+    """
+    added = text.count("\n")
+    lines = src.split("\n")
+    ps = next((i for i, line in enumerate(lines) if _PS_LINE.match(line)), None)
+    if ps is None:
+        return text + src, added
+    head = lines[ps]
+    for i in range(ps + 1):
+        lines[i] = ""
+    return head + "\n" + text + "\n".join(lines), added + 1
+
+
 def _compile(src: str, k: int, **kwargs: Any) -> dict:
     """``_native.geo_compile`` with diagnostics re-based by ``k`` lines."""
     try:
@@ -206,13 +229,12 @@ def _compile_with_features(src: str, feats: list[_Feature], kwargs: dict) -> dic
     injected — placed by the registration of a first pass — as places or
     invisible boxes, then everything is georeferenced together."""
     names = [f[0] for f in feats]
-    k = len(feats)
-    placeholders = "".join(f"{n}: (0, 0)\n" for n in names)
+    probe, k = _lead("".join(f"{n}: (0, 0)\n" for n in names), src)
     # which names does the source define? their definitions sit after the
     # placeholder lines (a span is relative to the caller's text + prelude)
     compile_kw = {key: kwargs[key] for key in _COMPILE_KEYS if key in kwargs}
     try:
-        sc = _native.scene(placeholders + src, **compile_kw)
+        sc = _native.scene(probe, **compile_kw)
     except CompileError as e:
         _shift(getattr(e, "info", None), k)
         raise
@@ -236,11 +258,11 @@ def _compile_with_features(src: str, feats: list[_Feature], kwargs: dict) -> dic
     # after any prelude, and would clobber a prelude's definition (last
     # label wins); the source's own definitions need none either.
     holders = "".join(f"{f[0]}: (0, 0)\n" for f in inject)
-    first = _compile(holders + src, len(inject), features=own, **kwargs)
+    first = _compile(*_lead(holders, src), features=own, **kwargs)
     if not inject:
         return first
     prelude = _prelude(first["registration"], first["canvas"], inject)
-    out = _compile(prelude + src, prelude.count("\n"), features=feats, **kwargs)
+    out = _compile(*_lead(prelude, src), features=feats, **kwargs)
     if first["registration"]["method"] == "anchor" and first["registration"]["control_points"] == 0:
         # the injected features were placed *by* the declared values; the
         # second pass's "declared values ignored" would blame the source
