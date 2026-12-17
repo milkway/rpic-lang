@@ -77,12 +77,22 @@ resolves to the latest version.
   its south, `below` its north, and a pair the corner (`ljust above` → the
   south-west). Boxes, circles, ellipses and blocks; `with .c at P`, an object
   with no `at`, and unjustified text are as before. rpic centred the object
-  on `P` whatever the text said. No corpus figure used the form.
+  on `P` whatever the text said. No corpus figure used the form. The
+  attributes are read in order, as dpic reads them: a word on an axis
+  already set drops the other axis (`ljust above below` is `below`); a
+  `with` forgets the justification before it, and justification after it
+  takes the anchor's place.
+- The last `at` / `with … at` of an object decides where it goes (dpic);
+  rpic took the first `at`, whatever came later. An `at` written after a
+  `with` keeps that `with`'s anchor.
 - A direction word on a free arc (`arc left`, `arc cw up`, …) follows dpic:
   the centre and the start stay; a word naming the opposite of the way the
   arc would leave turns it the other way round the same centre; the
   direction left behind is the word after the arc's turn. Several words
-  apply one after the other. rpic ignored the word.
+  apply one after the other. rpic ignored the word. A length after the word
+  is the radius (`arc down 1`). Not copied: a `cw`/`ccw` written AFTER a
+  direction word (`arc up cw`) makes dpic start the arc away from the
+  current position; rpic reads it as `arc cw up`.
 - A free arc is placed by `at P` and `with .x at P` (centre, a compass point
   of its circle, `.start`, `.end`), like dpic; both were ignored when the
   arc had no `to`.

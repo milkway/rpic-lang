@@ -4502,3 +4502,101 @@ fn print_rounds_to_six_decimals_like_dpic() {
     // only `print` rounds: a number inside a string keeps its digits
     assert_eq!(out("print sprintf(\"%.9f\", 1/3)"), "0.333333333");
 }
+
+#[test]
+fn placement_reads_its_attributes_in_order_like_dpic() {
+    // dpic oracle for every value (found by review of the first version,
+    // which read each kind of attribute on its own).
+    let out = |src: &str| draw(src).diagnostics.join(" ");
+    let b = |j: &str| out(&format!("B: box wid 2 ht 1 \"a\" {j} at (0,0); print B"));
+    // a word on an axis already set drops the other axis
+    assert_eq!(b("ljust above"), "(1,0.5)");
+    assert_eq!(b("ljust above below"), "(0,-0.5)");
+    assert_eq!(b("ljust above rjust"), "(-1,0)");
+    assert_eq!(b("ljust above ljust"), "(1,0)");
+    assert_eq!(b("ljust above below rjust"), "(-1,-0.5)");
+    assert_eq!(b("ljust rjust above"), "(-1,0.5)");
+    assert_eq!(b("ljust above center"), "(1,0.5)");
+    assert_eq!(
+        out("B: box \"a\" ljust above \"b\" below at (1,1); print B"),
+        "(1,0.75)"
+    );
+    // the last placement decides; an `at` after a `with` keeps its anchor
+    assert_eq!(out("B: box at (1,1) with .c at (2,2); print B"), "(2,2)");
+    assert_eq!(out("B: box at (1,1) at (2,2); print B"), "(2,2)");
+    assert_eq!(out("B: box with .n at (2,2) at (1,1); print B"), "(1,0.75)");
+    // a `with` forgets the justification before it; justification after
+    // it takes the anchor's place
+    assert_eq!(out("B: box \"x\" ljust with .c at (2,2); print B"), "(2,2)");
+    assert_eq!(
+        out("B: box \"x\" ljust with .c at (2,2) at (1,1); print B"),
+        "(1,1)"
+    );
+    assert_eq!(
+        out("B: box with .c at (1,1) \"x\" ljust; print B"),
+        "(1.375,1)"
+    );
+    assert_eq!(
+        out("B: box with .n at (2,2) \"t\" below; print B"),
+        "(2,1.75)"
+    );
+    assert_eq!(
+        out("B: [box] with (0,0) at (2,2) \"t\" ljust; print B"),
+        "(2.375,2)"
+    );
+    // text objects
+    assert_eq!(
+        out("T: \"x\" ljust wid 2 with .c at (1,1); print T"),
+        "(1,1)"
+    );
+    assert_eq!(
+        out("T: \"x\" ljust center wid 2 at (1,1); print T"),
+        "(2.027778,1)"
+    );
+    assert_eq!(
+        out("T: \"x\" wid 2 with .w at (1,1) ljust; print T"),
+        "(2.027778,1)"
+    );
+    assert_eq!(
+        out("T: \"x\" above ljust below at (1,1); print T"),
+        "(1,0.921806)"
+    );
+    // free arcs
+    assert_eq!(
+        out("A: arc at (1,1) with .start at (2,2); print A.start"),
+        "(2,2)"
+    );
+    assert_eq!(
+        out("A: arc with .c at (1,1) \"x\" above; print A"),
+        "(1,1.25)"
+    );
+    assert_eq!(out("A: arc \"x\" above with .c at (1,1); print A"), "(1,1)");
+}
+
+#[test]
+fn a_length_after_an_arcs_direction_word_is_its_radius_like_dpic() {
+    // dpic oracle
+    let out = |src: &str| draw(src).diagnostics.join(" ");
+    assert_eq!(
+        out("arc down 1; print last arc.c; print last arc.end"),
+        "(0,1) (-1,1)"
+    );
+    assert_eq!(out("arc up 1; print last arc.end"), "(1,1)");
+    assert_eq!(out("arc down 1 rad 2; print last arc.end"), "(-2,2)");
+    assert_eq!(out("arc rad 2 down 1; print last arc.end"), "(-1,1)");
+    // the IR says which way the arc is drawn, also when a word reversed it
+    for (src, want) in [
+        ("arc", false),
+        ("arc down", true),
+        ("arc cw", true),
+        ("arc cw up", false),
+    ] {
+        match draw(src).shapes.last().unwrap() {
+            Shape::Arc { cw, a0, a1, .. } => {
+                assert_eq!(*cw, want, "{src}");
+                assert_eq!(a1 < a0, want, "{src}");
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+}

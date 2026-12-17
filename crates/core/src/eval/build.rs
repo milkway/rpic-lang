@@ -777,6 +777,8 @@ impl State {
             .collect();
         let mut free_exit = None;
         let mut moved = Point::ZERO;
+        // the sense the arc is drawn in: a direction word may reverse it
+        let mut drawn_cw = cw;
         // (center, radius, start angle, end angle)
         let (center, r, a0, a1) = if let Some(end) = to {
             // arc from `start` to `to`, optional radius
@@ -826,8 +828,18 @@ impl State {
             let (a0, a1) = arc_angles(center, start, end, cw);
             (center, r, a0, a1)
         } else {
-            // default: a quarter turn from the current heading
-            let r = rad_attr.unwrap_or(self.env_dim(EnvVar::Arcrad)?);
+            // default: a quarter turn from the current heading. dpic: a
+            // length after a direction word is the radius (`arc down 1`),
+            // and the last of it and `rad` decides.
+            let worded = obj.attrs.iter().rev().find_map(|a| match a {
+                Attr::Dim(DimKind::Rad, _) => Some(None),
+                Attr::Direction(_, Some(e)) => Some(Some(e)),
+                _ => None,
+            });
+            let r = match worded {
+                Some(Some(e)) => self.expr_dim(e)?,
+                _ => rad_attr.unwrap_or(self.env_dim(EnvVar::Arcrad)?),
+            };
             let din = dir_unit(self.dir);
             let normal = if cw {
                 Point::new(din.y, -din.x)
@@ -850,6 +862,7 @@ impl State {
                 leaves = quarter_turn(*word, turn_cw);
                 free_exit = Some(leaves);
             }
+            drawn_cw = turn_cw;
             let sweep = if turn_cw { -PI / 2.0 } else { PI / 2.0 };
             let a1 = a0 + sweep;
             // dpic: `at P` / `with .x at P` move the whole arc so that the
@@ -864,28 +877,23 @@ impl State {
                     d
                 }
             };
+            let plan = placement(obj);
             let mut target = None;
-            for a in &obj.attrs {
-                match a {
-                    Attr::At(pos) => {
-                        let off = justified_corner(obj).map_or(Point::ZERO, on_circle);
-                        target = Some((self.eval_pos(pos)?, center + off));
-                        break;
+            if let Some(pos) = plan.pos {
+                let named = match plan.with {
+                    None | Some(WithAnchor::Plain | WithAnchor::Corner(Corner::Center)) => {
+                        Some(center)
                     }
-                    Attr::With { anchor, at } => {
-                        let named = match anchor {
-                            WithAnchor::Plain | WithAnchor::Corner(Corner::Center) => center,
-                            WithAnchor::Corner(Corner::Start) => start,
-                            WithAnchor::Corner(Corner::End) => {
-                                center + Point::new(a1.cos(), a1.sin()) * r
-                            }
-                            WithAnchor::Corner(c) => center + on_circle(*c),
-                            _ => continue,
-                        };
-                        target = Some((self.eval_pos(at)?, named));
-                        break;
+                    Some(WithAnchor::Corner(Corner::Start)) => Some(start),
+                    Some(WithAnchor::Corner(Corner::End)) => {
+                        Some(center + Point::new(a1.cos(), a1.sin()) * r)
                     }
-                    _ => {}
+                    Some(WithAnchor::Corner(c)) => Some(center + on_circle(*c)),
+                    Some(_) => None,
+                };
+                if let Some(named) = named {
+                    let just = plan.corner.map_or(Point::ZERO, on_circle);
+                    target = Some((self.eval_pos(pos)?, named + just));
                 }
             }
             if let Some((p, named)) = target {
@@ -919,7 +927,7 @@ impl State {
                 r,
                 a0,
                 a1,
-                cw,
+                cw: drawn_cw,
                 arrows,
                 style,
                 text,
@@ -1033,8 +1041,10 @@ impl State {
         // X. The last `ljust`/`rjust` and the last `above`/`below` among
         // the strings decide. The ink stays where it was drawn.
         let toff = self.env_dim(EnvVar::Textoffset)?;
-        // the same reading of the words as for a box (`justified_corner`)
-        let (jh, jv) = match justified_corner(obj) {
+        // the same reading of the words as for a box (`placement`)
+        let plan = placement(obj);
+        // `with … at` places the text as written: no move
+        let (jh, jv) = match plan.corner.filter(|_| plan.with.is_none()) {
             Some(Corner::W) => (-1.0, 0.0),
             Some(Corner::E) => (1.0, 0.0),
             Some(Corner::S) => (0.0, 1.0),

@@ -1941,15 +1941,6 @@ impl State {
         Ok(None)
     }
 
-    fn at_of(&mut self, obj: &Object) -> ER<Option<Point>> {
-        for a in &obj.attrs {
-            if let Attr::At(pos) = a {
-                return Ok(Some(self.eval_pos(pos)?));
-            }
-        }
-        Ok(None)
-    }
-
     fn dest_of(&mut self, obj: &Object) -> ER<Option<Point>> {
         for a in &obj.attrs {
             if let Attr::To(pos) = a {
@@ -2042,29 +2033,25 @@ impl State {
         justify: bool,
         corner: impl Fn(Corner, f64, f64) -> Point,
     ) -> ER<Point> {
-        if let Some(at) = self.at_of(obj)? {
-            // dpic: the justification of an object's text says which of
-            // its points `at` names (see `justified_corner`)
-            return Ok(match justified_corner(obj) {
-                Some(c) if justify => at - corner(c, w, h),
-                _ => at,
-            });
-        }
-        for a in &obj.attrs {
-            if let Attr::With { anchor, at } = a {
-                let ap = self.eval_pos(at)?;
-                let off = match anchor {
-                    WithAnchor::Corner(c) => corner(dir_start_end_corner(*c, dir), w, h),
-                    WithAnchor::Pair(x, y) => Point::new(self.expr_dim(x)?, self.expr_dim(y)?),
-                    WithAnchor::Place(_) => {
-                        return err("`with .label` anchors are only valid on blocks");
-                    }
-                    WithAnchor::Plain => Point::ZERO,
-                };
-                return Ok(ap - off);
+        let plan = placement(obj);
+        let Some(pos) = plan.pos else {
+            return Ok(self.pos + dir_unit(dir) * (extent / 2.0));
+        };
+        let p = self.eval_pos(pos)?;
+        let off = match plan.with {
+            None | Some(WithAnchor::Plain) => Point::ZERO,
+            Some(WithAnchor::Corner(c)) => corner(dir_start_end_corner(*c, dir), w, h),
+            Some(WithAnchor::Pair(x, y)) => Point::new(self.expr_dim(x)?, self.expr_dim(y)?),
+            Some(WithAnchor::Place(_)) => {
+                return err("`with .label` anchors are only valid on blocks");
             }
-        }
-        Ok(self.pos + dir_unit(dir) * (extent / 2.0))
+        };
+        // see `placement` for what the justification does here
+        let just = match plan.corner {
+            Some(c) if justify => corner(c, w, h),
+            _ => Point::ZERO,
+        };
+        Ok(p - off - just)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -2078,27 +2065,21 @@ impl State {
         local_center: Point,
         sub: &mut State,
     ) -> ER<Point> {
-        if let Some(at) = self.at_of(obj)? {
-            return Ok(match justified_corner(obj) {
-                Some(c) => at - corner_offset(c, w, h),
-                None => at,
-            });
-        }
-        for a in &obj.attrs {
-            if let Attr::With { anchor, at } = a {
-                let ap = self.eval_pos(at)?;
-                let off = match anchor {
-                    WithAnchor::Corner(c) => corner_offset(dir_start_end_corner(*c, dir), w, h),
-                    WithAnchor::Pair(x, y) => {
-                        Point::new(self.expr_dim(x)?, self.expr_dim(y)?) - local_center
-                    }
-                    WithAnchor::Place(place) => sub.place_point(place)? - local_center,
-                    WithAnchor::Plain => Point::ZERO,
-                };
-                return Ok(ap - off);
+        let plan = placement(obj);
+        let Some(pos) = plan.pos else {
+            return Ok(self.pos + dir_unit(dir) * (extent / 2.0));
+        };
+        let p = self.eval_pos(pos)?;
+        let off = match plan.with {
+            None | Some(WithAnchor::Plain) => Point::ZERO,
+            Some(WithAnchor::Corner(c)) => corner_offset(dir_start_end_corner(*c, dir), w, h),
+            Some(WithAnchor::Pair(x, y)) => {
+                Point::new(self.expr_dim(x)?, self.expr_dim(y)?) - local_center
             }
-        }
-        Ok(self.pos + dir_unit(dir) * (extent / 2.0))
+            Some(WithAnchor::Place(place)) => sub.place_point(place)? - local_center,
+        };
+        let just = plan.corner.map_or(Point::ZERO, |c| corner_offset(c, w, h));
+        Ok(p - off - just)
     }
 
     fn arrows_of(&self, obj: &Object, default_end: bool) -> Arrowheads {

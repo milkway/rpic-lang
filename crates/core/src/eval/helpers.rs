@@ -184,33 +184,82 @@ pub(super) fn opposite(d: Dir) -> Dir {
     quarter_turn(quarter_turn(d, false), false)
 }
 
-/// dpic: on an object that carries text, the text's justification says
-/// which point of the object `at P` names — `ljust` its west side, `rjust`
-/// its east, `above` its south, `below` its north, and the corners for a
-/// pair (`box "x" ljust above at P` has its south-west corner at `P`). The
-/// last word on each axis decides; with no justification `at` names the
-/// centre, as always. `with .c at P` is not affected.
-pub(super) fn justified_corner(obj: &Object) -> Option<Corner> {
+/// How an object is placed, read from its attributes in source order.
+///
+/// dpic's rules, each checked with `dpic -v`:
+/// - the last `at P` / `with .x at P` gives the point; an `at` written
+///   after a `with` keeps that `with`'s anchor;
+/// - with a plain `at`, the justification of the object's text says which
+///   point of the object `P` names: `ljust` its west side, `rjust` its
+///   east, `above` its south, `below` its north, a pair the corner
+///   (`box "x" ljust above at P` has its south-west corner at `P`);
+/// - a `with` forgets the justification written before it (`box "x" ljust
+///   with .c at P` is centred on `P`), and justification written after it
+///   takes the anchor's place (`box with .n at P "x" ljust` has its west
+///   side at `P`);
+/// - a word on an axis that is already set drops the other axis (`ljust
+///   above below` is `below` alone, `ljust above rjust` is `rjust`);
+///   `center` changes nothing here.
+pub(super) struct Placement<'a> {
+    pub pos: Option<&'a Position>,
+    pub with: Option<&'a WithAnchor>,
+    pub corner: Option<Corner>,
+}
+
+pub(super) fn placement(obj: &Object) -> Placement<'_> {
+    let (mut pos, mut with) = (None, None);
     let (mut h, mut v) = (0i8, 0i8);
     for a in &obj.attrs {
-        // `center` re-centres the ink only: dpic keeps the corner
-        if let Attr::TextPos(tp) = a
-            && !matches!(tp, token::TextPos::Center)
-        {
-            apply_text_pos(&mut h, &mut v, *tp);
+        match a {
+            Attr::At(p) => pos = Some(p),
+            Attr::With { anchor, at } => {
+                pos = Some(at);
+                with = Some(anchor);
+                (h, v) = (0, 0);
+            }
+            Attr::TextPos(token::TextPos::Center) => {}
+            Attr::TextPos(tp) => {
+                // justification written after a `with` takes its place
+                with = None;
+                match tp {
+                    token::TextPos::Ljust | token::TextPos::Rjust => {
+                        if h != 0 {
+                            v = 0;
+                        }
+                        h = if matches!(tp, token::TextPos::Ljust) {
+                            -1
+                        } else {
+                            1
+                        };
+                    }
+                    token::TextPos::Above | token::TextPos::Below => {
+                        if v != 0 {
+                            h = 0;
+                        }
+                        v = if matches!(tp, token::TextPos::Above) {
+                            1
+                        } else {
+                            -1
+                        };
+                    }
+                    token::TextPos::Center => {}
+                }
+            }
+            _ => {}
         }
     }
-    Some(match (h, v) {
-        (-1, 0) => Corner::W,
-        (1, 0) => Corner::E,
-        (0, 1) => Corner::S,
-        (0, -1) => Corner::N,
-        (-1, 1) => Corner::Sw,
-        (1, 1) => Corner::Se,
-        (-1, -1) => Corner::Nw,
-        (1, -1) => Corner::Ne,
-        _ => return None,
-    })
+    let corner = match (h, v) {
+        (-1, 0) => Some(Corner::W),
+        (1, 0) => Some(Corner::E),
+        (0, 1) => Some(Corner::S),
+        (0, -1) => Some(Corner::N),
+        (-1, 1) => Some(Corner::Sw),
+        (1, 1) => Some(Corner::Se),
+        (-1, -1) => Some(Corner::Nw),
+        (1, -1) => Some(Corner::Ne),
+        _ => None,
+    };
+    Placement { pos, with, corner }
 }
 
 pub(super) fn ensure_hatch(style: &mut Style) -> &mut Hatch {
