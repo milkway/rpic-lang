@@ -1121,6 +1121,46 @@ pub(super) fn scale_placed(pl: &mut Placed, f: f64) {
     }
 }
 
+/// Scale a shape's geometry about the origin and nothing else, for
+/// `[ … ] scaled f`: dpic enlarges positions, sizes and corner radii, and
+/// leaves arrowheads, dashes, line thickness and text size as they were.
+pub(super) fn scale_shape_geometry(sh: &mut Shape, f: f64) {
+    if let Shape::Text { at, .. } = sh {
+        // the text keeps its size: it only moves with its anchor
+        let d = *at * f - *at;
+        translate_shape(sh, d);
+        return;
+    }
+    let keep = match sh {
+        Shape::Box { style, .. }
+        | Shape::Circle { style, .. }
+        | Shape::Ellipse { style, .. }
+        | Shape::Path { style, .. }
+        | Shape::Spline { style, .. }
+        | Shape::Arc { style, .. }
+        | Shape::Brace { style, .. } => (
+            style.arrow_ht,
+            style.arrow_wid,
+            style.dash.clone(),
+            style.hatch.clone(),
+        ),
+        Shape::Text { .. } => return,
+    };
+    scale_shape(sh, f);
+    match sh {
+        Shape::Box { style, .. }
+        | Shape::Circle { style, .. }
+        | Shape::Ellipse { style, .. }
+        | Shape::Path { style, .. }
+        | Shape::Spline { style, .. }
+        | Shape::Arc { style, .. }
+        | Shape::Brace { style, .. } => {
+            (style.arrow_ht, style.arrow_wid, style.dash, style.hatch) = keep;
+        }
+        Shape::Text { .. } => {}
+    }
+}
+
 pub(super) fn translate_shape(sh: &mut Shape, d: Point) {
     let mv = |p: &mut Point| *p = *p + d;
     match sh {

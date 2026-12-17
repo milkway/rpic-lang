@@ -326,7 +326,20 @@ fn strip_backend_preamble(src: &str) -> (String, Vec<PassLine>) {
     // continuation of one), so a column-1 `+` here continues that entry
     let mut after_pass = false;
 
+    // dpic reads nothing before the first `.PS`. rpic does read it (its own
+    // examples put `define`s there), except a `%` line: that is a TeX
+    // comment, usage notes as a rule, and its text need not even lex
+    // (Circuit_macros' Ball.m4 has `m4 … | dpic` there).
+    let first_ps = src.lines().position(|l| {
+        l.strip_prefix(".PS")
+            .is_some_and(|rest| !rest.starts_with(|c: char| c.is_alphabetic()))
+    });
+
     for (n, line) in src.lines().enumerate() {
+        if first_ps.is_some_and(|ps| n < ps) && line.starts_with('%') {
+            out.push('\n');
+            continue;
+        }
         let follows_pass = std::mem::take(&mut after_pass);
         let trimmed = line.trim_start();
         if in_verbatimtex {
