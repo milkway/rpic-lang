@@ -661,6 +661,9 @@ struct State {
     vars: HashMap<String, f64>,
     inherited_vars: HashSet<String>,
     export_vars: HashSet<String>,
+    /// Outer variables a block updated (`x += 1`) before making the name
+    /// its own (`x = 9`): the value the outer variable keeps.
+    export_frozen: Vec<(String, f64)>,
     env: EnvVars,
     macros: Macros,
     includes: IncludeCtx,
@@ -831,6 +834,7 @@ impl State {
             vars,
             inherited_vars: HashSet::new(),
             export_vars: HashSet::new(),
+            export_frozen: Vec::new(),
             env: EnvVars::new(limits),
             macros: HashMap::new(),
             includes: IncludeCtx::default(),
@@ -1039,7 +1043,6 @@ impl State {
                 let from = self.eval_expr(from)?;
                 let to = self.eval_expr(to)?;
                 let by = self.eval_expr(by)?;
-                let mut v = from;
                 let mut iters = 0u64;
                 if !*mult
                     && let Some(total) = additive_loop_iterations(from, to, by)
@@ -1050,24 +1053,24 @@ impl State {
                         self.limits.max_loop_iterations
                     ));
                 }
+                // dpic's loop, which its own library leans on (`loop` in
+                // dpictools.pic keeps a `for … = 0 to 1` turning by setting
+                // the variable back to 0 in the body): the variable IS the
+                // counter. It is assigned before the first test — so it
+                // exists after a loop that never runs —, read back after
+                // each turn of the body, stepped, and left at the first
+                // value that fails the test. The test is exact, as dpic's.
+                let key = self.indexed_name(var, subscript.as_ref())?;
+                self.make_block_local(&key);
+                self.vars.insert(key.clone(), from);
                 // Parsed lazily on the first iteration that actually runs, so
                 // a zero-iteration loop never parses (or macro-expands) its
                 // body — same deferred rule as dead `if` branches (#196).
                 let mut parsed: Option<Vec<Stmt>> = None;
-                const EPS: f64 = 1e-9;
+                let up = if *mult { by >= 1.0 } else { by >= 0.0 };
                 loop {
-                    let cont = if *mult {
-                        if by >= 1.0 {
-                            v <= to + EPS
-                        } else {
-                            v >= to - EPS
-                        }
-                    } else if by >= 0.0 {
-                        v <= to + EPS
-                    } else {
-                        v >= to - EPS
-                    };
-                    if !cont {
+                    let v = self.vars.get(&key).copied().unwrap_or(from);
+                    if if up { v > to } else { v < to } {
                         break;
                     }
                     if iters >= self.limits.max_loop_iterations {
@@ -1077,16 +1080,18 @@ impl State {
                         ));
                     }
                     iters += 1;
-                    let key = self.indexed_name(var, subscript.as_ref())?;
-                    self.vars.insert(key, v);
                     if parsed.is_none() {
                         parsed = Some(self.parse_body(body)?);
                     }
                     self.eval_stmts(parsed.as_deref().unwrap())?;
-                    let prev = v;
-                    v = if *mult { v * by } else { v + by };
-                    if (v - prev).abs() < f64::EPSILON {
-                        break; // no progress (by 0, or *1) — avoid infinite loop
+                    let after = self.vars.get(&key).copied().unwrap_or(v);
+                    let next = if *mult { after * by } else { after + by };
+                    self.vars.insert(key.clone(), next);
+                    // a step that changes nothing (`by 0`, `by *1`) on a
+                    // variable the body left alone would never end (dpic
+                    // refuses `by 0`; rpic runs the body once)
+                    if next == after && after == v {
+                        break;
                     }
                 }
             }
@@ -1612,6 +1617,19 @@ impl State {
         v * self.env.get(EnvVar::Scale)
     }
 
+    /// `x = v` (or `for x = …`) inside a block makes `x` the block's own
+    /// from here on, as in dpic: a later `x += 1` no longer reaches the
+    /// outer `x`. What an earlier `x += 1` already gave the outer `x`
+    /// stays given.
+    fn make_block_local(&mut self, key: &str) {
+        if self.inherited_vars.remove(key)
+            && self.export_vars.remove(key)
+            && let Some(v) = self.vars.get(key).copied()
+        {
+            self.export_frozen.push((key.to_string(), v));
+        }
+    }
+
     fn eval_assignment(&mut self, a: &Assignment) -> ER<()> {
         let rhs = self.eval_expr(&a.value)?;
         match &a.target {
@@ -1623,7 +1641,9 @@ impl State {
                     None => return err(format!("variable not found `{key}`")),
                 };
                 let val = apply_op(a.op, cur, rhs)?;
-                if !matches!(a.op, AssignOp::Set) && self.inherited_vars.contains(&key) {
+                if matches!(a.op, AssignOp::Set) {
+                    self.make_block_local(&key);
+                } else if self.inherited_vars.contains(&key) {
                     self.export_vars.insert(key.clone());
                 }
                 self.vars.insert(key, val);
