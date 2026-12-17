@@ -72,6 +72,14 @@ resolves to the latest version.
 
 ### Fixed
 
+- The fit to `maxpswid`/`maxpsht` measures what dpic measures: shapes,
+  strokes and a text object's own box, not the width of the glyphs. A long
+  caption no longer shrinks the whole picture — eleven Circuit_macros
+  examples came out up to 28 % smaller than in dpic (`Resistors.m4`,
+  `Crow.m4`, `LT3724.m4`, …). The canvas still grows to show the text.
+- Inside a raw `<g …>` a shape leaves to the group only the paint the group
+  sets: under `<g fill="…">` an outline stays black, as in dpic (the boxes
+  of Circuit_macros' `Conn.m4` vanished).
 - Macro arguments are read only when the `(` stands right against the
   name, as in dpic and m4. `left_ (expr)` is the macro followed by a
   parenthesised expression; rpic read it as a call and threw the expression

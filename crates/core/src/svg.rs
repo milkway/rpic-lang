@@ -28,7 +28,7 @@ struct Svg {
     /// shape leaves the paint it did not set — `fill="none"`, a black
     /// stroke — to the group, as dpic's SVG does; outside, and in every
     /// drawing without raw text, each byte is as before.
-    raw_groups: i32,
+    raw_groups: Vec<(bool, bool)>,
     west: f64,
     north: f64,
     pad: f64,
@@ -99,7 +99,7 @@ impl Svg {
             .collect();
         Svg {
             out: String::new(),
-            raw_groups: 0,
+            raw_groups: Vec::new(),
             west: frame.west,
             north: frame.north,
             pad: frame.pad,
@@ -137,7 +137,7 @@ impl Svg {
             for raw in d.raw.iter().filter(|r| r.before == i) {
                 self.out.push_str(&raw.text);
                 self.out.push('\n');
-                self.raw_groups = (self.raw_groups + raw_group_delta(&raw.text)).max(0);
+                track_raw_groups(&mut self.raw_groups, &raw.text);
             }
             let s = &d.shapes[i];
             // A `link` extension wraps the group in `<a>` — outside it, so
@@ -542,7 +542,7 @@ impl Svg {
     /// The `fill` of a stroked outline: none, said out loud unless a raw
     /// group is colouring it (see `raw_groups`).
     fn no_fill(&self) -> &'static str {
-        if self.raw_groups > 0 {
+        if self.raw_groups.iter().any(|(_, fill)| *fill) {
             ""
         } else {
             "fill=\"none\" "
@@ -551,7 +551,9 @@ impl Svg {
 
     fn stroke(&self, style: &Style) -> String {
         let mut s = match &style.stroke {
-            None if self.raw_groups > 0 => format!("stroke-width=\"{}\"", num(thick_px(style))),
+            None if self.raw_groups.iter().any(|(stroke, _)| *stroke) => {
+                format!("stroke-width=\"{}\"", num(thick_px(style)))
+            }
             c => format!(
                 "stroke=\"{}\" stroke-width=\"{}\"",
                 escape_attr(c.as_deref().unwrap_or("black")),
@@ -1331,17 +1333,38 @@ fn spline_path_points(q: &[Point], tension: Option<f64>) -> String {
 }
 
 /// `<g …>` opened minus `</g>` closed in a piece of raw text.
-fn raw_group_delta(text: &str) -> i32 {
-    let opens = text
-        .match_indices("<g")
-        .filter(|(i, _)| {
-            matches!(
-                text.as_bytes().get(i + 2),
-                Some(b' ' | b'>' | b'\t' | b'\n' | b'\r')
-            )
-        })
-        .count();
-    opens as i32 - text.matches("</g>").count() as i32
+/// Follow the raw `<g …>` / `</g>` a `command` wrote: for each group
+/// still open, whether it sets `stroke` and whether it sets `fill`. A shape
+/// inside leaves to the group only the paint the group sets — a `<g
+/// fill="…">` colours it and its outline stays black, as in dpic, whose
+/// root element carries the default stroke.
+fn track_raw_groups(open: &mut Vec<(bool, bool)>, text: &str) {
+    let bytes = text.as_bytes();
+    let mut i = 0;
+    while let Some(k) = text[i..].find('<') {
+        let at = i + k;
+        let rest = &text[at..];
+        if rest.starts_with("</g>") {
+            open.pop();
+            i = at + 4;
+        } else if rest.starts_with("<g")
+            && matches!(bytes.get(at + 2), Some(b' ' | b'>' | b'\t' | b'\n' | b'\r'))
+        {
+            let end = rest.find('>').map_or(text.len(), |e| at + e);
+            let attrs = &text[at + 2..end];
+            let sets = |name: &str| {
+                attrs.match_indices(name).any(|(p, _)| {
+                    let before = attrs[..p].chars().next_back();
+                    let after = attrs[p + name.len()..].trim_start().starts_with('=');
+                    after && before.is_none_or(|c| c.is_whitespace())
+                })
+            };
+            open.push((sets("stroke"), sets("fill")));
+            i = end;
+        } else {
+            i = at + 1;
+        }
+    }
 }
 
 fn thick_px(style: &Style) -> f64 {

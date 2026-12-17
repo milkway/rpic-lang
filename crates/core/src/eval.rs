@@ -193,7 +193,18 @@ fn clamp_to_maxps(d: &mut Drawing, maxw: f64, maxh: f64) {
         if d.bbox.is_empty() {
             return;
         }
-        let (w, h) = (canvas_width(d), canvas_height(d));
+        // measured as dpic measures it: without the width of the glyphs
+        // (see `drawing_page_bbox`); a fixed `canvas` is the page as given
+        let (w, h) = match d.canvas {
+            Some(_) => (canvas_width(d), canvas_height(d)),
+            None => {
+                let page = drawing_page_bbox(&d.shapes);
+                (
+                    page.width() + d.canvas_margin.horizontal(),
+                    page.height() + d.canvas_margin.vertical(),
+                )
+            }
+        };
         let mut factor = 1.0_f64;
         if maxw > 0.0 && w > maxw {
             factor = factor.min(maxw / w);

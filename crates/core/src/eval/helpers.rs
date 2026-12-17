@@ -381,6 +381,21 @@ pub(super) fn drawing_painted_bbox(shapes: &[Shape]) -> Bbox {
 }
 
 pub(super) fn shape_painted_bbox(sh: &Shape) -> Bbox {
+    shape_bbox_with(sh, true)
+}
+
+/// What dpic measures against `maxpswid`/`maxpsht`: the shapes and their
+/// strokes, a text object's own box, and no glyph widths (dpic gives a
+/// string no width). A long label no longer shrinks the whole picture.
+pub(super) fn drawing_page_bbox(shapes: &[Shape]) -> Bbox {
+    let mut out = Bbox::new();
+    for sh in shapes {
+        out.union(&shape_bbox_with(sh, false));
+    }
+    out
+}
+
+fn shape_bbox_with(sh: &Shape, labels: bool) -> Bbox {
     let mut out = Bbox::new();
     match sh {
         Shape::Box {
@@ -397,7 +412,9 @@ pub(super) fn shape_painted_bbox(sh: &Shape) -> Bbox {
             if closed_shape_is_visible(style) {
                 out.union(&painted_bbox(&bb, stroke_half_width(style)));
             }
-            out.union(&text_bbox(*c, text));
+            if labels {
+                out.union(&text_bbox(*c, text));
+            }
         }
         Shape::Circle {
             c, r, style, text, ..
@@ -408,7 +425,9 @@ pub(super) fn shape_painted_bbox(sh: &Shape) -> Bbox {
             if closed_shape_is_visible(style) {
                 out.union(&painted_bbox(&bb, stroke_half_width(style)));
             }
-            out.union(&text_bbox(*c, text));
+            if labels {
+                out.union(&text_bbox(*c, text));
+            }
         }
         Shape::Ellipse {
             c,
@@ -423,7 +442,9 @@ pub(super) fn shape_painted_bbox(sh: &Shape) -> Bbox {
             if closed_shape_is_visible(style) {
                 out.union(&painted_bbox(&bb, stroke_half_width(style)));
             }
-            out.union(&text_bbox(*c, text));
+            if labels {
+                out.union(&text_bbox(*c, text));
+            }
         }
         Shape::Path {
             pts,
@@ -452,7 +473,9 @@ pub(super) fn shape_painted_bbox(sh: &Shape) -> Bbox {
                 } else {
                     Point::ZERO
                 };
-                out.union(&text_bbox(text_at, text));
+                if labels {
+                    out.union(&text_bbox(text_at, text));
+                }
             }
         }
         Shape::Spline {
@@ -470,7 +493,7 @@ pub(super) fn shape_painted_bbox(sh: &Shape) -> Bbox {
             } else if style.invis_bounds {
                 out.union(&bb);
             }
-            if let (Some(first), Some(last)) = (pts.first(), pts.last()) {
+            if labels && let (Some(first), Some(last)) = (pts.first(), pts.last()) {
                 out.union(&text_bbox((*first + *last) * 0.5, text));
             }
         }
@@ -494,7 +517,9 @@ pub(super) fn shape_painted_bbox(sh: &Shape) -> Bbox {
             if !style.invis {
                 out.union(&painted_bbox(&bb, stroke_half_width(style)));
             }
-            out.union(&text_bbox(*c, text));
+            if labels {
+                out.union(&text_bbox(*c, text));
+            }
         }
         Shape::Brace {
             cubics,
@@ -509,9 +534,20 @@ pub(super) fn shape_painted_bbox(sh: &Shape) -> Bbox {
             } else if style.invis_bounds {
                 out.union(&bb);
             }
-            out.union(&text_bbox(*label_at, text));
+            if labels {
+                out.union(&text_bbox(*label_at, text));
+            }
         }
-        Shape::Text { bbox, .. } => out.union(bbox),
+        Shape::Text { bbox, .. } if labels => out.union(bbox),
+        // for the page fit a text is the box it was given (`wid`/`ht`, or
+        // `textwid` × lines), not the width of its glyphs
+        Shape::Text { at, bbox, w, h, .. } => {
+            if !bbox.is_empty() {
+                let half = Point::new(w / 2.0, h / 2.0);
+                out.add(*at - half);
+                out.add(*at + half);
+            }
+        }
     }
     out
 }

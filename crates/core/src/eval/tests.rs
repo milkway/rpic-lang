@@ -4758,3 +4758,65 @@ fn macro_arguments_need_the_parenthesis_against_the_name_like_dpic() {
     );
     assert_eq!(out("define two {$1 ($2)}\ntwo(print, 7)"), "7");
 }
+
+#[test]
+fn the_page_fit_does_not_count_glyph_widths_like_dpic() {
+    // dpic oracle: a string has no width for `maxpswid`, so a long label
+    // does not shrink the picture (rpic scaled 11 Circuit_macros examples
+    // down by up to 28 % because of their captions). A picture that is
+    // too wide by its shapes is still fitted.
+    let rescale = |src: &str| crate::compile(src).unwrap().rescale;
+    assert_eq!(
+        rescale("box wid 8; \"a very long label that goes on and on\" ljust at last box.e"),
+        1.0
+    );
+    assert_eq!(
+        rescale(
+            "box wid 8.4 \"a label much wider than its box and wider than the page itself, on and on\""
+        ),
+        1.0
+    );
+    assert!(rescale("box wid 9") < 0.95);
+    // a text given a width counts with it
+    assert!(rescale("box wid 8.4; \"xx\" wid 2 at last box.e") < 0.95);
+}
+
+#[test]
+fn a_raw_group_takes_over_only_the_paint_it_sets() {
+    // dpic's root element carries the default stroke, so inside a raw
+    // `<g fill="…">` an outline stays black (the boxes of Circuit_macros'
+    // Conn.m4 vanished: rpic left their stroke to a group that set none)
+    let opts = crate::CompileOptions {
+        trust: crate::Trust {
+            raw_output: true,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let svg = |src: &str| crate::svg::to_svg(&crate::compile_with_options(src, &opts).unwrap());
+    let fill_only =
+        svg("command \"<g fill=\\\"red\\\">\"\nline right 1 then up 1\ncommand \"</g>\"");
+    let line = fill_only
+        .lines()
+        .find(|l| l.starts_with("<polyline"))
+        .unwrap();
+    assert!(line.contains("stroke=\"black\""), "{line}");
+    assert!(!line.contains("fill="), "{line}");
+    let stroke_only = svg(
+        "command \"<g stroke=\\\"red\\\" stroke-width=\\\"2\\\">\"\nline right 1 then up 1\ncommand \"</g>\"",
+    );
+    let line = stroke_only
+        .lines()
+        .find(|l| l.starts_with("<polyline"))
+        .unwrap();
+    assert!(!line.contains("stroke=\"black\""), "{line}");
+    assert!(line.contains("fill=\"none\""), "{line}");
+    // a `stroke-width` alone is not a stroke colour
+    let width_only =
+        svg("command \"<g stroke-width=\\\"2\\\">\"\nline right 1 then up 1\ncommand \"</g>\"");
+    let line = width_only
+        .lines()
+        .find(|l| l.starts_with("<polyline"))
+        .unwrap();
+    assert!(line.contains("stroke=\"black\""), "{line}");
+}
