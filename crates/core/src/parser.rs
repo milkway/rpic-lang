@@ -715,14 +715,27 @@ fn expand(
                 let body = macros.get(n).unwrap().clone();
                 let name_idx = i;
                 i += 1;
-                let (args, seps) = if toks.get(i).map(|s| &s.tok) == Some(&Token::Lparen) {
-                    i += 1;
-                    let (a, seps, ni) = read_args(toks, i)?;
-                    i = ni;
-                    (a, seps)
-                } else {
-                    (Vec::new(), Vec::new())
-                };
+                // dpic (as m4): the arguments are read only when the `(`
+                // stands right against the name. `left_ (expr)` is the
+                // macro with no arguments followed by a parenthesised
+                // expression — reading it as a call threw the expression
+                // away.
+                let against_name = toks.get(i).is_some_and(|p| {
+                    let name = &toks[name_idx];
+                    !(p.line == name.line
+                        && p.file == name.file
+                        && name.end_col > name.col
+                        && p.col > name.end_col)
+                });
+                let (args, seps) =
+                    if against_name && toks.get(i).map(|s| &s.tok) == Some(&Token::Lparen) {
+                        i += 1;
+                        let (a, seps, ni) = read_args(toks, i)?;
+                        i = ni;
+                        (a, seps)
+                    } else {
+                        (Vec::new(), Vec::new())
+                    };
                 let site = call_site(toks, name_idx, i, n, &args, &seps, &includes.sources);
                 let mut sub = substitute(&body, &args);
                 for t in &mut sub {

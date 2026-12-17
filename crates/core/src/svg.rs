@@ -170,6 +170,11 @@ impl Svg {
                 self.out.push_str("</a>\n");
             }
         }
+        // raw text written after the last shape (a closing `</g>`, say)
+        for raw in d.raw.iter().filter(|r| r.before >= d.shapes.len()) {
+            self.out.push_str(&raw.text);
+            self.out.push('\n');
+        }
     }
 
     fn finish(mut self) -> String {

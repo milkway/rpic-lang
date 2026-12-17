@@ -66,11 +66,11 @@
 <text font-size="7.7pt" stroke-width="0.266667" fill="black" x="261.44" y="64.188" text-anchor="middle">saídas</text>
 </g>
 <g id="s22">
-<polyline points="309.44,156.8 261.44,156.8 148.64,156.8" fill="none" stroke="black" stroke-width="1.6"/>
+<line x1="309.44" y1="156.8" x2="148.64" y2="156.8" stroke="black" stroke-width="1.6"/>
 <text font-size="7.7pt" stroke-width="0.2pt" fill="black" x="229.04" y="154.133333" text-anchor="middle">unidade de processamento</text>
 </g>
 <g id="s23">
-<polyline points="148.64,156.8 148.64,108.8 148.64,85.698485" fill="none" stroke="black" stroke-width="1.6"/>
+<line x1="148.64" y1="156.8" x2="148.64" y2="85.698485" stroke="black" stroke-width="1.6"/>
 <polygon stroke-width="0" points="146.24,92 148.64,82.4 151.04,92" fill="black"/>
 </g>
 </svg>

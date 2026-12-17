@@ -4600,3 +4600,161 @@ fn a_length_after_an_arcs_direction_word_is_its_radius_like_dpic() {
         }
     }
 }
+
+#[test]
+fn raw_text_after_the_last_shape_is_written_and_may_end_at_a_bracket() {
+    // dpic oracle: `command "…"` takes a string, so a `]` may follow it on
+    // the line; and text written after the last shape is not lost (the
+    // closing `</g>` of Circuit_macros' ex05.m4 was, leaving broken XML).
+    let opts = crate::CompileOptions {
+        trust: crate::Trust {
+            raw_output: true,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    for src in [
+        "command \"<g>\"\nline\ncommand \"</g>\"",
+        "[ command \"<g>\"; line; command \"</g>\" ]",
+        "[ command \"<g>\"; line; command \"</g>\" ]; box",
+    ] {
+        let d = crate::compile_with_options(src, &opts).unwrap_or_else(|e| panic!("{src}: {e}"));
+        let svg = crate::svg::to_svg(&d);
+        assert_eq!(svg.matches("<g>").count(), 1, "{src}\n{svg}");
+        assert_eq!(
+            svg.matches("</g>").count(),
+            svg.matches("<g").count(),
+            "{src}\n{svg}"
+        );
+        assert!(
+            svg.find("<g>").unwrap() < svg.find("<line").unwrap(),
+            "{src}"
+        );
+    }
+}
+
+#[test]
+fn a_block_takes_the_size_it_is_given_like_dpic() {
+    // dpic oracle: `[ … ] ht h wid w` sizes the block around the centre of
+    // what it holds (Circuit_macros' Autologix spaces its gates this way)
+    let out = |src: &str| draw(src).diagnostics.join(" ");
+    assert_eq!(
+        out("B: [box ht 0.3 wid 0.4] ht 1; print (B.ht,B.wid); print B.n; print B.c; print Here"),
+        "(1,0.4) (0.2,0.5) (0.2,0) (0.4,0)"
+    );
+    assert_eq!(
+        out("B: [box ht 0.3 wid 0.4] ht 0.1 wid 2; print (B.ht,B.wid); print B.e; print Here"),
+        "(0.1,2) (2,0) (2,0)"
+    );
+    assert_eq!(
+        out("B: [A: Here; C: Here] ht 1; print (B.ht,B.wid); print B.n"),
+        "(1,0) (0,0.5)"
+    );
+    assert_eq!(
+        out(
+            "B: [A: box ht 0.3 wid 0.4] ht 1 with .A.s at (1,1); print B.c; print B.A.c; print B.s"
+        ),
+        "(1,1.15) (1,1.15) (1,0.65)"
+    );
+}
+
+#[test]
+fn a_line_with_an_arrowhead_takes_room_for_it_like_dpic() {
+    // dpic oracle: the back corners of a head at the end of EVERY segment
+    // count in the size of the enclosing block, wherever the heads are
+    // drawn and even when the line is invisible; a plain line and an arc
+    // add nothing.
+    let size = |inner: &str| {
+        draw(&format!(
+            "B: [ORG: Here; {inner}]; print (B.ht,B.wid); print B.sw - B.ORG; print B.ne - B.ORG"
+        ))
+        .diagnostics
+        .join(" ")
+    };
+    assert_eq!(size("arrow"), "(0.05,0.5) (0,-0.025) (0.5,0.025)");
+    assert_eq!(size("line <-"), "(0.05,0.5) (0,-0.025) (0.5,0.025)");
+    assert_eq!(size("arrow invis"), "(0.05,0.5) (0,-0.025) (0.5,0.025)");
+    assert_eq!(size("arrow up 1"), "(1,0.05) (-0.025,0) (0.025,1)");
+    assert_eq!(size("arrow down 1 wid 0.2"), "(1,0.2) (-0.1,-1) (0.1,0)");
+    assert_eq!(size("arrow to (1,1)"), "(1,1) (0,0) (1,1)");
+    assert_eq!(
+        size("arrow to (1,0.001)"),
+        "(0.05,1) (0,-0.0241) (1,0.0259)"
+    );
+    assert_eq!(
+        size("arrow right 1 then down 1 then left 1"),
+        "(1.05,1.025) (0,-1.025) (1.025,0.025)"
+    );
+    assert_eq!(
+        size("spline -> right 1 then up 1"),
+        "(1.025,1.025) (0,-0.025) (1.025,1)"
+    );
+    assert_eq!(size("line right 1 then up 1"), "(1,1) (0,0) (1,1)");
+    assert_eq!(size("arc ->"), "(0.25,0.25) (0,0) (0.25,0.25)");
+}
+
+#[test]
+fn direction_words_and_to_make_one_end_point_like_dpic() {
+    // dpic oracle: inside one segment `right to P` ends at P and `to P
+    // right` half an inch right of P; rpic drew two segments
+    let pts = |src: &str| match &draw(src).shapes[0] {
+        Shape::Path { pts, .. } => pts.iter().map(|p| (p.x, p.y)).collect::<Vec<_>>(),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(
+        pts("line from (0,0) right to (1,1)"),
+        vec![(0.0, 0.0), (1.0, 1.0)]
+    );
+    assert_eq!(
+        pts("line from (0,0) right 0.3 to (1,1)"),
+        vec![(0.0, 0.0), (1.0, 1.0)]
+    );
+    assert_eq!(
+        pts("line from (0,0) to (1,1) right"),
+        vec![(0.0, 0.0), (1.5, 1.0)]
+    );
+    assert_eq!(
+        pts("line from (0,0) right 1 to (1,1) up 1"),
+        vec![(0.0, 0.0), (1.0, 2.0)]
+    );
+    assert_eq!(
+        pts("line from (0,0) right to (1,1) then up to (1,2)"),
+        vec![(0.0, 0.0), (1.0, 1.0), (1.0, 2.0)]
+    );
+    // unchanged: `then` starts a new segment, `to A to B` keeps both,
+    // `by` keeps its vertex
+    assert_eq!(
+        pts("line from (0,0) right then to (1,1)"),
+        vec![(0.0, 0.0), (0.5, 0.0), (1.0, 1.0)]
+    );
+    assert_eq!(
+        pts("line from (0,0) to (1,1) to (2,0)"),
+        vec![(0.0, 0.0), (1.0, 1.0), (2.0, 0.0)]
+    );
+    assert_eq!(
+        pts("line from (0,0) by (1,0) to (1,1)"),
+        vec![(0.0, 0.0), (1.0, 0.0), (1.0, 1.0)]
+    );
+}
+
+#[test]
+fn macro_arguments_need_the_parenthesis_against_the_name_like_dpic() {
+    // dpic oracle (m4's rule too): `lf (0.3)` is the macro, then an
+    // expression. rpic read it as a call and dropped the expression — the
+    // feedback line of examples/figuras/fig04 lost its length that way.
+    let out = |src: &str| draw(src).diagnostics.join(" ");
+    assert_eq!(
+        out("define lf {left}\nline lf (0.3); print last line.end"),
+        "(-0.3,0)"
+    );
+    assert_eq!(
+        out("define lf {left}\nline lf(0.3); print last line.end"),
+        "(-0.5,0)"
+    );
+    assert_eq!(out("define f {print \"$1|$2\"}\nf(2,3)"), "2|3");
+    assert_eq!(
+        out("define g {x = $1 + 1}\ndefine h {g($1)}\nh(4); print x"),
+        "5"
+    );
+    assert_eq!(out("define two {$1 ($2)}\ntwo(print, 7)"), "7");
+}

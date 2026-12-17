@@ -72,6 +72,26 @@ resolves to the latest version.
 
 ### Fixed
 
+- Macro arguments are read only when the `(` stands right against the
+  name, as in dpic and m4. `left_ (expr)` is the macro followed by a
+  parenthesised expression; rpic read it as a call and threw the expression
+  away (the feedback line of `examples/figuras/fig04` lost its length).
+  **A source that calls a macro as `name (args)` must drop the space** —
+  it now fails to parse instead of being read as a call.
+- `[ … ] ht h wid w` gives the block that size (dpic), around the centre of
+  what it holds; rpic ignored both. Circuit_macros' Autologix spaces its
+  gates with it (`ABlogix.m4`, `XOR.m4`, `Adder.m4`).
+- A line, arrow or spline that carries an arrowhead takes room for one at
+  the end of every segment in the size of its block (dpic): `[arrow]` is
+  0.05 high, not 0. It sizes the blocks Circuit_macros builds contacts and
+  relays from (`Contacts.m4`, `Relay.m4`, `Flow.m4`, `control.m4`).
+- Inside one segment, direction words and `to P` make one end point (dpic):
+  `line right to P` ends at `P`, `line to P right` half an inch right of
+  it. rpic drew two segments (stray stubs in `examples/figuras/fig37`).
+- With raw output on, `command` text written after the last shape is
+  written (a closing `</g>` was lost, leaving broken XML for Circuit_macros'
+  `ex05.m4`), and a `command "…"` may be followed by `]` on its line.
+- 12 corpus SVGs regenerated (`man10`, `basictests`, ten of `figuras`).
 - Justified text says which point of an object `at` names, like dpic:
   `box "x" ljust at P` has its west side at `P`, `rjust` its east, `above`
   its south, `below` its north, and a pair the corner (`ljust above` → the

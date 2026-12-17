@@ -484,7 +484,7 @@ impl Lexer {
                 '\\' => {
                     self.bump();
                 }
-                '"' if self.raw_quote_is_followed_by(&['\n', ';', '}']) => break,
+                '"' if self.raw_quote_is_followed_by(&['\n', ';', '}', ']']) => break,
                 _ => {}
             }
         }

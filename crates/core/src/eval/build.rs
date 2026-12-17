@@ -475,6 +475,12 @@ impl State {
         // `with .corner at P` / `at P`: the last one of the last segment
         // counts, read where it stands (dpic)
         let mut placement: Option<(Corner, Point)> = None;
+        // dpic: inside one segment, direction words and `to P` make ONE
+        // end point — `right to P` ends at P (the move before the `to` is
+        // dropped) and `to P right` ends half an inch right of P. `by`
+        // keeps its own vertex.
+        let mut pend_by = false;
+        let mut to_idx: Option<usize> = None;
 
         for a in &obj.attrs {
             if matches!(a, Attr::Direction(..) | Attr::By(_) | Attr::Dist(..)) {
@@ -548,23 +554,40 @@ impl State {
                         pts.push(start + first);
                         any = true;
                     } else if !after_to {
-                        let np = *pts.last().unwrap() + pend;
-                        pts.push(np);
+                        match to_idx {
+                            Some(i) if !pend_by => pts[i] = pts[i] + pend,
+                            _ => {
+                                let np = *pts.last().unwrap() + pend;
+                                pts.push(np);
+                            }
+                        }
                         pend = Point::ZERO;
                     }
                     // a second `then` in a row is an empty segment of its own
                     after_to = false;
+                    to_idx = None;
+                    pend_by = false;
                 }
                 Attr::To(pos) => {
                     if closed {
                         return err("polygon is closed");
                     }
                     if pend != Point::ZERO {
-                        let np = *pts.last().unwrap() + pend;
-                        pts.push(np);
+                        match to_idx {
+                            // `to A right to B`: A's vertex took the move
+                            Some(i) if !pend_by => pts[i] = pts[i] + pend,
+                            _ if pend_by => {
+                                let np = *pts.last().unwrap() + pend;
+                                pts.push(np);
+                            }
+                            // `right to P`: the move is dropped
+                            _ => {}
+                        }
                         pend = Point::ZERO;
                     }
+                    pend_by = false;
                     pts.push(self.eval_pos(pos)?);
+                    to_idx = Some(pts.len() - 1);
                     any = true;
                     after_to = true;
                     asked = false;
@@ -575,6 +598,7 @@ impl State {
                     }
                     let d = self.eval_pos(pos)?;
                     pend = pend + (d - Point::ZERO);
+                    pend_by = true;
                     any = true;
                 }
                 Attr::Dist(e, _) => {
@@ -614,8 +638,13 @@ impl State {
         // the last segment of a path with `then` is kept even at zero
         // length (`to P then up 0`), as dpic keeps it
         if pend != Point::ZERO || (asked && seen_then) {
-            let np = *pts.last().unwrap() + pend;
-            pts.push(np);
+            match to_idx {
+                Some(i) if !pend_by => pts[i] = pts[i] + pend,
+                _ => {
+                    let np = *pts.last().unwrap() + pend;
+                    pts.push(np);
+                }
+            }
         }
         if pts.len() == 1 && !any {
             if let Some(v) = same_vec.filter(|v| v.len() > 1e-12) {
@@ -672,6 +701,25 @@ impl State {
             bb.add(*pt);
         }
         self.layout_bbox.union(&bb);
+        // dpic: a line that carries an arrowhead takes room for one at the
+        // end of EVERY segment — the two back corners of a head there —
+        // whichever end the heads are drawn at, visible or not. It is what
+        // makes `[arrow]` 0.05 high, and it sizes the blocks Circuit_macros
+        // builds its contacts and relays from.
+        if !matches!(arrows, Arrowheads::None) {
+            let (ht, wid) = (style.arrow_ht, style.arrow_wid);
+            for seg in pts.windows(2) {
+                let d = seg[1] - seg[0];
+                let len = d.len();
+                if len > f64::EPSILON {
+                    let u = d / len;
+                    let side = Point::new(-u.y, u.x) * (wid / 2.0);
+                    let back = seg[1] - u * ht;
+                    self.layout_bbox.add(back + side);
+                    self.layout_bbox.add(back - side);
+                }
+            }
+        }
         if !style.invis {
             self.bbox
                 .union(&painted_bbox(&bb, stroke_half_width(&style)));
@@ -1165,8 +1213,19 @@ impl State {
             sub.layout_bbox
         };
         let local_center = (layout_sub_bb.min + layout_sub_bb.max) * 0.5;
-        let w = layout_sub_bb.width();
-        let h = layout_sub_bb.height();
+        // dpic: `[ … ] ht h wid w` gives the block that size, around the
+        // centre of what it holds (Circuit_macros' Autologix spaces its
+        // gates with `[ … ] ht …`); what is drawn inside does not change.
+        let w = self
+            .dim(obj, DimKind::Wid)?
+            .map_or(layout_sub_bb.width(), f64::abs);
+        let h = self
+            .dim(obj, DimKind::Ht)?
+            .map_or(layout_sub_bb.height(), f64::abs);
+        let half = Point::new(w / 2.0, h / 2.0);
+        let mut layout_sub_bb = Bbox::new();
+        layout_sub_bb.add(local_center - half);
+        layout_sub_bb.add(local_center + half);
 
         let dir = self.dir_of(obj);
         let extent = if horizontal(dir) { w } else { h };
