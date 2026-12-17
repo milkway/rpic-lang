@@ -23,6 +23,12 @@ pub fn to_svg(d: &Drawing) -> String {
 
 struct Svg {
     out: String,
+    /// How many raw `<g>` groups (written by `command`, when the embedder
+    /// allows it) are open around the shape being written. Inside one, a
+    /// shape leaves the paint it did not set — `fill="none"`, a black
+    /// stroke — to the group, as dpic's SVG does; outside, and in every
+    /// drawing without raw text, each byte is as before.
+    raw_groups: i32,
     west: f64,
     north: f64,
     pad: f64,
@@ -93,6 +99,7 @@ impl Svg {
             .collect();
         Svg {
             out: String::new(),
+            raw_groups: 0,
             west: frame.west,
             north: frame.north,
             pad: frame.pad,
@@ -130,6 +137,7 @@ impl Svg {
             for raw in d.raw.iter().filter(|r| r.before == i) {
                 self.out.push_str(&raw.text);
                 self.out.push('\n');
+                self.raw_groups = (self.raw_groups + raw_group_delta(&raw.text)).max(0);
             }
             let s = &d.shapes[i];
             // A `link` extension wraps the group in `<a>` — outside it, so
@@ -317,14 +325,16 @@ impl Svg {
                                 .collect();
                             if *closed {
                                 self.out.push_str(&format!(
-                                    "<polygon points=\"{}\" fill=\"none\" {}/>\n",
+                                    "<polygon points=\"{}\" {}{}/>\n",
                                     stroke_pstr.join(" "),
+                                    self.no_fill(),
                                     self.stroke(style)
                                 ));
                             } else {
                                 self.out.push_str(&format!(
-                                    "<polyline points=\"{}\" fill=\"none\" {}/>\n",
+                                    "<polyline points=\"{}\" {}{}/>\n",
                                     stroke_pstr.join(" "),
+                                    self.no_fill(),
                                     self.stroke(style)
                                 ));
                             }
@@ -368,8 +378,9 @@ impl Svg {
                         let stroke_pts = self.path_stroke_points(pts, *arrows, style);
                         let d = spline_path_points(&stroke_pts, *tension);
                         self.out.push_str(&format!(
-                            "<path d=\"{}\" fill=\"none\" {}/>\n",
+                            "<path d=\"{}\" {}{}/>\n",
                             d,
+                            self.no_fill(),
                             self.stroke(style)
                         ));
                         self.arrowheads(pts, *arrows, style);
@@ -430,8 +441,9 @@ impl Svg {
                     let arc_angle = arc_angle_between(*c, start, end, arc_angle0);
                     let d = self.arc_path(start, end, *r, arc_angle);
                     self.out.push_str(&format!(
-                        "<path d=\"{}\" fill=\"none\" {}/>\n",
+                        "<path d=\"{}\" {}{}/>\n",
                         d,
+                        self.no_fill(),
                         self.stroke(style)
                     ));
                 }
@@ -463,8 +475,9 @@ impl Svg {
                         ));
                     }
                     self.out.push_str(&format!(
-                        "<path d=\"{}\" fill=\"none\" {}/>\n",
+                        "<path d=\"{}\" {}{}/>\n",
                         d,
+                        self.no_fill(),
                         self.stroke(style)
                     ));
                 }
@@ -521,13 +534,25 @@ impl Svg {
         out
     }
 
+    /// The `fill` of a stroked outline: none, said out loud unless a raw
+    /// group is colouring it (see `raw_groups`).
+    fn no_fill(&self) -> &'static str {
+        if self.raw_groups > 0 {
+            ""
+        } else {
+            "fill=\"none\" "
+        }
+    }
+
     fn stroke(&self, style: &Style) -> String {
-        let color = escape_attr(style.stroke.as_deref().unwrap_or("black"));
-        let mut s = format!(
-            "stroke=\"{}\" stroke-width=\"{}\"",
-            color,
-            num(thick_px(style))
-        );
+        let mut s = match &style.stroke {
+            None if self.raw_groups > 0 => format!("stroke-width=\"{}\"", num(thick_px(style))),
+            c => format!(
+                "stroke=\"{}\" stroke-width=\"{}\"",
+                escape_attr(c.as_deref().unwrap_or("black")),
+                num(thick_px(style))
+            ),
+        };
         let thick = thick_px(style);
         match style.dash {
             Dash::Solid => {}
@@ -1298,6 +1323,20 @@ fn spline_path_points(q: &[Point], tension: Option<f64>) -> String {
         None => classic_spline(q),
         Some(t) => tensioned_spline(q, t),
     }
+}
+
+/// `<g …>` opened minus `</g>` closed in a piece of raw text.
+fn raw_group_delta(text: &str) -> i32 {
+    let opens = text
+        .match_indices("<g")
+        .filter(|(i, _)| {
+            matches!(
+                text.as_bytes().get(i + 2),
+                Some(b' ' | b'>' | b'\t' | b'\n' | b'\r')
+            )
+        })
+        .count();
+    opens as i32 - text.matches("</g>").count() as i32
 }
 
 fn thick_px(style: &Style) -> f64 {
