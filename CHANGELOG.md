@@ -61,6 +61,11 @@ resolves to the latest version.
 
 ### Fixed
 
+- A subscript is rounded to the nearest integer, as in dpic: `d[1.5]` is
+  `d[2]` and `A[0.6]` is `A[1]`, for variables and labels, on both sides of
+  an assignment. rpic used the fraction as written and then failed with
+  "variable not found `d[790.5]`" on Circuit_macros' lib3D sort, which
+  indexes with a midpoint (`Dini.m4`, `graysurf.m4`).
 - `examples/figuras`: the 21 figures that use circuit_macros elements are
   now drawn from their original m4 sources (`figNN.m4`, kept beside the
   committed expansion `figNN.pic`), with the geometry dpic draws from the
