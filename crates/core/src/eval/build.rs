@@ -994,6 +994,9 @@ impl State {
         // inside macro-generated blocks, but are not captured as new members.
         let mut sub = State::with_limits(self.limits);
         sub.env = self.env.clone();
+        // a block starts in the direction current where it is written
+        // (dpic: `up; [line]` draws a vertical line)
+        sub.dir = self.dir;
         sub.vars = self.vars.clone();
         sub.inherited_vars = self.vars.keys().cloned().collect();
         sub.export_vars.clear();
