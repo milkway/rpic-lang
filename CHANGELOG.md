@@ -36,6 +36,10 @@ resolves to the latest version.
   SVG as written, in draw order. In the library: `CompileOptions::trust`,
   `Trust { shell, raw_output }`. No binding exposes them, and the wasm
   build has no shell.
+- Inside a raw `<g …>` written by `command` (with `--raw-output`), a shape
+  leaves the fill and stroke it did not set to that group, as dpic's SVG
+  does: `command "<g fill=\"red\">"` colours what follows until its
+  `</g>`. Circuit_macros' `graysurf.m4` gets its shaded facets this way.
 - A skipped `sh "…"` or `command "…"` is no longer silent (#481). `--json`
   gains a `notes` array (kind `skipped_directive`, with line, column and a
   hint), present only when something was skipped and separate from

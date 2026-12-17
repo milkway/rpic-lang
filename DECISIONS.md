@@ -828,7 +828,11 @@ default stays closed and #129's reasoning holds for it.
 - Bindings (Python, JS, C, R) do not expose the switches. Adding them is a
   separate decision per binding.
 
-Known limit: rpic writes `stroke`/`fill` on every shape, so a raw
-`<g fill="…">` does not recolour the shapes inside it the way it does in
-dpic's SVG, whose shapes inherit.
-
+Paint inside a raw group (addendum): a shape written while a raw `<g>`
+is open leaves the paint it did not set to that group — no `fill="none"`
+on a stroked outline, no `stroke="black"` — as dpic's SVG does, so
+`command "<g fill=\"…\">"` colours the shapes that follow until its
+`</g>`. rpic counts `<g` and `</g>` in the raw text for this and reads
+nothing else of it. Outside a raw group, and in any drawing without raw
+text, the SVG is byte for byte as before. This is what shades the facets
+of Circuit_macros' `graysurf.m4`.

@@ -1701,6 +1701,39 @@ mod tests {
         assert_eq!(d.notes.len(), 1);
     }
 
+    #[test]
+    fn a_shape_inside_a_raw_group_leaves_unset_paint_to_it() {
+        let opts = CompileOptions {
+            trust: Trust {
+                raw_output: true,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let src = "line\ncommand \"<g fill=\\\"red\\\" stroke=\\\"blue\\\">\"\n\
+                   line right 1 then up 1\nline right 1 then up 1 outlined \"green\" shaded \"white\"\n\
+                   command \"</g>\"\nline";
+        let svg = to_svg(&compile_with_options(src, &opts).unwrap());
+        let shape = |n: usize| {
+            let from = svg.find(&format!("<g id=\"s{n}\">")).unwrap();
+            &svg[from..from + svg[from..].find("</g>").unwrap()]
+        };
+        // before and after the group: as always
+        for n in [0, 3] {
+            assert!(shape(n).contains("stroke=\"black\""), "{svg}");
+        }
+        // inside: nothing the source did not say
+        assert!(!shape(1).contains("fill="), "{svg}");
+        assert!(!shape(1).contains("stroke="), "{svg}");
+        assert!(shape(1).contains("stroke-width="), "{svg}");
+        // what the source did say is kept
+        assert!(shape(2).contains("stroke=\"green\""), "{svg}");
+        assert!(shape(2).contains("fill=\"white\""), "{svg}");
+        // the same source, not trusted: every shape as always
+        let plain = to_svg(&compile(src).unwrap());
+        assert_eq!(plain.matches("fill=\"none\" stroke=\"black\"").count(), 1);
+    }
+
     #[cfg(unix)]
     #[test]
     fn sh_runs_only_for_a_trusted_source() {
