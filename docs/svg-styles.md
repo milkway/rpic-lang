@@ -16,8 +16,9 @@ Every decision here follows rules the project has already committed to:
    author composes; the engine does not apply invisible render magic. This is
    why automatic label masking was rejected in favor of the documented swatch
    idiom (#126).
-2. **No raw text injection.** The #129 policy: unvalidated raw snippets never
-   ride into the structured SVG. Its rationale applies with equal force to raw
+2. **No raw text injection by default.** The #129 policy: unvalidated raw
+   snippets do not ride into the structured SVG (since 0.20 a trusted source
+   can ask for it with `--raw-output`; no binding does). Its rationale applies with equal force to raw
    CSS from `.pic` sources.
 3. **Backend-stable output.** SVG is the source of truth; PNG/PDF rasterize
    from the same tree (resvg/svg2pdf). Anything adopted must render

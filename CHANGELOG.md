@@ -10,6 +10,8 @@ resolves to the latest version.
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-17
+
 ### Added
 
 - m4 before pic: `rpic -I "$CM" svg.m4 fig.m4` draws a Circuit_macros source
@@ -88,7 +90,7 @@ resolves to the latest version.
   parenthesised expression; rpic read it as a call and threw the expression
   away (the feedback line of `examples/figuras/fig04` lost its length).
   **A source that calls a macro as `name (args)` must drop the space** —
-  it now fails to parse instead of being read as a call.
+  it is no longer read as a call: an error, or silently a different drawing.
 - `[ … ] ht h wid w` gives the block that size (dpic), around the centre of
   what it holds; rpic ignored both. Circuit_macros' Autologix spaces its
   gates with it (`ABlogix.m4`, `XOR.m4`, `Adder.m4`).
@@ -136,8 +138,8 @@ resolves to the latest version.
   - `ljust`/`rjust`/`above`/`below` move the text object itself, not only
     its ink: its centre, the place its label names and the current position
     shift by half the text's box plus `textoffset` (`P: "P" at X ljust
-    above` no longer leaves `P` at `X`). The last justification on each axis
-    decides.
+    above` no longer leaves `P` at `X`). A word on an axis already set
+    clears the other axis (`ljust above below` is `below` alone).
   - A text with no `at` is centred on the current position, which then
     moves on by half the text's extent; rpic started the text there, so
     stacked texts (`up; "a"; "b"`) stood twice as far apart.
@@ -190,7 +192,8 @@ resolves to the latest version.
 - A `%` line before the first `.PS` is skipped without being read (dpic
   reads nothing there): usage notes such as `% m4 pgf.m4 Ball.m4 | dpic`
   no longer fail to lex. Such a line also no longer adds an empty entry to
-  `diagnostics`. Other text before `.PS` is still read.
+  `diagnostics`. (Nothing before `.PS` is read any more: see the entry on
+  text outside `.PS` … `.PE`.)
 - A block starts in the direction current where it is written, as in dpic:
   `up; [line]` draws a vertical line (rpic started every block facing
   right). Reported by Dwight Aplevich.
@@ -1109,7 +1112,8 @@ live examples are at
   (#228).
 - First minted DOI via the GitHub ↔ Zenodo webhook.
 
-[Unreleased]: https://github.com/milkway/rpic-lang/compare/v0.19.2...HEAD
+[Unreleased]: https://github.com/milkway/rpic-lang/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/milkway/rpic-lang/compare/v0.19.2...v0.20.0
 [0.19.2]: https://github.com/milkway/rpic-lang/compare/v0.19.1...v0.19.2
 [0.19.1]: https://github.com/milkway/rpic-lang/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/milkway/rpic-lang/compare/v0.18.0...v0.19.0

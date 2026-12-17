@@ -56,7 +56,7 @@ const rows: { label: string; cells: Cell[] }[] = [
       { g: YES, note: '' },
       { g: YES, note: '+ command (raw backend text)' },
       { g: NO, note: 'removed for security' },
-      { g: YES, note: 'sh/command tolerated, never executed' },
+      { g: YES, note: 'sh/command skipped by default; opt-in flags for a trusted source' },
     ],
   },
   {
@@ -65,7 +65,7 @@ const rows: { label: string; cells: Cell[] }[] = [
   },
   {
     label: 'Variable scoping',
-    cells: ['global', 'global', 'block-scoped (new-style)', 'global — dpic semantics'],
+    cells: ['global', 'local to a [ ] block', 'block-scoped (new-style)', 'local to a [ ] block — dpic semantics'],
   },
   {
     label: 'Signature additions',

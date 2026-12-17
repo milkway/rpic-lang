@@ -18,7 +18,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 <DocsLayout title="rpic — pic pictures, reimagined in Rust">
   <div class="max-w-3xl">
-    <p class="text-sm font-semibold text-emerald-800 dark:text-emerald-300 mb-3">v0.12.0 — the scene output: the resolved draw list as device-independent JSON, for building your own backend</p>
+    <p class="text-sm font-semibold text-emerald-800 dark:text-emerald-300 mb-3">v0.20.0 — closer to dpic: Circuit_macros sources straight from m4, and a geometry check of every figure against dpic</p>
     <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white mb-4">
       Describe the picture.<br />rpic draws it.
     </h1>
@@ -30,7 +30,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       labels, CSS hooks, a GSAP animation layer (enter/exit, motion, morph, typewriter, scramble,
       wiggle &amp; drag), structured diagnostics and per-object geometry for visual editors. Classic
       pic stays classic; every
-      extension is opt-in — and the engine is hardened to never crash or hang on malformed or
+      extension is opt-in — and the pic engine is hardened to never crash or hang on malformed or
       untrusted source.
     </p>
     <div class="flex flex-wrap items-center gap-3 mb-12">
@@ -52,7 +52,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     {[
       {
         t: 'Kernighan-first',
-        d: 'Classic pic semantics with dpic as the practical oracle — 72/72 manual figures at parity.',
+        d: 'Classic pic semantics with dpic as the practical oracle — the 56 files of the dpic corpus compile, and every figure is checked against dpic.',
         icon: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
       },
       {

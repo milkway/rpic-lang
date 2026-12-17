@@ -55,7 +55,8 @@ Every compile function takes `m4`: `True`, or a dict with `include`,
 `inputs`, `define`, `files`, `call_limit` and `name` — see
 [Circuit_macros with m4](/docs/circuit-macros).
 
-With `include_policy="sandboxed"`, only files inside `base` resolve —
+With `include_policy="sandboxed"`, only files inside `base` resolve
+(m4 may also read under the `include` directories you pass it) —
 absolute paths and `..`/symlink escapes are structured errors
 (`kind: "include_denied"`); `"deny"` turns off filesystem includes
 entirely. The embedded `copy "circuits"` library always works. The default
@@ -243,9 +244,14 @@ success — plus `places` (named `Label: position` points in SVG user units, the
 `objects` frame; a place defined inside `[ … ]` also carries `block`, its
 enclosing block path as in the scene, `["blk0", …]`) and `passthrough` (troff `.` lines; a request continued by
 column-1 `+` lines is one entry whose `text` contains `\n` and which alone
-carries `end_line` — `.PS`/`.PE` are the picture markers, not entries, so a
-`+` after them is still a parse error) when the source has any —
+carries `end_line` — `.PS`/`.PE` are the picture markers, not entries: a `+` right after `.PS` is
+a parse error, and lines outside the markers are not read at all) when the
+source has any, and `notes` (what was skipped: `skipped_directive` for a
+reached `sh`/`command`, `skipped_preamble` for text outside `.PS` … `.PE`;
+absent when empty, separate from `warnings`) —
 and `{error, error_info}` on failure — `error_info` is the same
 structured diagnostic the bindings surface (`message`, `line`, `col`,
 `end_col`, `file`, `kind`, `found`, `expected`, `hint`). This documentation
-site drives its live examples exactly that way.
+site drives its live examples exactly that way. A failure before pic — an
+m4 expansion error, an unreadable file — is a plain message on stderr with a
+failing exit status, and m4's own warnings go to stderr too.

@@ -87,8 +87,10 @@ box "b"
 
 A quoted string on its own places text; several strings stack as lines. With
 no `at`, the text is centred on the current position, which then moves on by
-half the text's width (`textwid`, 0 by default) — so loose text between two
-objects does not push them apart.
+half the text's box in the current direction: half its width (`textwid`, 0
+by default) going left or right — so loose text between two objects does not
+push them apart — and half its height (`textht`, about 0.1 in, plus one
+11 pt em for each further line) going up or down.
 
 <PicExample code={`.PS
 box "attached" "to a box"

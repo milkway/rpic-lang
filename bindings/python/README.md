@@ -59,7 +59,7 @@ bundle = rpic.compile(src, scene=True)  # or riding the bundle ("scene" key)
 svg = rpic.render_svg('copy "shim.pic"\nbox', base="path/to/dir")
 
 # compiling untrusted source? fence or disable filesystem includes
-# ("sandboxed" = only files inside `base`; "deny" = none at all;
+# ("sandboxed" = only files inside `base`, plus m4's own `include` dirs; "deny" = none at all;
 #  the embedded `copy "circuits"` library always works):
 svg = rpic.render_svg(user_source, base="jobs/42", include_policy="sandboxed")
 
@@ -93,7 +93,11 @@ except rpic.CompileError as exc:
 
 Positions are always relative to **your** source — with `circuits=True` an
 error on your line 1 reports line 1, and a problem inside a `copy` include
-names it in `info["file"]` (`None` means your own input).
+names it in `info["file"]` (`None` means your own input). With `m4=`, pic
+positions refer to the expanded text; m4's own errors name the m4 source.
+
+`compile()` also returns `notes` when something was skipped (a reached
+`sh`/`command`, text outside `.PS` … `.PE`): separate from `warnings`.
 
 ## Test
 

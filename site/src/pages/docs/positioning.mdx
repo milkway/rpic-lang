@@ -53,7 +53,15 @@ circle rad 0.035 fill 0 at A.ne + (0.9, 0)
 
 Open objects are placed the same way: `line up 0.5 with .n at P` moves the
 whole path so that corner lands on `P`, and a bare `at P` means `with .c`.
-circuit_macros places its elements like this.
+circuit_macros places its elements like this. On a path of several segments
+write the placement in the last one: one written before a `then` does not
+move the path.
+
+Placement words are read in order, as in dpic. A later `at` changes the
+point and keeps the corner of an earlier `with` (`box with .w at A at B` has
+its west side at `B`). Justified text names a corner too — `box "x" ljust at
+P` has its west side at `P` — unless a `with` comes after it. To centre an
+object whatever else is written, end with `with .c at P`.
 
 ### Corners of lines and arcs
 

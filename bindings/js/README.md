@@ -43,7 +43,7 @@ never touches the wasm):
 <div id="stage"></div>
 <script type="module">
   import { ready, compile, animate } from
-    'https://cdn.jsdelivr.net/npm/@strategicprojects/rpic@0.11.0/index.js';
+    'https://cdn.jsdelivr.net/npm/@strategicprojects/rpic@0.20.0/index.js';
   import { gsap } from 'https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm';
   await ready();                    // the .wasm is fetched from the CDN
   const { svg, animations } = compile('box "A"; arrow; box "B"\nanimate last box with "pop"');
@@ -207,8 +207,8 @@ labels draw in the regular family: basemap glyph servers rarely have more.
 | Function | Description |
 |----------|-------------|
 | `ready(wasmInput?, {math?, geo?})` | Initialize WASM. Browser: no arg. Node: pass `.wasm` bytes/URL. `math: true` loads the math-enabled build, `geo: true` the geo-enabled one; conflicting later calls reject. |
-| `compile(src, {circuits?, texlabels?, scene?, flatten?, outline?})` | → `{ svg, animations, diagnostics, warnings, objects, places?, passthrough?, scene? }` (throws on a pic error with `errorInfo`; `places` = named `Label: position` points in SVG units (with `block`, the scene's block path, when defined inside `[ … ]`), `passthrough` = troff `.` lines, each present only when the source has some). `scene: true` adds the device-independent resolved draw list ([docs/scene.md](https://github.com/milkway/rpic-lang/blob/main/docs/scene.md)); `flatten` (inches) delivers its curves as polylines. |
-| `renderSvg(src, {circuits?, texlabels?})` | → SVG string. |
+| `compile(src, {circuits?, texlabels?, scene?, flatten?, outline?, preludes?, files?})` | → `{ svg, animations, diagnostics, warnings, objects, places?, passthrough?, notes?, scene? }` (throws on a pic error with `errorInfo`; `places` = named `Label: position` points in SVG units (with `block`, the scene's block path, when defined inside `[ … ]`), `passthrough` = troff `.` lines, each present only when the source has some). `scene: true` adds the device-independent resolved draw list ([docs/scene.md](https://github.com/milkway/rpic-lang/blob/main/docs/scene.md)); `flatten` (inches) delivers its curves as polylines. |
+| `renderSvg(src, {circuits?, texlabels?, preludes?, files?})` | → SVG string. `files` is `{ name: text }` for `copy "name"` (there is no filesystem); `preludes` are named units compiled ahead of the source. |
 | `compileGeoJSON(src, {anchor?, scale?, bearing?, frame?, features?, layers?, …})` | Geo build only. → `{ geojson, warnings, diagnostics, registration, canvas, layers? }`; `layers: true` adds the MapLibre layers. Throws `GeoError` (`info.kind`) or a pic error. |
 | `maplibreLayers(fc, {textScale?})` | Geo build only. The engine's MapLibre layers for a geopic FeatureCollection; `textScale` multiplies every label's font size. |
 | `attach(map, fc, {layers?, fit?, before?, font?})` | `@strategicprojects/rpic/maplibre`. Source `"pic"` + layers on a MapLibre map (shapes under layer `before`, or under the basemap's labels with `'labels'`; the drawing's own labels stay on top, in the style's font unless `font: 'spec'` or a stack) → `{ setGeoJSON, fitTo, detach }`. Also `createGeoMap(maplibregl, container, opts)`, `layers(fc, {textScale?})`, `sizing(fc, {textScale?})`, `bounds(fc)`. |

@@ -102,7 +102,7 @@ All coordinates inches, y-up, absolute. Text rides *inside* each shape as
 | `thick: Option<f64>` | **points** (default 0.8 pt) | |
 | `invis`, `invis_bounds` | | visibility rules in §6.2 |
 | `arrow_ht`, `arrow_wid` | inches | arrowhead dimensions |
-| `arrow_filled` | | filled triangle (`arrowhead=2`) vs two-stroke open head |
+| `arrow_filled` | | filled head (`arrowhead=1`/`2`, or `3` with a notched back) vs two-stroke open head |
 
 ### 3.2 `TextLine` (per attached/standalone line)
 

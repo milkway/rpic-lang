@@ -83,7 +83,8 @@ to the modern web era:
   malformed or adversarial source — bounded recursion and expression depth,
   configurable loop/shape budgets, and XML-escaped output — so an app can
   compile pasted or shared `.pic` without crashing, hanging, or emitting
-  unsafe SVG. Every binding, down to the C ABI, turns a fault into an error
+  unsafe SVG. (m4 expansion, opt-in, has no macro-call limit unless the
+  embedder sets `call_limit`.) Every binding, down to the C ABI, turns a fault into an error
   rather than aborting the host.
 - One core, **many targets**: a native CLI, WebAssembly, and bindings for
   **Python**, **R**, **JavaScript/TypeScript**, and **C**.
@@ -132,7 +133,7 @@ rpic --png --scale 2 -o out.png diagram.pic
 rpic --pdf -o out.pdf diagram.pic
 rpic -c circuit.pic                    # load the circuit-element library
 rpic -t paper.pic                      # typeset $…$ labels as TeX math
-rpic --json diagram.pic                # {svg, animations, diagnostics, warnings, objects, places?, passthrough?}
+rpic --json diagram.pic                # {svg, animations, diagnostics, warnings, objects, places?, passthrough?, notes?}
                                        # places: Label: position points (+ block path inside [ ])
                                        # passthrough: troff `.` lines; `+` continuation lines join their entry (text has \n, + end_line)
 rpic --scene diagram.pic               # the resolved draw list as versioned JSON (docs/scene.md)
@@ -141,6 +142,7 @@ rpic --geojson map.pic                 # the drawing georeferenced: GeoJSON, WGS
 rpic --html -o page.html animated.pic  # self-contained page: SVG + GSAP player inline
 m4 svg.m4 fig.m4 | rpic > fig.svg      # reads standard input when no file is given (or the file is `-`)
 rpic -I "$CM" svg.m4 fig.m4 > fig.svg  # the same with the built-in m4: a *.m4 source (or --m4) is expanded first
+rpic --allow-sh --raw-output fig.pic   # for a source you trust: run `sh "…"`, write `command "…"` into the SVG (off by default)
 rpic --version                         # `rpic X.Y.Z` (also -V); -h / --help lists every flag
 ```
 

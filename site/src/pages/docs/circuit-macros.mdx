@@ -69,7 +69,9 @@ machine. The few Circuit_macros features that shell out (messages printed
 with `echo`, the two-pass text rotation of `svg_rot`) do nothing here; pipe
 through a system m4 when you need them.
 
-A macro that recurses without end is an m4 error, not a hang or a crash.
+A macro nested too deep is an m4 error, not a crash. Expansion that loops
+without nesting (`define(`f', `f')f`) has no limit by default: a program
+that expands m4 it does not trust should set a positive `call_limit`.
 
 ## From a program
 
@@ -92,13 +94,15 @@ let svg = rpic_core::render_svg_with_options(source, &opts)?;
 ```
 
 Files can be handed over as text (`M4Options::files`) where there is no file
-system, and the compilation's `IncludePolicy` fences what m4 reads exactly as
-it fences `copy "file"`.
+system, and the compilation's `IncludePolicy` fences what m4 reads: under the
+sandbox, the base directory and the include directories the program itself
+supplied; under `deny`, only the files handed over as text.
 
 ## How much of Circuit_macros draws
 
-Of the 125 examples that ship with Circuit_macros 10.8, rpic draws 93 from
-their m4 sources today; the built-in m4 and GNU m4 give the same result in
+Of the 125 examples that ship with Circuit_macros 10.8, rpic compiles 105 from
+their m4 sources today, and 98 of the 111 that dpic itself renders agree
+with dpic in geometry; the built-in m4 and GNU m4 give the same result in
 every one. The rest stop in pic, at constructs of dpic that rpic does not
 have yet — the [gallery](/docs/gallery) and the
 [parity notes](https://github.com/milkway/rpic-lang/blob/main/examples/dpic/STATUS.md)
