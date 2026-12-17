@@ -468,6 +468,15 @@ box "code" mono fit
 - dpic rejects these words as syntax errors, so no valid dpic input changes
   meaning; `fontsize <= 0` is an eval error.
 
+**Markup inside a string (#493, dpic parity, not an extension).** A string
+may hold `<tspan …>…</tspan>` with presentation attributes
+(`font-family/-size/-style/-weight/-variant`, `text-decoration`, `fill`,
+`fill-opacity`, `baseline-shift`, `dx`, `dy`, `letter-/word-spacing`) and
+character references (`&#945;`, `&#x3b1;`, the five XML names). dpic copies
+the string; rpic parses it and rebuilds only those pieces, so anything else
+is literal text and nothing can be injected. Text width counts the visible
+characters. Design: DECISIONS S17.
+
 ## Rotated Text
 
 `rotated <degrees>` is a per-string text attribute (binding like `ljust`):

@@ -28,7 +28,7 @@
 <circle cx="298.666667" cy="120.533333" r="24" fill="green" stroke="black" stroke-width="1.066667"/>
 </g>
 <g id="s10">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="274.666667" y="173.373333" text-anchor="middle">\small\tt box color \"yellow\"; arrow color \"cyan\";
- circle shaded \"green\" outline \"black\"</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="274.666667" y="173.373333" text-anchor="middle">\small\tt box color "yellow"; arrow color "cyan";
+ circle shaded "green" outline "black"</text>
 </g>
 </svg>

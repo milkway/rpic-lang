@@ -21,6 +21,14 @@ resolves to the latest version.
   behind the `m4` cargo feature of `rpic-core`.
   Python: every compile function takes `m4=True` or `m4={"include": […],
   "inputs": ["svg.m4"], "define": {…}, "files": {…}, "call_limit": n}`.
+- A string may carry `<tspan>` with presentation attributes and character
+  references (`&#945;`, `&#x3b1;`, `&amp;` …), as dpic's SVG output allows
+  (#493): `"V<tspan font-size=\"70%\" dy=\"0.66ex\">out</tspan>"` draws a
+  subscript. Circuit_macros' `svg.m4` text macros (`svg_it`, `svg_sub`,
+  `svg_alpha`, …) now draw as intended. rpic does not copy the string: it
+  rebuilds tspans from a fixed list of attributes, and anything else stays
+  literal text. The scene's line `text` holds the visible characters and a
+  new `markup` key the string as written.
 - In-memory files for `copy`: `CompileOptions::files` (`(name, text)`
   pairs) are read by `copy "name"` before the filesystem and under every
   include policy. JS: `compile(src, { files: { name: text } })`, so a source
@@ -46,6 +54,9 @@ resolves to the latest version.
 
 ### Fixed
 
+- `\"` inside a string is a quote, as in dpic: `"say \"hi\""` draws
+  `say "hi"` (rpic kept the backslashes). Other escapes (`\\`, troff, TeX)
+  are unchanged. Three corpus figures were regenerated (#493).
 - Found by a review of the changes since 0.19.2, each checked against dpic:
   `with .corner at P` / `at P` on a path with `then` belongs to the segment
   it is written in (only the last segment's moves the path), the last of

@@ -457,7 +457,13 @@ impl TextLine {
         match &self.math {
             Some(m) => m.width,
             None => {
-                self.s.chars().count() as f64 * TEXT_CHAR_W_RATIO * TEXT_EM_IN * self.width_factor()
+                // A string with markup (#493) is as wide as what it shows.
+                let units = if crate::textmarkup::may_have_markup(&self.s) {
+                    crate::textmarkup::parse(&self.s).units
+                } else {
+                    self.s.chars().count() as f64
+                };
+                units * TEXT_CHAR_W_RATIO * TEXT_EM_IN * self.width_factor()
             }
         }
     }

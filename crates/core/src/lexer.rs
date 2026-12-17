@@ -416,11 +416,15 @@ impl Lexer {
                 }
                 Some('"') => break,
                 Some('\\') => {
-                    // Preserve escape sequences (e.g. troff escapes) verbatim;
-                    // a backslash-quote does not terminate the string.
-                    s.push('\\');
+                    // A backslash-quote is a quote inside the string, as in
+                    // dpic (every backend writes `"`, #493). Any other escape
+                    // (troff, TeX) is kept verbatim, backslash included.
                     match self.bump() {
-                        Some(c) => s.push(c),
+                        Some('"') => s.push('"'),
+                        Some(c) => {
+                            s.push('\\');
+                            s.push(c);
+                        }
                         None => {
                             return self.err_at(
                                 start_line,
@@ -985,6 +989,26 @@ mod tests {
         assert_eq!(
             toks("box \"hi\""),
             vec![Token::Prim(Prim::Box), Token::Str("hi".into()), Token::Eof]
+        );
+    }
+
+    #[test]
+    fn a_backslash_quote_is_a_quote_and_other_escapes_stay() {
+        // dpic writes `a"b` for "a\"b" in every backend (#493); `\\` and
+        // troff or TeX escapes keep their backslash.
+        let toks: Vec<Token> = lex(r#""a\"b" "c\\d" "\fBx\fP""#)
+            .unwrap()
+            .into_iter()
+            .map(|s| s.tok)
+            .collect();
+        assert_eq!(
+            toks,
+            vec![
+                Token::Str("a\"b".into()),
+                Token::Str(r"c\\d".into()),
+                Token::Str(r"\fBx\fP".into()),
+                Token::Eof
+            ]
         );
     }
 
