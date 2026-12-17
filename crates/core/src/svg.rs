@@ -778,7 +778,7 @@ impl Svg {
             atyp,
             style.arrow_ht,
             style.arrow_wid,
-            style.thick.filter(|t| *t > 0.0).unwrap_or(0.8),
+            style.thick.filter(|t| *t >= 0.0).unwrap_or(0.8),
             signed_r,
             angle,
         );
@@ -1302,7 +1302,7 @@ fn spline_path_points(q: &[Point], tension: Option<f64>) -> String {
 
 fn thick_px(style: &Style) -> f64 {
     // style.thick is in points; default ~0.8pt.
-    let pt = style.thick.filter(|t| *t > 0.0).unwrap_or(0.8);
+    let pt = style.thick.filter(|t| *t >= 0.0).unwrap_or(0.8);
     pt * PPI / 72.0
 }
 
@@ -1314,7 +1314,7 @@ pub(crate) fn gray_channel(g: f64) -> u32 {
 
 pub(crate) fn thick_in(style: &Style) -> f64 {
     // style.thick is in points; default ~0.8pt.
-    style.thick.filter(|t| *t > 0.0).unwrap_or(0.8) / 72.0
+    style.thick.filter(|t| *t >= 0.0).unwrap_or(0.8) / 72.0
 }
 
 pub(crate) fn path_stroke_points_model(
@@ -1422,7 +1422,7 @@ fn add_arc_arrowhead_bounds_model(
         if style.arrow_filled { 2 } else { 0 },
         style.arrow_ht,
         style.arrow_wid,
-        style.thick.filter(|t| *t > 0.0).unwrap_or(0.8),
+        style.thick.filter(|t| *t >= 0.0).unwrap_or(0.8),
         signed_r,
         angle,
     );

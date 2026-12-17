@@ -68,6 +68,10 @@ resolves to the latest version.
 
 ### Fixed
 
+- A zero line thickness is kept, as in dpic: `linethick = 0` and `thick 0`
+  write `stroke-width="0"` (an outline that is not stroked). rpic drew the
+  default thickness instead, which put a black mesh over the shaded facets
+  of Circuit_macros' `graysurf.m4`. A negative thickness is still the default.
 - `[ … ] scaled f` scales the block, as in dpic: positions, sizes, corner
   radii, inner labels and nested blocks grow by `f`; arrowheads, dashes,
   line thickness and text size stay. rpic accepted the word and drew the

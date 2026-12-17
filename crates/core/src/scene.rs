@@ -1112,7 +1112,7 @@ impl<'a> Sc<'a> {
             atyp,
             style.arrow_ht,
             style.arrow_wid,
-            style.thick.filter(|t| *t > 0.0).unwrap_or(0.8),
+            style.thick.filter(|t| *t >= 0.0).unwrap_or(0.8),
             signed_r,
             angle,
         );
@@ -1204,7 +1204,7 @@ impl<'a> Sc<'a> {
         self.out.push_str(&format!(
             ",\"stroke\":{{\"color\":\"{}\",\"width\":{}",
             crate::json_str(&color),
-            snum(style.thick.filter(|t| *t > 0.0).unwrap_or(0.8))
+            snum(style.thick.filter(|t| *t >= 0.0).unwrap_or(0.8))
         ));
         match style.dash {
             Dash::Solid => {}

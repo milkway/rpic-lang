@@ -4172,3 +4172,20 @@ fn a_block_starts_in_the_current_direction() {
     );
     assert_eq!(d.diagnostics, ["0.2", "0.8", "0.5", "0", "0.5"]);
 }
+
+#[test]
+fn a_zero_line_thickness_is_kept_like_dpic() {
+    // dpic oracle: `linethick = 0` and `thick 0` write stroke-width="0";
+    // a negative thickness means the default.
+    let thick = |src: &str| match &draw(src).shapes[0] {
+        Shape::Path { style, .. } | Shape::Box { style, .. } => style.thick,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(thick("linethick = 0; line"), Some(0.0));
+    assert_eq!(thick("box thick 0"), Some(0.0));
+    assert_eq!(thick("linethick = -1; line"), None);
+    let svg = crate::to_svg(&draw("linethick = 0; line; box dashed"));
+    assert_eq!(svg.matches("stroke-width=\"0\"").count(), 2, "{svg}");
+    let svg = crate::to_svg(&draw("linethick = -1; line"));
+    assert!(svg.contains("stroke-width=\"1.066667\""), "{svg}");
+}
