@@ -73,6 +73,13 @@ A justified string does not touch its point: it sits `textoffset` away from
 it (2 pt by default), as in dpic, so `"x" ljust at B.w` is the same as
 `"x" ljust at B.w + (textoffset, 0)`. GNU pic behaves as `textoffset = 0`.
 
+The words also say which point of an object `at` names. A text object moves
+with them — `P: "x" ljust at Q` leaves `P` right of `Q`, by half the text's
+box plus `textoffset` — and so does a shape that carries the text: `box "x"
+ljust at Q` has its **west side** at `Q`, `above` its south side, `ljust
+above` its south-west corner. This is dpic's rule; to centre the box on `Q`
+whatever its text says, write `with .c at Q`.
+
 ## Arrowheads
 
 `->`, `<-` and `<->` put heads on either end of any path;

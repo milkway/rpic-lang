@@ -106,6 +106,48 @@ Neither is reachable from the wasm build's `sh`, and no binding turns them
 on: a service that renders other people's sources is exposed to nothing
 new. With a directive on, its note is not emitted.
 
+## Geometry parity round (2026-12-17, #518/#519)
+
+Every corpus figure and every Circuit_macros 10.8 example was rendered by
+rpic and by `dpic -v`, text left out, and the ink compared (4 px at 192
+dpi). Before and after:
+
+| Set | dpic renders | agree before | agree after |
+| --- | --- | --- | --- |
+| `examples/dpic` | 56 | 51 | 54 (2 of the 4 left are text-only files the measure cannot read) |
+| `examples/figuras` | 45 | 41 | 45 |
+| Circuit_macros examples from m4 | 111 | 87, nine of them only after a uniform rescale | 98, none rescaled |
+
+What changed, each rule read from `dpic -v`:
+
+- A text object moves with its justification, and is centred on the
+  current position when it has no `at`.
+- Justified text says which point of a box, circle, ellipse, arc or block
+  `at` names; placement attributes are read in order and the last decides.
+- An arc drawn `to` a point leaves the direction alone; a direction word on
+  a free arc keeps centre and start; a free arc honours `at` and `with`.
+- `[ … ] ht h wid w` sizes the block.
+- A line that carries an arrowhead takes room for one at the end of every
+  segment in the size of its block.
+- Inside one segment, direction words and `to P` make one end point.
+- Macro arguments are read only when `(` stands against the name.
+- The fit to `maxpswid`/`maxpsht` does not count glyph widths.
+- `print` writes six decimals.
+
+Left as they are, on purpose or for later:
+
+- The canvas grows to show text; dpic gives a string no width and lets it
+  hang over the edge. Geometry is not affected.
+- `arc up cw` (turn word after the direction word): dpic starts the arc away
+  from the current position. rpic reads it as `arc cw up`.
+- `print` above about 1e9: dpic's digits carry rounding noise.
+- `arcs.pic`: a block holding an arc with heads is 0.004 in off.
+- `Btree.m4`, `Csource.m4`: a few pixels at one edge; not traced.
+- `man47.pic` draws with unseeded `rand()`.
+- Eleven Circuit_macros examples do not compile yet: `Buttons`,
+  `Consumption`, `EVplugs`, `Heathkit`, `Loglog`, `Mixer`, `Plate`, `csc`,
+  `ex09`, `rotatetext`, `worm`.
+
 ## Follow-up Candidates
 
 | Candidate | Priority | Notes |
