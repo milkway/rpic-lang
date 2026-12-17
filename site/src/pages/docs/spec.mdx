@@ -62,7 +62,11 @@ with lowercase.
 | `for` *name* `=` *expr* `to` *expr* [`by` [`*`] *expr*] `do {` … `}` | `for i = 1 to 10 by 2 do { move; box }` |
 
 `by * expr` multiplies the loop variable each step instead of adding —
-handy for log scales.
+handy for log scales. The loop variable is the counter itself, as in dpic:
+it exists after a loop that never runs, a body that changes it changes the
+count, and it is left at the first value that fails the test (`for x = 1 to
+3 do { }` leaves `x` at 4). The test is exact: `for x = 0 to 0.3 by 0.1`
+runs three times.
 
 ### Macros
 
@@ -127,6 +131,7 @@ Attributes read left to right; when two conflict, the later one wins.
 | `rad` *expr* | `circle rad 0.3` — also `box rad 0.1` for rounded corners | circles, boxes, arcs (on a free arc a length after a direction word is the radius too: `arc down 1`) |
 | `diam` *expr* | `circle diam 0.6` | circles |
 | `same` | `box same` | copy the previous object's dimensions |
+| `scaled` *expr* | `[ box; arrow ] scaled 2` | scale a block: positions, sizes, corner radii and inner labels grow; arrowheads, dashes, line thickness and text size stay (dpic). A `wid`/`ht` written before `scaled` grows with the block |
 
 ### Paths (open objects)
 

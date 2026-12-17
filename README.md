@@ -141,6 +141,7 @@ rpic --geojson map.pic                 # the drawing georeferenced: GeoJSON, WGS
 rpic --html -o page.html animated.pic  # self-contained page: SVG + GSAP player inline
 m4 svg.m4 fig.m4 | rpic > fig.svg      # reads standard input when no file is given (or the file is `-`)
 rpic -I "$CM" svg.m4 fig.m4 > fig.svg  # the same with the built-in m4: a *.m4 source (or --m4) is expanded first
+rpic --allow-sh --raw-output fig.pic   # for a source you trust: run `sh "…"`, write `command "…"` into the SVG (off by default)
 rpic --version                         # `rpic X.Y.Z` (also -V); -h / --help lists every flag
 ```
 
