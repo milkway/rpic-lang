@@ -1210,11 +1210,13 @@ fn standalone_text_occupies_invisible_box() {
     let Shape::Text { at, .. } = &d.shapes[0] else {
         panic!()
     };
-    assert!((at.x - 0.5).abs() < 1e-9, "text at {at:?}");
+    // dpic oracle: the text is centred on the current position, and the
+    // position then moves on by half its width
+    assert!(at.x.abs() < 1e-9, "text at {at:?}");
     let Shape::Box { c, .. } = &d.shapes[1] else {
         panic!()
     };
-    assert!((c.x - 1.1).abs() < 1e-9, "box center {c:?}");
+    assert!((c.x - 0.6).abs() < 1e-9, "box center {c:?}");
 }
 
 #[test]
@@ -4297,4 +4299,84 @@ fn a_name_written_against_an_argument_is_one_name_like_dpic() {
         out("define g { box wid $1 ht $2 }\ng(1,2); print last box.wid"),
         "1"
     );
+}
+
+#[test]
+fn a_justified_text_object_moves_with_its_text_like_dpic() {
+    // dpic oracle for every value. `ljust`/`rjust`/`above`/`below` move the
+    // text object itself by half its box plus `textoffset`; its centre, the
+    // place a label names and the current position follow. The last
+    // justification of each axis decides.
+    let out = |src: &str| {
+        draw(src)
+            .diagnostics
+            .iter()
+            .map(|l| {
+                l.trim_matches(|c| c == '(' || c == ')')
+                    .split(',')
+                    .map(|n| format!("{:.4}", n.parse::<f64>().unwrap()))
+                    .collect::<Vec<_>>()
+                    .join(",")
+            })
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    assert_eq!(out("P: \"x\" at (1,1); print P"), "1.0000,1.0000");
+    assert_eq!(
+        out("P: \"x\" at (1,1) ljust above; print P; print Here"),
+        "1.0278,1.0782 1.0278,1.0782"
+    );
+    assert_eq!(
+        out("P: \"x\" at (1,1) rjust below; print P"),
+        "0.9722,0.9218"
+    );
+    assert_eq!(
+        out("P: \"x\" ljust \"y\" rjust at (1,1); print P"),
+        "0.9722,1.0000"
+    );
+    assert_eq!(
+        out("P: \"x\" \"y\" above at (1,1); print P"),
+        "1.0000,1.1546"
+    );
+    assert_eq!(
+        out("textoffset = 0.1; P: \"x\" ljust below at (1,1); print P"),
+        "1.1000,0.8496"
+    );
+    assert_eq!(
+        out("P: \"x\" wid 1 ht 0.5 ljust above at (1,1); print P; print P.w"),
+        "1.5278,1.2778 1.0278,1.2778"
+    );
+    // a flowing text is centred on the current position
+    assert_eq!(out("up; \"a\"; \"b\"; print Here"), "0.0000,0.1008");
+    assert_eq!(
+        out("box; \"a\" wid 1; print last \"\".c; print Here"),
+        "0.7500,0.0000 1.2500,0.0000"
+    );
+}
+
+#[test]
+fn an_arc_drawn_to_a_point_keeps_the_direction_like_dpic() {
+    // dpic oracle: only a free arc turns the direction; the next `arc from
+    // A to B` then picks its centre by that direction (Circuit_macros'
+    // Ball.m4 draws the angle β after another arc).
+    let step = |src: &str| {
+        let d = draw(&format!(
+            "{src}\nline\nprint last line.end.x - last line.start.x\nprint last line.end.y - last line.start.y"
+        ));
+        d.diagnostics.join(" ")
+    };
+    assert_eq!(step("arc"), "0 0.5");
+    assert_eq!(step("arc cw"), "0 -0.5");
+    assert_eq!(step("arc to (1,1)"), "0.5 0");
+    assert_eq!(step("arc ccw from (0,0) to (-1,-1)"), "0.5 0");
+    assert_eq!(step("up; arc cw to (1,1)"), "0 0.5");
+    assert_eq!(step("arc up to (1,1)"), "0 0.5");
+    let c = |src: &str| match draw(src).shapes.last().unwrap() {
+        Shape::Arc { c, .. } => (c.x, c.y),
+        other => panic!("{other:?}"),
+    };
+    let (x, _) = c("arc ccw rad .1 from (0,0) to (.1,.1)\narc ccw from (0.3,0.4) to (0.31,0.55)");
+    assert!((x - 0.542904).abs() < 1e-5, "{x}");
+    let (x, _) = c("arc\narc ccw from (0.3,0.4) to (0.31,0.55)");
+    assert!((x - 0.067096).abs() < 1e-5, "{x}");
 }

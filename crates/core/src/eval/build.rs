@@ -868,7 +868,13 @@ impl State {
         } else {
             Point::new(a1.sin(), -a1.cos())
         };
-        self.dir = nearest_dir(tang);
+        // dpic: an arc drawn `to` a point leaves the direction as it was;
+        // only a free arc turns it to the tangent where it ends.
+        self.dir = if to.is_some() {
+            arc_dir
+        } else {
+            nearest_dir(tang)
+        };
         self.pos = end;
         let sh = self.shapes.len() - 1;
         let idx = self.record(PKind::Arc, center, bb, start, end, 0.0, Some(sh));
@@ -951,10 +957,25 @@ impl State {
             }
         };
         let extent = if horizontal(dir) { w } else { h };
-        let at = self.place_center(obj, dir, extent, w, h)?;
+        // dpic: a text object with no `at` is centred ON the current
+        // position (a box starts there); the position then moves on by
+        // half the text's extent.
+        let at = self.place_center(obj, dir, 0.0, w, h)?;
+        // dpic: justification moves the text object itself, not only its
+        // ink. `"P" at X ljust above` is an object whose box starts at X —
+        // its centre, the place a label names and the current position
+        // all sit half the box plus `textoffset` to the right of and above
+        // X. The last `ljust`/`rjust` and the last `above`/`below` among
+        // the strings decide. The ink stays where it was drawn.
+        let toff = self.env_dim(EnvVar::Textoffset)?;
+        let last = |pick: fn(&TextLine) -> i8| {
+            text.iter().rev().map(pick).find(|j| *j != 0).unwrap_or(0) as f64
+        };
+        let (jh, jv) = (last(|l| l.halign), last(|l| l.valign));
+        let center = at + Point::new(-jh * (w / 2.0 + toff), jv * (h / 2.0 + toff));
         let mut bb = Bbox::new();
-        bb.add(at - Point::new(w / 2.0, h / 2.0));
-        bb.add(at + Point::new(w / 2.0, h / 2.0));
+        bb.add(center - Point::new(w / 2.0, h / 2.0));
+        bb.add(center + Point::new(w / 2.0, h / 2.0));
         self.layout_bbox.union(&bb);
         let text_bb = text_object_bbox(at, &text, w, h);
         self.bbox.union(&text_bb);
@@ -971,12 +992,12 @@ impl State {
             layer,
         )?;
         let half = dir_unit(dir) * (extent / 2.0);
-        let start = at - half;
-        let end = at + half;
+        let start = center - half;
+        let end = center + half;
         self.pos = end;
         self.dir = dir;
         let sh = self.shapes.len() - 1;
-        Ok(self.record(PKind::Text, at, bb, start, end, 0.0, Some(sh)))
+        Ok(self.record(PKind::Text, center, bb, start, end, 0.0, Some(sh)))
     }
 
     /// Union an estimated text extent into the drawing bbox, so wide labels and

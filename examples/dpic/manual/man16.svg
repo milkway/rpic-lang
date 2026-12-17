@@ -179,19 +179,19 @@
 <circle cx="55.866667" cy="189.813333" r="1.92" fill="rgb(0,0,0)" stroke="black" stroke-width="1.066667"/>
 </g>
 <g id="s60">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="53.866667" y="181.053333" text-anchor="end">.start</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="53.866667" y="185.893333" text-anchor="end">.start</text>
 </g>
 <g id="s61">
 <circle cx="103.866667" cy="165.813333" r="1.92" fill="rgb(0,0,0)" stroke="black" stroke-width="1.066667"/>
 </g>
 <g id="s62">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="101.866667" y="157.053333" text-anchor="end">.center</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="101.866667" y="161.893333" text-anchor="end">.center</text>
 </g>
 <g id="s63">
 <circle cx="151.866667" cy="141.813333" r="1.92" fill="rgb(0,0,0)" stroke="black" stroke-width="1.066667"/>
 </g>
 <g id="s64">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="149.866667" y="133.053333" text-anchor="end">.end</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="149.866667" y="137.893333" text-anchor="end">.end</text>
 </g>
 <g id="s65">
 </g>

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="420.266667" height="147.2" viewBox="0 0 420.266667 147.2" font-family="sans-serif" font-size="14.666667" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="422.933333" height="147.2" viewBox="0 0 422.933333 147.2" font-family="sans-serif" font-size="14.666667" fill="none">
 <g id="s0">
 <circle cx="25.066667" cy="72.533333" r="24" fill="none" stroke="black" stroke-width="1.066667"/>
 <text font-size="11pt" stroke-width="0.2pt" fill="black" x="25.066667" y="77.373333" text-anchor="middle">DISK</text>
@@ -27,22 +27,22 @@
 <text font-size="11pt" stroke-width="0.266667" fill="black" x="219.733333" y="77.373333" text-anchor="start">  CRT</text>
 </g>
 <g id="s6">
-<polyline points="217.066667,79.733333 217.066667,65.333333 265.066667,65.333333 313.066667,41.333333 313.066667,103.733333 265.066667,79.733333 217.066667,79.733333" fill="none" stroke="black" stroke-width="1.066667"/>
+<polyline points="219.733333,79.733333 219.733333,65.333333 267.733333,65.333333 315.733333,41.333333 315.733333,103.733333 267.733333,79.733333 219.733333,79.733333" fill="none" stroke="black" stroke-width="1.066667"/>
 </g>
 <g id="s7">
-<line x1="317.866667" y1="0.533333" x2="317.866667" y2="142.334344" stroke="black" stroke-width="1.066667"/>
-<polygon stroke-width="0" points="320.266667,134.933333 317.866667,144.533333 315.466667,134.933333" fill="black"/>
+<line x1="320.533333" y1="0.533333" x2="320.533333" y2="142.334344" stroke="black" stroke-width="1.066667"/>
+<polygon stroke-width="0" points="322.933333,134.933333 320.533333,144.533333 318.133333,134.933333" fill="black"/>
 </g>
 <g id="s8">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="320.533333" y="125.373333" text-anchor="start"> ... paper</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="323.2" y="125.373333" text-anchor="start"> ... paper</text>
 </g>
 <g id="s9">
-<circle cx="312.586667" cy="24.533333" r="4.8" fill="none" stroke="black" stroke-width="1.066667"/>
+<circle cx="315.253333" cy="24.533333" r="4.8" fill="none" stroke="black" stroke-width="1.066667"/>
 </g>
 <g id="s10">
-<circle cx="323.146667" cy="24.533333" r="4.8" fill="none" stroke="black" stroke-width="1.066667"/>
+<circle cx="325.813333" cy="24.533333" r="4.8" fill="none" stroke="black" stroke-width="1.066667"/>
 </g>
 <g id="s11">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="330.133333" y="29.373333" text-anchor="start">   rollers</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="332.8" y="29.373333" text-anchor="start">   rollers</text>
 </g>
 </svg>
