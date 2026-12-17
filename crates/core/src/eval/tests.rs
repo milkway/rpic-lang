@@ -4159,3 +4159,16 @@ fn a_block_scaled_grows_its_geometry_like_dpic() {
     let len = |p: &[Point]| (p[1].x - p[0].x).abs();
     assert!((len(&p3) - 3.0 * len(&p1)).abs() < 1e-9);
 }
+
+#[test]
+fn a_block_starts_in_the_current_direction() {
+    // dpic oracle (reported by Dwight Aplevich): `up; [line]` draws a
+    // vertical line. Nested blocks inherit too; a direction set inside a
+    // block stays inside.
+    let d = draw(
+        "up\nA: [line; box wid .2 ht .3]\nprint A.wid; print A.ht\n\
+         B: [left; line]\nprint B.wid\nline\nprint last line.end.x - last line.start.x\n\
+         down\nC: [ [ [arrow] ] ]\nprint C.ht",
+    );
+    assert_eq!(d.diagnostics, ["0.2", "0.8", "0.5", "0", "0.5"]);
+}

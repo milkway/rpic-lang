@@ -69,6 +69,9 @@ resolves to the latest version.
   reads nothing there): usage notes such as `% m4 pgf.m4 Ball.m4 | dpic`
   no longer fail to lex. Such a line also no longer adds an empty entry to
   `diagnostics`. Other text before `.PS` is still read.
+- A block starts in the direction current where it is written, as in dpic:
+  `up; [line]` draws a vertical line (rpic started every block facing
+  right). Reported by Dwight Aplevich.
 - A subscript is rounded to the nearest integer, as in dpic: `d[1.5]` is
   `d[2]` and `A[0.6]` is `A[1]`, for variables and labels, on both sides of
   an assignment. rpic used the fraction as written and then failed with
