@@ -186,6 +186,7 @@ pub(crate) fn parse_units(
         }));
         splice_unit(&mut toks, lex_in(&text, Some(&p.name), &table)?);
     }
+    let skipped_preamble = unread_preamble_line(src);
     let (src, user_pass) = strip_backend_preamble(src);
     passthrough.extend(user_pass);
     toks.extend(lex_in(&src, None, &table)?);
@@ -194,6 +195,7 @@ pub(crate) fn parse_units(
     pic.macros = macros;
     pic.includes = includes;
     pic.passthrough = passthrough;
+    pic.skipped_preamble = skipped_preamble;
     Ok(pic)
 }
 
@@ -301,6 +303,58 @@ pub(crate) fn parse_stringexpr_tokens(
 
 // ---- backend preamble filter ----------------------------------------------
 
+/// `.PS` / `.PE` at the start of a line (not `.PSpice`-like words).
+fn is_ps_line(line: &str) -> bool {
+    line.strip_prefix(".PS")
+        .is_some_and(|rest| !rest.starts_with(|c: char| c.is_alphabetic()))
+}
+
+fn is_pe_line(line: &str) -> bool {
+    line.strip_prefix(".PE")
+        .is_some_and(|rest| !rest.starts_with(|c: char| c.is_alphabetic()))
+}
+
+/// Which lines lie outside every `.PS` … `.PE` pair: before the first
+/// `.PS`, and after a `.PE` until the next `.PS`. dpic reads none of them
+/// — the source may be a whole TeX document around the picture. A source
+/// with no `.PS` at all has no outside: it is read whole (an rpic
+/// convenience).
+fn lines_outside_pictures(src: &str) -> Vec<bool> {
+    if !src.lines().any(is_ps_line) {
+        return vec![false; src.lines().count()];
+    }
+    let mut outside = true;
+    src.lines()
+        .map(|l| {
+            if is_ps_line(l) {
+                outside = false;
+                false
+            } else if is_pe_line(l) {
+                // the `.PE` line itself is read; what follows is not
+                let was = outside;
+                outside = true;
+                was
+            } else {
+                outside
+            }
+        })
+        .collect()
+}
+
+/// The 1-based line of the first unread text (see
+/// [`lines_outside_pictures`]) that is more than a blank or a `#`/`%`
+/// comment — text the author may have meant to be read.
+fn unread_preamble_line(src: &str) -> Option<u32> {
+    let outside = lines_outside_pictures(src);
+    src.lines()
+        .zip(outside)
+        .position(|(l, out)| {
+            let t = l.trim_start();
+            out && !(t.is_empty() || t.starts_with('#') || t.starts_with('%'))
+        })
+        .map(|n| n as u32 + 1)
+}
+
 /// Drop non-SVG backend snippets commonly embedded in dpic examples, and set
 /// aside troff passthrough lines.
 ///
@@ -326,17 +380,11 @@ fn strip_backend_preamble(src: &str) -> (String, Vec<PassLine>) {
     // continuation of one), so a column-1 `+` here continues that entry
     let mut after_pass = false;
 
-    // dpic reads nothing before the first `.PS`. rpic does read it (its own
-    // examples put `define`s there), except a `%` line: that is a TeX
-    // comment, usage notes as a rule, and its text need not even lex
-    // (Circuit_macros' Ball.m4 has `m4 … | dpic` there).
-    let first_ps = src.lines().position(|l| {
-        l.strip_prefix(".PS")
-            .is_some_and(|rest| !rest.starts_with(|c: char| c.is_alphabetic()))
-    });
+    // dpic reads nothing outside `.PS` … `.PE`; see `lines_outside_pictures`
+    let outside = lines_outside_pictures(src);
 
     for (n, line) in src.lines().enumerate() {
-        if first_ps.is_some_and(|ps| n < ps) && line.starts_with('%') {
+        if outside.get(n).copied().unwrap_or(false) {
             out.push('\n');
             continue;
         }
@@ -981,6 +1029,12 @@ fn substitute(body: &[Spanned], args: &[Vec<Spanned>]) -> Vec<Spanned> {
             continue;
         }
 
+        if let Some((pasted, next)) = paste_name_with_args(body, args, i) {
+            out.extend(pasted.into_iter().map(|t| t.with_arg_frame(&frame)));
+            i = next;
+            continue;
+        }
+
         let s = &body[i];
         match &s.tok {
             Token::Arg(k) => {
@@ -1089,6 +1143,55 @@ fn paste_adjacent_args(
     }
 
     Some((tokenize_pasted_arg_text(&text, first.line, first.col), end))
+}
+
+/// A name written against an argument — `x_$1`, `$1_max`, `f_$1_$2` — is
+/// one piece of text in dpic, whose macros substitute characters: with `$1`
+/// = `lo` it is the name `x_lo`. Circuit_macros' `dpictools.pic` names its
+/// work variables that way (`x_m_$1` in `bisect`). The run must hold a
+/// name and an argument, touching; its text is lexed again, so an argument
+/// that is an expression still comes out as the tokens dpic would read.
+fn paste_name_with_args(
+    body: &[Spanned],
+    args: &[Vec<Spanned>],
+    start: usize,
+) -> Option<(Vec<Spanned>, usize)> {
+    let piece = |s: &Spanned| match &s.tok {
+        Token::Name(n) | Token::Label(n) => Some((n.clone(), false)),
+        Token::Arg(k) => Some((arg_text(*k, args), true)),
+        _ => None,
+    };
+    let end_col = |s: &Spanned| match &s.tok {
+        Token::Arg(_) => arg_end_col(s),
+        _ => Some(s.end_col),
+    };
+    let first = body.get(start)?;
+    let (mut text, mut has_arg) = piece(first)?;
+    let mut has_name = !has_arg;
+    let mut end = start + 1;
+    let mut prev = first;
+    while let Some(next) = body.get(end) {
+        let Some((t, is_arg)) = piece(next) else {
+            break;
+        };
+        if next.line != prev.line || end_col(prev) != Some(next.col) {
+            break;
+        }
+        text.push_str(&t);
+        has_arg |= is_arg;
+        has_name |= !is_arg;
+        prev = next;
+        end += 1;
+    }
+    if !(has_arg && has_name) {
+        return None;
+    }
+    let mut toks = lex(&text).ok()?;
+    toks.retain(|t| !matches!(t.tok, Token::Eof | Token::Newline));
+    for t in &mut toks {
+        *t = Spanned::new(t.tok.clone(), first.line, first.col);
+    }
+    Some((toks, end))
 }
 
 fn arg_text(k: u32, args: &[Vec<Spanned>]) -> String {
@@ -2013,6 +2116,7 @@ impl Parser {
             macros: HashMap::new(),
             includes: IncludeCtx::default(),
             passthrough: Vec::new(),
+            skipped_preamble: None,
         })
     }
 
@@ -3284,6 +3388,7 @@ impl Parser {
         // parenthesised position, or `(pos, pos)` — x of the first, y of the
         // second. Try a scalar pair first so components that are themselves
         // parenthesised scalars (e.g. `((a*g)*cos(t), …)`) parse correctly.
+        let before_paren = self.idx;
         if self.eat(&Token::Lparen) {
             let save = self.idx;
             // Prefer parsing the contents as position(s) — handles `(A, B.c)`,
@@ -3301,11 +3406,33 @@ impl Parser {
                 return Ok(p);
             }
             self.idx = save;
-            let e1 = self.parse_add()?;
-            self.expect(&Token::Comma)?;
-            let e2 = self.parse_add()?;
-            self.expect(&Token::Rparen)?;
-            return Ok(Position::Pair(e1, e2));
+            let inner = (|| {
+                let e1 = self.parse_add()?;
+                self.expect(&Token::Comma)?;
+                let e2 = self.parse_add()?;
+                self.expect(&Token::Rparen)?;
+                Ok(Position::Pair(e1, e2))
+            })();
+            // Not a parenthesised pair after all: the `(` opened a scalar,
+            // the first coordinate of a bare pair — `(a)+(b), c` (dpic;
+            // Circuit_macros' exp.m4 writes projected points that way).
+            // The error to report, if that fails too, is the first one.
+            match inner {
+                Ok(p) => return Ok(p),
+                Err(first) => {
+                    self.idx = before_paren;
+                    let Ok(e1) = self.parse_add() else {
+                        return Err(first);
+                    };
+                    if !self.eat(&Token::Comma) {
+                        return Err(first);
+                    }
+                    let Ok(e2) = self.parse_add() else {
+                        return Err(first);
+                    };
+                    return Ok(Position::Pair(e1, e2));
+                }
+            }
         }
         // A leading place is point-valued UNLESS it is a scalar accessor
         // (`place.x` / `.y` / `.attr`), which begins an `(expr, expr)` pair.

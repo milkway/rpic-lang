@@ -4112,21 +4112,31 @@ fn subscripts_round_to_the_nearest_integer_like_dpic() {
 }
 
 #[test]
-fn a_percent_line_before_the_first_ps_is_skipped_unread() {
-    // dpic ignores everything before `.PS`; Circuit_macros' Ball.m4 keeps
-    // usage notes there whose text does not lex as pic.
-    let d = draw("% m4 pgf.m4 Ball.m4 | dpic -g > Ball.tex\n% \"open\n.PS\nbox\n.PE\n");
+fn text_outside_ps_pe_is_not_read_like_dpic() {
+    // dpic reads nothing outside `.PS` … `.PE`: Circuit_macros' Ball.m4 is
+    // a whole LaTeX document around the picture, and that text does not
+    // even lex as pic.
+    let src = "% m4 pgf.m4 Ball.m4 | dpic -g\n\\documentclass{article}\n\\begin{document}\n\
+               .PS\nbox\n.PE\n\\end{document}\n";
+    let d = draw(src);
     assert_eq!(d.shapes.len(), 1);
-    // an error after it still reports its own line
+    // said once, at the first line that is more than a comment
+    assert_eq!(d.notes.len(), 1);
+    assert_eq!(d.notes[0].kind, "skipped_preamble");
+    assert_eq!(d.notes[0].line, Some(2));
+    // comments alone are not worth a note
+    assert!(draw("% usage\n# note\n\n.PS\nbox\n.PE\n").notes.is_empty());
+    // an error inside the picture still reports its own line
     let e = crate::compile("% a | b\n.PS\nbox wid\n.PE\n").unwrap_err();
     assert!(e.to_string().contains("3:"), "{e}");
-    // other text before `.PS` is still read: rpic sources define macros there
-    assert_eq!(
-        draw("define two { box; circle }\n.PS\ntwo\n.PE\n")
-            .shapes
-            .len(),
-        2
-    );
+    // a `define` before `.PS` is not read either (dpic), and says so
+    let e = crate::compile("define two { box; circle }\n.PS\ntwo\n.PE\n").unwrap_err();
+    assert!(e.to_string().contains("two"), "{e}");
+    // between two pictures nothing is read; both pictures are
+    let d = draw(".PS\nbox\n.PE\nprose here\n.PS\ncircle\n.PE\n");
+    assert_eq!(d.shapes.len(), 2);
+    // no `.PS` at all: the whole source is the picture
+    assert_eq!(draw("define two { box; circle }\ntwo\n").shapes.len(), 2);
 }
 
 #[test]
@@ -4239,4 +4249,52 @@ fn an_assignment_in_a_block_makes_the_name_the_blocks_own() {
         "14 1"
     );
     assert_eq!(out("x = 1; [ x = 5; [ x += 1 ]; print x ]; print x"), "6 1");
+}
+
+#[test]
+fn a_bare_pair_may_open_with_a_parenthesis_like_dpic() {
+    // dpic oracle. Circuit_macros' exp.m4 writes projected points this way.
+    let out = |src: &str| draw(src).diagnostics.join(" ");
+    assert_eq!(out("line to (1), 2; print last line.end"), "(1,2)");
+    assert_eq!(out("line to (1+2), (3); print last line.end"), "(3,3)");
+    assert_eq!(
+        out("line to ((1)*(2))+(3), 4; print last line.end"),
+        "(5,4)"
+    );
+    assert_eq!(out("A: (1)+(2), 4; print A"), "(3,4)");
+    assert_eq!(
+        out("B: (1,1); line to (B.x)+1, (B.y); print last line.end"),
+        "(2,1)"
+    );
+    // the parenthesised forms keep their reading
+    assert_eq!(out("line to (1,2)+(3,4); print last line.end"), "(4,6)");
+    // and a real mistake keeps its first error
+    let e = crate::compile("line to (1+").unwrap_err();
+    assert!(e.to_string().contains("expected an expression"), "{e}");
+}
+
+#[test]
+fn a_name_written_against_an_argument_is_one_name_like_dpic() {
+    // dpic oracle: macro substitution is textual, so `x_$1` with `$1` = `a`
+    // is the name `x_a` (dpictools.pic's `bisect` names its variables so).
+    let out = |src: &str| draw(src).diagnostics.join(" ");
+    assert_eq!(out("define g { x_$1 = 5; print x_$1 }\ng(a)"), "5");
+    assert_eq!(out("define g { $1_max = 7; print $1_max }\ng(lo)"), "7");
+    assert_eq!(out("define g { v_$1_$2 = 3; print v_$1_$2 }\ng(a,b)"), "3");
+    assert_eq!(out("define g { Q_$1: (1,2); print Q_$1.y }\ng(n)"), "2");
+    // the argument may be a macro's own name without being called
+    assert_eq!(
+        out("define f { $2 = $1 + 1 }\ndefine g { x_m_$1 = 5; $1(x_m_$1, y_$1) }\ng(f); print y_f"),
+        "6"
+    );
+    // an expression argument is read as the text says: x_a + b
+    assert_eq!(
+        out("define g { print x_$1 }\nx_a = 2; b = 10; g(a+b)"),
+        "12"
+    );
+    // an argument standing apart is untouched
+    assert_eq!(
+        out("define g { box wid $1 ht $2 }\ng(1,2); print last box.wid"),
+        "1"
+    );
 }

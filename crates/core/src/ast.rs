@@ -34,6 +34,9 @@ pub struct Picture {
     /// before lexing, in source order; carried to
     /// [`crate::ir::Drawing::passthrough`].
     pub passthrough: Vec<crate::ir::PassLine>,
+    /// Line (1-based) of the first text before `.PS` that was not read and
+    /// is more than a comment; reported as a `skipped_preamble` note.
+    pub skipped_preamble: Option<u32>,
 }
 
 /// Policy for `copy "file"` filesystem includes. The default matches the CLI:

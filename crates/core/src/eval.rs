@@ -122,6 +122,21 @@ pub fn eval_with_limits(pic: &Picture, limits: EvalLimits) -> ER<Drawing> {
     let mut st = State::with_limits(limits);
     st.macros = pic.macros.clone();
     st.includes = pic.includes.clone();
+    if let Some(line) = pic.skipped_preamble {
+        st.notes.push(
+            Diagnostic::new(
+                "skipped_preamble",
+                "text outside `.PS` … `.PE` was not read",
+            )
+            .hint("put `define`, `copy` and assignments between `.PS` and `.PE`")
+            .at(Span {
+                line,
+                col: 1,
+                end_col: 2,
+                file: None,
+            }),
+        );
+    }
     st.eval_stmts(&pic.stmts)?;
     let want_w = match &pic.width {
         Some(e) => Some(st.eval_expr(e)?),
