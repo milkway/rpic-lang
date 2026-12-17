@@ -209,6 +209,42 @@ colour (format stays 1). Rejected: a per-string colour word (no oracle
 syntax; the object-level word is what dpic sources write), and mapping
 `fill 0.5` greys onto text (dpic leaves grey fills to shapes).
 
+### S17. A string may carry vetted `<tspan>`s and character references (#493)
+
+dpic copies a string into `<text>` as written, so `"<tspan
+font-style=\"italic\">x</tspan>"` and `"&#945;"` draw an italic x and an α,
+and Circuit_macros' `svg.m4` text macros (`svg_it`, `svg_sub`, `svg_alpha`,
+…) are built on that. rpic escaped both, so 11 of the 93 Circuit_macros
+examples it compiles from m4 showed the markup as text. Raw copying stays
+refused (#129): the same source may come from a stranger (the Studio, wasm,
+a service). Decision: **read the string and write back only what was
+recognised** (`crates/core/src/textmarkup.rs`), always on, in every build:
+
+- `&#NNN;`, `&#xHH;` and the five XML names become the character (escaped
+  again on output); anything else starting with `&` is literal.
+- `<tspan …>` whose attributes are all presentation ones from a fixed list
+  (`font-family/-size/-style/-weight/-variant`, `text-decoration`, `fill`,
+  `fill-opacity`, `baseline-shift`, `dx`, `dy`, `letter-/word-spacing`),
+  each once, with a value drawn from `[A-Za-z0-9 ,.%#+_-]` (no parenthesis,
+  colon, quote or `&`: no `url(`, no declaration), is rebuilt from the
+  parsed pieces. Unclosed tspans are closed; nesting stops at 16.
+- Everything else (another element, `style`, `class`, an event handler, a
+  stray `</tspan>`) is literal text, escaped as before.
+
+So the output can hold no element but `tspan` and no attribute outside the
+list. A flag was rejected: with an allowlist there is nothing to open, and
+a flag would have left the Studio without the feature. Width estimation
+counts visible characters, scaled by a percentage `font-size`. The scene's
+line `text` is the visible characters and an additive `markup` key carries
+the string as written, only when the two differ (format stays 1). PNG/PDF
+follow through usvg. The `type` animation staggers the visible characters
+and drops the markup.
+
+With it the lexer reads `\"` inside a string as a quote, like dpic in every
+backend (rpic kept the backslash). Three corpus figures (man10, man13,
+man46) lose the stray backslashes and were regenerated; every other corpus
+output is byte-identical.
+
 ### S15. Bundle places carry the scene's block path (#453)
 
 S11 kept block provenance out of the `--json` bundle ("no block

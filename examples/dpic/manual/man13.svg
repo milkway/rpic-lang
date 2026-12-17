@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="661.866667" height="213.115887" viewBox="0 0 661.866667 213.115887" font-family="sans-serif" font-size="14.666667" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="644.266667" height="213.115887" viewBox="0 0 644.266667 213.115887" font-family="sans-serif" font-size="14.666667" fill="none">
 <g id="s0">
 <text font-size="11pt" stroke-width="0.266667" fill="black" x="20.266667" y="82.942553" text-anchor="middle">+</text>
 </g>
@@ -48,7 +48,7 @@
 <text font-size="11pt" stroke-width="0.266667" fill="black" x="68.266667" y="154.942553" text-anchor="middle">+</text>
 </g>
 <g id="s15">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="166.933333" y="150.02922" text-anchor="start">Possible arcs {\tt \"arc from A to B\"}</text>
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="166.933333" y="164.695887" text-anchor="start">Add {\tt \"with .c at ...\"} to specify the arc uniquely</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="166.933333" y="150.02922" text-anchor="start">Possible arcs {\tt "arc from A to B"}</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="166.933333" y="164.695887" text-anchor="start">Add {\tt "with .c at ..."} to specify the arc uniquely</text>
 </g>
 </svg>

@@ -19,6 +19,7 @@ mod math;
 pub mod parser;
 pub mod scene;
 pub mod svg;
+mod textmarkup;
 pub mod token;
 
 pub use ast::{IncludeCtx, IncludePolicy};

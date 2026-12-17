@@ -947,7 +947,12 @@ impl Svg {
             }
             let fill = escape_attr(line.color.as_deref().unwrap_or("black"));
             let content = match self.cur_type {
-                Some(by_word) => split_type_units(&line.s, by_word),
+                // The `type` effect staggers characters, so it takes the
+                // visible ones; markup in the string (#493) is dropped there.
+                Some(by_word) => split_type_units(&crate::textmarkup::plain(&line.s), by_word),
+                None if crate::textmarkup::may_have_markup(&line.s) => {
+                    crate::textmarkup::parse(&line.s).svg
+                }
                 None => escape_text(&line.s),
             };
             self.out.push_str(&format!(
@@ -2196,19 +2201,45 @@ mod tests {
     }
 
     #[test]
+    fn string_markup_reaches_the_svg_and_does_not_widen_the_text() {
+        // #493: a vetted tspan and a character reference are drawn, not shown.
+        let s = svg(
+            "\"V<tspan font-size=\\\"70%\\\" dy=\\\"0.66ex\\\">o</tspan>\"\n\"&#945;\" at (0,-0.3)",
+        );
+        assert!(
+            s.contains(">V<tspan font-size=\"70%\" dy=\"0.66ex\">o</tspan></text>"),
+            "{s}"
+        );
+        assert!(s.contains(">α</text>"), "{s}");
+        // Anything outside the list stays escaped text.
+        let s = svg("\"<a href=\\\"x\\\">k</a><tspan onload=\\\"x\\\">\"");
+        assert!(!s.contains("<a ") && !s.contains("<tspan"), "{s}");
+        assert!(s.contains("&lt;a href=\"x\"&gt;k&lt;/a&gt;"), "{s}");
+        // The picture is as wide as the visible characters: the same as the
+        // plain string, far narrower than the markup's length.
+        let width = |src: &str| {
+            let s = svg(src);
+            let w = s.split("width=\"").nth(1).unwrap();
+            w[..w.find('"').unwrap()].parse::<f64>().unwrap()
+        };
+        let marked = width("\"ab<tspan font-style=\\\"italic\\\">cd</tspan>&#945;\"");
+        assert_eq!(marked, width("\"abcdx\""));
+    }
+
+    #[test]
     fn font_family_is_xml_attribute_escaped() {
         // A `"` in the family value must become &quot;, never break the
         // attribute — otherwise the SVG is malformed and an attacker can
         // inject stray attributes onto the <text> element (#317).
         let s = svg("box \"hi\" font \"A\\\"B\"");
         assert!(
-            s.contains("font-family=\"A\\&quot;B\""),
+            s.contains("font-family=\"A&quot;B\""),
             "font family quote not escaped: {s}"
         );
         // the escape()-only output (raw quote) must not survive — it would
         // close the attribute early and break XML well-formedness
         assert!(
-            !s.contains("font-family=\"A\\\"B\""),
+            !s.contains("font-family=\"A\"B\""),
             "raw quote broke the attribute: {s}"
         );
     }

@@ -222,6 +222,7 @@
       "additionalProperties": false,
       "properties": {
         "text": { "type": "string" },
+        "markup": { "type": "string" },
         "at": { "$ref": "#/$defs/point" },
         "anchor": { "enum": ["c", "n", "s", "e", "w", "ne", "nw", "se", "sw"] },
         "font": { "$ref": "#/$defs/font" },

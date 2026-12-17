@@ -29,6 +29,32 @@ Each string carries its own style, so one object can mix faces:
 box wid 2 "Heading" bold "a quieter subtitle" italic fontsize 9
 .PE`} />
 
+## Markup inside a string
+
+One string can also change face part-way, the way dpic's SVG output allows:
+a `<tspan>` with presentation attributes, and character references.
+
+<PicExample code={`.PS
+box wid 1.6 "V<tspan font-size=\\"70%\\" dy=\\"0.66ex\\">out</tspan>" \\
+  "<tspan font-style=\\"italic\\">f</tspan> = 50 &#937;"
+.PE`} />
+
+dpic copies the string into the SVG as written. rpic reads it and rebuilds
+what it recognises, so a source from a stranger cannot inject anything:
+
+- `&#NNN;`, `&#xHH;`, `&amp;`, `&lt;`, `&gt;`, `&quot;` and `&apos;` become
+  the character.
+- `<tspan>` may carry `font-family`, `font-size`, `font-style`,
+  `font-weight`, `font-variant`, `text-decoration`, `fill`, `fill-opacity`,
+  `baseline-shift`, `dx`, `dy`, `letter-spacing` and `word-spacing`, with
+  plain values (no `url(…)`, no `style`).
+- Anything else, such as another element or another attribute, is drawn as
+  the literal characters.
+
+This is what Circuit_macros' `svg.m4` text macros (`svg_it`, `svg_sub`,
+`svg_sup`, `svg_alpha`, …) expand to, so those labels draw as intended.
+The box is sized by the characters shown, not by the markup.
+
 ## The attributes
 
 | Attribute | Effect on the `<text>` |

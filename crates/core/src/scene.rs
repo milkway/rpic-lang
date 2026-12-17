@@ -1325,10 +1325,17 @@ impl<'a> Sc<'a> {
             let anchor = compass(line.halign, line.valign);
             let mut t = format!(
                 "{{\"text\":\"{}\",\"at\":[{},{}],\"anchor\":\"{anchor}\"",
-                crate::json_str(&line.s),
+                crate::json_str(&crate::textmarkup::plain(&line.s)),
                 snum(x),
                 snum(baseline_y)
             );
+            // The string as written, when it is not what the reader sees
+            // (#493, DECISIONS S17): a consumer that knows tspans can use it.
+            if crate::textmarkup::may_have_markup(&line.s)
+                && crate::textmarkup::plain(&line.s) != line.s
+            {
+                t.push_str(&format!(",\"markup\":\"{}\"", crate::json_str(&line.s)));
+            }
             t.push_str(&format!(
                 ",\"font\":{{\"size\":{}",
                 snum(line.size_pt.unwrap_or(font_pt))
@@ -1497,6 +1504,21 @@ mod tests {
 
     fn items(v: &Value) -> &Vec<Value> {
         v["items"].as_array().expect("items array")
+    }
+
+    #[test]
+    fn text_with_markup_carries_what_is_seen_and_what_was_written() {
+        // S17 (#493): `text` is the visible characters; `markup` rides only
+        // when the string differs from them.
+        let v = scene_of("box \"V<tspan font-size=\\\"70%\\\">o</tspan> &#945;\" \"plain\"");
+        let lines = items(&v)[0]["text"].as_array().unwrap();
+        assert_eq!(lines[0]["text"], "Vo α");
+        assert_eq!(
+            lines[0]["markup"],
+            "V<tspan font-size=\"70%\">o</tspan> &#945;"
+        );
+        assert_eq!(lines[1]["text"], "plain");
+        assert!(lines[1].get("markup").is_none());
     }
 
     #[test]

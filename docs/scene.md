@@ -211,6 +211,11 @@ Text stays text. Each line of an item's `text` array:
   "rotation": 30, "color": "#2d3142", "stroke": "#ff0000", "row": 0 }
 ```
 
+- `text` is the characters the reader sees. When the source string held
+  markup or character references (`"V<tspan dy=\"0.66ex\">o</tspan>"`,
+  `"&#945;"`; DECISIONS S17), an extra `markup` key carries the string as
+  written; a consumer that cannot lay out tspans ignores it.
+
 - `color` is the glyph fill and `stroke` the glyph outline, hex-normalized like
   every scene colour, present only when the source coloured the **text object**
   (`"t" shaded c` → `color`, `"t" outlined c` → `stroke`, `colored c` → both —
