@@ -1021,6 +1021,23 @@ impl State {
             }
         }
 
+        // `[ … ] scaled f` (dpic): the block's geometry grows about its own
+        // origin before it is measured and placed; inner labels follow.
+        let block_scale = self.scale_of(obj)?;
+        if block_scale > 0.0 && (block_scale - 1.0).abs() > 1e-12 {
+            for sh in &mut sub.shapes {
+                scale_shape_geometry(sh, block_scale);
+            }
+            for pl in &mut sub.placed {
+                scale_placed(pl, block_scale);
+            }
+            scale_bbox_in_place(&mut sub.layout_bbox, block_scale);
+            scale_bbox_in_place(&mut sub.bbox, block_scale);
+            if let Some(c) = &mut sub.canvas {
+                scale_bbox_in_place(c, block_scale);
+            }
+        }
+
         let layout_sub_bb = if sub.layout_bbox.is_empty() {
             let mut b = Bbox::new();
             b.add(Point::ZERO);

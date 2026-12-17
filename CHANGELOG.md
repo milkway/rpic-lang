@@ -61,6 +61,14 @@ resolves to the latest version.
 
 ### Fixed
 
+- `[ … ] scaled f` scales the block, as in dpic: positions, sizes, corner
+  radii, inner labels and nested blocks grow by `f`; arrowheads, dashes,
+  line thickness and text size stay. rpic accepted the word and drew the
+  block at its original size (the football of Circuit_macros' `Dini.m4`).
+- A `%` line before the first `.PS` is skipped without being read (dpic
+  reads nothing there): usage notes such as `% m4 pgf.m4 Ball.m4 | dpic`
+  no longer fail to lex. Such a line also no longer adds an empty entry to
+  `diagnostics`. Other text before `.PS` is still read.
 - A subscript is rounded to the nearest integer, as in dpic: `d[1.5]` is
   `d[2]` and `A[0.6]` is `A[1]`, for variables and labels, on both sides of
   an assignment. rpic used the fraction as written and then failed with

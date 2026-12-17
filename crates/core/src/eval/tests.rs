@@ -4110,3 +4110,52 @@ fn subscripts_round_to_the_nearest_integer_like_dpic() {
     let e = crate::compile("d[1] = 5; print d[-0.5]").unwrap_err();
     assert!(e.to_string().contains("d[-1]"), "{e}");
 }
+
+#[test]
+fn a_percent_line_before_the_first_ps_is_skipped_unread() {
+    // dpic ignores everything before `.PS`; Circuit_macros' Ball.m4 keeps
+    // usage notes there whose text does not lex as pic.
+    let d = draw("% m4 pgf.m4 Ball.m4 | dpic -g > Ball.tex\n% \"open\n.PS\nbox\n.PE\n");
+    assert_eq!(d.shapes.len(), 1);
+    // an error after it still reports its own line
+    let e = crate::compile("% a | b\n.PS\nbox wid\n.PE\n").unwrap_err();
+    assert!(e.to_string().contains("3:"), "{e}");
+    // other text before `.PS` is still read: rpic sources define macros there
+    assert_eq!(
+        draw("define two { box; circle }\n.PS\ntwo\n.PE\n")
+            .shapes
+            .len(),
+        2
+    );
+}
+
+#[test]
+fn a_block_scaled_grows_its_geometry_like_dpic() {
+    // dpic oracle for every number here. Sizes, positions, inner labels and
+    // nested blocks scale; arrowheads, dashes and text size do not.
+    let d = draw(
+        "Q: [ box wid 1 ht 0.5 at (3,3); T: \"txt\" at (4,3) ] scaled 2 with .sw at (10,10)\n\
+         print Q.sw; print Q.ne; print Q.T\n\
+         R: [ box wid 1 ht 0.5; [ circle rad 0.5 ] scaled 2 ] scaled 3\n\
+         print R.wid\n\
+         C: [ box wid 1 ht 0.5 ] scaled 0.5 with .nw at (0,0)\n\
+         print C.wid; print C.n.x",
+    );
+    assert_eq!(
+        d.diagnostics,
+        ["(10,10)", "(13,11)", "(13,10.5)", "9", "0.5", "0.25"]
+    );
+    let plain = draw("[ arrow right 1 dashed ]");
+    let big = draw("[ arrow right 1 dashed ] scaled 3");
+    let style = |d: &Drawing| match &d.shapes[0] {
+        Shape::Path { style, pts, .. } => (style.clone(), pts.clone()),
+        other => panic!("{other:?}"),
+    };
+    let ((s1, p1), (s3, p3)) = (style(&plain), style(&big));
+    assert_eq!(
+        (s1.arrow_ht, s1.arrow_wid, &s1.dash),
+        (s3.arrow_ht, s3.arrow_wid, &s3.dash)
+    );
+    let len = |p: &[Point]| (p[1].x - p[0].x).abs();
+    assert!((len(&p3) - 3.0 * len(&p1)).abs() < 1e-9);
+}
