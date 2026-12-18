@@ -10,6 +10,8 @@ set -eu
 cd "$(dirname "$0")"
 CM=${1:-${CIRCUIT_MACROS:-$(kpsewhich --var-value=TEXMFDIST)/doc/latex/circuit-macros}}
 RPIC=${RPIC_BIN:-rpic}
+# Without the library every figure would expand to an error message.
+[ -f "$CM/libcct.m4" ] || { echo "expand.sh: no Circuit_macros in '$CM'" >&2; exit 1; }
 for src in fig[0-9]*.m4; do
   out=${src%.m4}.pic
   {

@@ -1,6 +1,7 @@
 .PS
 include(libcct.m4)include(labels.m4)
 cct_init
+topmargin = 0.04; bottommargin = 0.14   # the rail labels ($V_{cc}$ above, $V_{ss}$ below) overhang the page
 linethick=linethick*(1.5)
 Q1:bi_tr(up_ dimen_) with .B at Here
 move to Q1.C;D:line from Q1.C up_ dimen_/4; R:resistor(up_ dimen_/2);

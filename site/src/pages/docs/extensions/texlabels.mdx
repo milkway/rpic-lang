@@ -44,6 +44,9 @@ box "$\displaystyle\sum_{n=1}^{\infty}\frac{1}{n^2}=\frac{\pi^2}{6}$" fit
 - Metrics are **exact** (width, height, depth from the layout engine) —
   bboxes, anchors, [`fit`](/docs/extensions/fit) and baseline alignment
   are more precise than the classic estimates.
+- `above` and `below` keep the formula's whole box clear of what it
+  labels, with the same small gap on either side — where LaTeX sets the
+  label in dpic's TeX output.
 - A formula that fails to parse falls back to the literal label plus a
   diagnostic; a bad formula never fails the picture.
 - Activation can also come from the invocation, source staying sovereign:

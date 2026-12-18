@@ -31,6 +31,10 @@ that dpic renders now agree with it (98 in 0.20.0), and 115 compile.
   (dpictools' `copythru`).
 - The text of a `sh` or `command` inside a macro takes the macro's
   arguments.
+- A TeX label (`texlabels`) written `below` sits as close under its
+  reference as one written `above` sits over it — it hung a text height
+  lower. Axis ticks and element labels of the figures move up to where
+  LaTeX sets them.
 - In a string a backslash escapes only the quote: `"a\\"b"` is `a\"b`.
   A string that ends in `\\"` is no longer closed there.
 

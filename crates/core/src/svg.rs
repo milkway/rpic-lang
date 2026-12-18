@@ -931,13 +931,18 @@ impl Svg {
                 // a centered formula's ink box centers on the point classic
                 // text visually centers on (baseline + xheight/2); an
                 // above/below formula keeps its whole ink box clear of the
-                // reference, its near edge sitting where the classic
-                // justified baseline would be.
+                // reference: above, its lower edge sits where the classic
+                // justified baseline would be; below is its mirror.
                 let half = (m.height + m.depth) * PPI / 2.0;
                 let grid = self.p(Point::new(x, y));
                 let ink_center = match line.valign {
                     1 => grid.y - (xheight / 2.0 + line.text_offset) * PPI - half,
-                    -1 => grid.y + (xheight / 2.0 + line.text_offset) * PPI + half,
+                    // the mirror of `above` about the reference: the same
+                    // clear gap on either side, as TeX sets the two
+                    // (dpic's `node[above=-2bp]` / `node[below=-2bp]`).
+                    // The classic baseline is no guide below — glyphs rise
+                    // from it, and a box hung from it sat a line too low.
+                    -1 => grid.y + (line.text_offset - xheight / 2.0) * PPI + half,
                     _ => grid.y - xheight * PPI / 2.0,
                 };
                 let y_top = ink_center - half;
@@ -2677,6 +2682,34 @@ mod tests {
         assert!(s.contains("<!--x-->"), "{s}");
         // no literal `$x$` text element is emitted for the math line
         assert!(!s.contains(">$x$<"), "{s}");
+
+        // above and below a line: the same clear gap on either side
+        // (dpic's TeX: `node[above=-2bp]`, `node[below=-2bp]`)
+        // (the renderer is set once per process and another test may have
+        // set its own: the box height is read off a centred label)
+        let top_and_line = |src: &str| -> (f64, f64) {
+            let s = svg(src);
+            let at = s.find("<svg x=\"").unwrap();
+            let y = s[at..].split("y=\"").nth(1).unwrap();
+            let top: f64 = y[..y.find('"').unwrap()].parse().unwrap();
+            let line = s.split("y1=\"").nth(1).unwrap();
+            let line: f64 = line[..line.find('"').unwrap()].parse().unwrap();
+            (top, line)
+        };
+        let (mid, line) = top_and_line("texlabels = 1\nline \"$x$\"");
+        let tall = 2.0 * (line - mid);
+        let (above, line) = top_and_line("texlabels = 1\nline \"$x$\" above");
+        let above_gap = line - (above + tall);
+        let (below, line) = top_and_line("texlabels = 1\nline \"$x$\" below");
+        let below_gap = below - line;
+        assert!(
+            above_gap > 0.0 && below_gap > 0.0,
+            "{above_gap} {below_gap}"
+        );
+        assert!(
+            (above_gap - below_gap).abs() < 1e-3,
+            "{above_gap} {below_gap}"
+        );
 
         // classic output is untouched: no nested svg without texlabels
         let plain = svg("box \"$x$\" wid 1 ht 1");
