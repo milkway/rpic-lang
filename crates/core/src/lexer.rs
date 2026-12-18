@@ -676,7 +676,16 @@ impl Lexer {
                 break;
             }
         }
-        if let Some(tok) = dot_keyword(&w) {
+        // `.PS`/`.PE` are markers only where a statement can begin: after a
+        // name, `]` or `)` the dot is the member separator, so a label may
+        // be called `PE` (`J.PE.thick`, Circuit_macros' EVplugs).
+        let member = matches!(w.as_str(), "PS" | "PE")
+            && save.0 > 0
+            && self
+                .chars
+                .get(save.0 - 1)
+                .is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | ']' | ')'));
+        if let Some(tok) = dot_keyword(&w).filter(|_| !member) {
             Ok(tok)
         } else {
             // Not a dotted keyword: emit a bare `.` and rewind so the word is

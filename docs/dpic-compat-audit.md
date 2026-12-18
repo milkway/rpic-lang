@@ -112,7 +112,7 @@ dpi). Before and after:
 | --- | --- | --- | --- |
 | `examples/dpic` | 56 | 51 | 52 (of the 4 left, `man26` and `man28` are text only, which the measure cannot read) |
 | `examples/figuras` | 45 | 41 | 45 |
-| Circuit_macros examples from m4 | 111 | 87, nine of them only after a uniform rescale | 98, none rescaled |
+| Circuit_macros examples from m4 | 111 | 87, nine of them only after a uniform rescale | 98, none rescaled (109 after the second round, below) |
 
 What changed, each rule read from `dpic -v`:
 
@@ -141,11 +141,49 @@ Left as they are, on purpose or for later:
 - A negative `ht`/`wid` on a block: dpic keeps the sign (`B.n` ends up
   below `B.s`); rpic takes the magnitude.
 - `arcs.pic`: a block holding an arc with heads is 0.004 in off.
-- `Btree.m4`, `Csource.m4`: a few pixels at one edge; not traced.
 - `man47.pic` draws with unseeded `rand()`.
-- Eleven Circuit_macros examples do not compile yet: `Buttons`,
-  `Consumption`, `EVplugs`, `Heathkit`, `Loglog`, `Mixer`, `Plate`, `csc`,
-  `ex09`, `rotatetext`, `worm`.
+- `Btree.m4`: dpic draws one line more. It comes from a test
+  `Bot.len*Top.len*Move.len > 0` on three lengths that are zero but for
+  rounding (1e-16 × 1e-17 × 0.8); rpic gets exactly zero and draws none.
+- `csc.m4` does not compile: it reads a shell command's exit status,
+  `retcode = ( sh "…" )`. rpic has `sh` as a statement only.
+- Objects drawn `invis` do not count for the page: dpic's page is the box
+  around everything placed, seen or not (`box invis wid 2 ht 2; circle at
+  last box` is a 2 in page in dpic, a circle's in rpic). Positions are not
+  affected. `move` does count, as in dpic.
+
+### The second round (#509, after 0.20.0)
+
+Ten Circuit_macros examples stopped in the parser or the evaluator
+(`Buttons`, `Consumption`, `EVplugs`, `Heathkit`, `Loglog`, `Mixer`,
+`Plate`, `ex09`, `rotatetext`, `worm`) and two drew differently (`Plate`,
+`Csource`). Agreement on the Circuit_macros examples went from 98 to 109 of
+111; 114 of the examples compile. The rules, each read from `dpic -v`:
+
+- `f<A,B>` where a label takes its position: `C: 0.5<A,B>`, and in a sum.
+- A parenthesised position gives a coordinate inside a pair:
+  `((f between A and B).x, y)`.
+- `.PS` and `.PE` are markers only where a statement can begin. After a
+  name, `]` or `)` the dot is the member separator, so a label may be called
+  `PE` (`J.PE.thick`).
+- `.thick` gives the thickness an object was drawn with, in points: its
+  `thick`, or `linethick` at the time.
+- A statement that begins with a backslash (`\sf`, `{\Huge`) is TeX, not
+  pic. dpic copies the line to its output; rpic draws nothing for it.
+- Ordinals inside a block: `B. 2nd box`, `B.last []`, counted among the
+  objects the block itself drew.
+- `same` takes how the previous object of the kind was drawn, not only its
+  size: colours, thickness, dashes, `invis`, the corner radius of a box and
+  the arrowheads of a line. What the object says itself still decides.
+  `arc same` draws the previous arc again from the current position, entered
+  in the direction that one was entered in; after an arc drawn `to` a point
+  it goes to the point as far from here. (`spline same`: dpic's own output
+  is broken there; rpic copies the path and the style.)
+- `arrow` and `line` are kinds of their own, for `same` and for ordinals:
+  `last line` passes over an `arrow`, `last arrow` over a `line`, and a
+  `line ->` is a line. Where that leaves nothing to name — dpic stops with
+  "Enumerated or previous object not found" — rpic counts the two together,
+  as it did before.
 
 ## Follow-up Candidates
 

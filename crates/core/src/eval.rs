@@ -442,6 +442,15 @@ struct Placed {
     /// For blocks: inner labels (sub-objects), translated into parent
     /// coordinates, so `B.A` / `last [].Outer` resolve. Empty otherwise.
     members: HashMap<String, Placed>,
+    /// A line drawn with `arrow`: for `same`, dpic keeps `arrow` and
+    /// `line` apart.
+    arrow: bool,
+    /// For a free arc: the direction it was entered in (`None` for an arc
+    /// drawn `to` a point), which `arc same` takes up again.
+    arc_entry: Option<Dir>,
+    /// For blocks: every object the block drew, in order and in parent
+    /// coordinates, so `B.2nd box` / `B.last []` resolve.
+    children: Vec<Placed>,
     /// For blocks: the half-open range of child shape indices `[lo, hi)` the
     /// block drew, so `animate <block> … stagger` can fan across them. `None`
     /// for non-blocks and empty blocks.
@@ -973,6 +982,9 @@ impl State {
                     layer: 0,
                     shape: None,
                     members: HashMap::new(),
+                    arrow: false,
+                    arc_entry: None,
+                    children: Vec::new(),
                     block_shapes: None,
                     block: None,
                     synthetic: false,
@@ -1996,6 +2008,41 @@ impl State {
             .map(|pl| (pl.bbox.width(), pl.bbox.height()))
     }
 
+    /// The style of the previous object of `obj`'s kind, when `obj` says
+    /// `same`.
+    fn same_style(&self, obj: &Object) -> Option<Style> {
+        if !obj.attrs.iter().any(|a| matches!(a, Attr::Same)) {
+            return None;
+        }
+        let ObjectKind::Primitive(p) = &obj.kind else {
+            return None;
+        };
+        let want = match p {
+            Prim::Box => PKind::Box,
+            Prim::Circle => PKind::Circle,
+            Prim::Ellipse => PKind::Ellipse,
+            Prim::Spline => PKind::Spline,
+            Prim::Line | Prim::Arrow => PKind::Line,
+            Prim::Arc => PKind::Arc,
+            _ => return None,
+        };
+        let arrow = matches!(p, Prim::Arrow);
+        let pl = self
+            .placed
+            .iter()
+            .rev()
+            .find(|pl| pl.kind == want && pl.arrow == arrow)?;
+        match self.shapes.get(pl.shape?)? {
+            Shape::Box { style, .. }
+            | Shape::Circle { style, .. }
+            | Shape::Ellipse { style, .. }
+            | Shape::Path { style, .. }
+            | Shape::Spline { style, .. }
+            | Shape::Arc { style, .. } => Some(style.clone()),
+            _ => None,
+        }
+    }
+
     /// End-to-end vector of the last placed open object of the same kind.
     fn last_open_vector(&self, p: Prim) -> Option<Point> {
         let want = match p {
@@ -2004,10 +2051,11 @@ impl State {
             Prim::Line | Prim::Arrow => PKind::Line,
             _ => return None,
         };
+        let arrow = matches!(p, Prim::Arrow);
         self.placed
             .iter()
             .rev()
-            .find(|pl| pl.kind == want)
+            .find(|pl| pl.kind == want && pl.arrow == arrow)
             .map(|pl| pl.end - pl.start)
     }
 
@@ -2104,11 +2152,36 @@ impl State {
                 });
             }
         }
+        // `same`: the heads of the previous line, spline or arc (dpic)
+        let found = found.or_else(|| self.same_arrows(obj));
         found.unwrap_or(if default_end {
             Arrowheads::End
         } else {
             Arrowheads::None
         })
+    }
+
+    fn same_arrows(&self, obj: &Object) -> Option<Arrowheads> {
+        if !obj.attrs.iter().any(|a| matches!(a, Attr::Same)) {
+            return None;
+        }
+        let ObjectKind::Primitive(p) = &obj.kind else {
+            return None;
+        };
+        // lines only: dpic gives `arc same` and `spline same` no heads
+        if !matches!(p, Prim::Line | Prim::Arrow) {
+            return None;
+        }
+        let arrow = matches!(p, Prim::Arrow);
+        let pl = self
+            .placed
+            .iter()
+            .rev()
+            .find(|pl| pl.kind == PKind::Line && pl.arrow == arrow)?;
+        match self.shapes.get(pl.shape?)? {
+            Shape::Path { arrows, .. } => Some(*arrows).filter(|a| *a != Arrowheads::None),
+            _ => None,
+        }
     }
 
     fn style_of(&mut self, obj: &Object) -> ER<Style> {
@@ -2127,6 +2200,12 @@ impl State {
         let lt = self.env.get(EnvVar::Linethick);
         if lt >= 0.0 {
             s.thick = Some(lt);
+        }
+        // `same` starts from how the previous object of the kind was drawn
+        // — colours, thickness, dashes, `invis` — and this object's own
+        // attributes then change what they name (dpic).
+        if let Some(prev) = self.same_style(obj) {
+            s = prev;
         }
         for a in &obj.attrs {
             match a {

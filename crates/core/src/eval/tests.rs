@@ -4867,3 +4867,113 @@ fn a_raw_group_may_set_its_paint_in_a_style_attribute() {
     assert!(!line.contains("stroke=\"black\""), "{line}");
     assert!(!line.contains("fill="), "{line}");
 }
+
+/// Constructs the Circuit_macros examples use, each read from `dpic -v`
+/// (#509): the ones that kept ten examples from compiling.
+#[test]
+fn circuit_macros_constructs_follow_dpic() {
+    let printed = |src: &str| crate::compile(src).unwrap().diagnostics.join("|");
+    // `f<A,B>` at a label, alone and in a sum
+    assert_eq!(
+        printed("A:(0,0);B:(2,1)\nC: 0.5<A,B>\nD: 0.5<A,B> + (1,1)\nprint C.x, D.y"),
+        "(1,1.5)"
+    );
+    // a parenthesised position gives a coordinate inside a pair
+    assert_eq!(
+        printed("A:(0,0);B:(2,1)\nF: ((1/2 between A and B).x, 1)\nprint F"),
+        "(1,1)"
+    );
+    // a label may be called PE or PS: after a name the dot is a member
+    assert_eq!(
+        printed(".PS\nJ:[PE: circle thick 3; PS: box]\nprint J.PE.thick, J.PS.wid\n.PE"),
+        "(3,0.75)"
+    );
+    // `.thick`: what the object was drawn with, in points
+    assert_eq!(
+        printed("Q:[B: box invis]\nprint Q.B.thick\nlinethick=2\nbox\nprint last box.thick"),
+        "0.8|2"
+    );
+    // a line of TeX draws nothing
+    let d = crate::compile(".PS\n{\\sf\nbox\n}\n.PE").unwrap();
+    assert_eq!(d.shapes.len(), 1);
+    // ordinals inside a block
+    assert_eq!(
+        printed(
+            "P:[box; [circle; box wid 2] ; box ht 1]\nprint P. 1st [].w\nprint P. 2nd box.ht\n\
+             print P. 1st []. 1st box.wid"
+        ),
+        "(0.75,0)|1|2"
+    );
+    assert_eq!(
+        printed("P:[box; [circle; box wid 2]] scaled 2 at (3,3)\nprint P. 1st []. 1st circle.rad"),
+        "0.5"
+    );
+}
+
+/// `same` takes the previous object's colours, thickness, dashes, `invis`,
+/// corner radius and — for a line — arrowheads; `arrow` and `line` are
+/// kinds of their own, for `same` and for ordinals (dpic).
+#[test]
+fn same_copies_how_the_previous_object_was_drawn() {
+    let d =
+        draw("box invis fill 1 wid 1 ht 0.3 rad 0.1\nbox same with .nw at (0,-1)\nbox same dashed");
+    for sh in &d.shapes {
+        let Shape::Box { style, rad, .. } = sh else {
+            panic!()
+        };
+        assert!(style.invis && style.fill.is_some());
+        assert!((rad - 0.1).abs() < 1e-9);
+    }
+    assert!(matches!(
+        &d.shapes[2],
+        Shape::Box { style, .. } if matches!(style.dash, Dash::Dashed(_))
+    ));
+    let heads = |src: &str| -> Vec<Arrowheads> {
+        draw(src)
+            .shapes
+            .iter()
+            .map(|sh| match sh {
+                Shape::Path { arrows, .. } | Shape::Arc { arrows, .. } => *arrows,
+                _ => panic!(),
+            })
+            .collect()
+    };
+    use Arrowheads::*;
+    assert_eq!(heads("line dotted right 0.3 ->\nline same"), [End, End]);
+    assert_eq!(
+        heads("arrow right 0.3 <->\nline same\narrow same"),
+        [Both, None, Both]
+    );
+    assert_eq!(heads("arc ->\narc same"), [End, None]);
+    let printed = |src: &str| crate::compile(src).unwrap().diagnostics.join("|");
+    // `line same` after an arrow has no line to copy: the default length
+    assert_eq!(
+        printed(
+            "arrow right 0.3\nline same\nprint last line.len\narrow same\nprint last arrow.len"
+        ),
+        "0.5|0.3"
+    );
+    // an arc is drawn again from here: radius, sense and the direction
+    // the previous one was entered in; its own words still decide
+    assert_eq!(
+        printed("arc rad 0.4\narc same cw\nprint last arc.end\nline\nprint last line.end"),
+        "(0.8,0)|(0.8,-0.5)"
+    );
+    assert_eq!(
+        printed("arc rad 0.4 from (0,0) to (0.3,0.5)\narc same\nprint last arc.end"),
+        "(0.6,1)"
+    );
+    assert_eq!(
+        printed("arc cw rad 0.1\narc same\nprint last arc.rad\nprint last arc.end"),
+        "0.1|(0.2,-0.2)"
+    );
+    // ordinals: `last line` passes over an arrow, and the reverse
+    assert_eq!(
+        printed(
+            "line right 1\narrow right 2\nprint last line.len\nline right 3 ->\nprint last arrow.len, last line.len"
+        ),
+        "1|(2,3)"
+    );
+    // where dpic finds nothing, the two still count together
+    assert_eq!(printed("arrow right 2\nprint last line.len"), "2");
+}

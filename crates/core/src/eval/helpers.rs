@@ -999,6 +999,39 @@ pub(super) fn primobj_kind(o: &PrimObj) -> Option<PKind> {
     })
 }
 
+/// Whether an ordinal's object word tells `arrow` from `line`: dpic counts
+/// them apart (`last line` passes over an `arrow`, and the reverse).
+pub(super) fn primobj_arrow(o: &PrimObj) -> Option<bool> {
+    match o {
+        PrimObj::Prim(Prim::Line) => Some(false),
+        PrimObj::Prim(Prim::Arrow) => Some(true),
+        _ => None,
+    }
+}
+
+/// The candidates of an ordinal among `placed`: the objects of the kind
+/// named, `arrow` and `line` apart as in dpic. Where that leaves nothing
+/// (dpic stops there with an error) the two count together, as rpic always
+/// counted them.
+pub(super) fn ordinal_pool<'a>(
+    placed: impl Iterator<Item = (usize, &'a Placed)> + Clone,
+    obj: &PrimObj,
+) -> Vec<usize> {
+    let want = primobj_kind(obj);
+    let of_kind = placed.filter(move |(_, pl)| !pl.synthetic && want.is_none_or(|w| pl.kind == w));
+    if let Some(arrow) = primobj_arrow(obj) {
+        let strict: Vec<usize> = of_kind
+            .clone()
+            .filter(|(_, pl)| pl.arrow == arrow)
+            .map(|(i, _)| i)
+            .collect();
+        if !strict.is_empty() {
+            return strict;
+        }
+    }
+    of_kind.map(|(i, _)| i).collect()
+}
+
 pub(super) fn want_name(k: PKind) -> &'static str {
     match k {
         PKind::Box => "box",
@@ -1257,7 +1290,7 @@ pub(super) fn rebase_placed(pl: &mut Placed, d: Point, shape_off: usize) {
     if let Some(s) = pl.shape {
         pl.shape = Some(s + shape_off);
     }
-    for m in pl.members.values_mut() {
+    for m in pl.members.values_mut().chain(pl.children.iter_mut()) {
         rebase_placed(m, d, shape_off);
     }
 }
@@ -1274,8 +1307,23 @@ pub(super) fn scale_placed(pl: &mut Placed, f: f64) {
     pl.line_wid *= f;
     pl.line_ht *= f;
     scale_bbox_in_place(&mut pl.bbox, f);
-    for m in pl.members.values_mut() {
+    for m in pl.members.values_mut().chain(pl.children.iter_mut()) {
         scale_placed(m, f);
+    }
+}
+
+/// The line thickness a shape was drawn with, in points (`None`: a text,
+/// or the backend default).
+pub(super) fn shape_thick(sh: &Shape) -> Option<f64> {
+    match sh {
+        Shape::Box { style, .. }
+        | Shape::Circle { style, .. }
+        | Shape::Ellipse { style, .. }
+        | Shape::Path { style, .. }
+        | Shape::Spline { style, .. }
+        | Shape::Arc { style, .. }
+        | Shape::Brace { style, .. } => style.thick,
+        Shape::Text { .. } => None,
     }
 }
 

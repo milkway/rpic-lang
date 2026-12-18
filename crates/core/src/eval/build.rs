@@ -210,9 +210,17 @@ impl State {
                     prev.unwrap_or((self.env_dim(EnvVar::Boxwid)?, self.env_dim(EnvVar::Boxht)?));
                 w = self.dim(obj, DimKind::Wid)?.unwrap_or(dw);
                 h = self.dim(obj, DimKind::Ht)?.unwrap_or(dh);
-                rad = self
-                    .dim(obj, DimKind::Rad)?
-                    .unwrap_or(self.env_dim(EnvVar::Boxrad)?);
+                // `same` keeps the previous box's corner radius too
+                let def_rad = match prev {
+                    Some(_) => self
+                        .placed
+                        .iter()
+                        .rev()
+                        .find(|pl| pl.kind == PKind::Box)
+                        .map_or(0.0, |pl| pl.box_rad),
+                    None => self.env_dim(EnvVar::Boxrad)?,
+                };
+                rad = self.dim(obj, DimKind::Rad)?.unwrap_or(def_rad);
             }
         }
         if let Some(fit_text) = fit_text {
@@ -821,6 +829,7 @@ impl State {
         self.dir = last_dir;
         let sh = self.shapes.len() - 1;
         let idx = self.record(kind, center, bb, pts[0], end, 0.0, Some(sh));
+        self.placed[idx].arrow = matches!(p, Prim::Arrow);
         self.placed[idx].points = pts;
         self.placed[idx].line_wid = line_wid;
         self.placed[idx].line_ht = line_ht;
@@ -838,10 +847,35 @@ impl State {
         }
         let text = self.text_of(obj)?;
         let start = self.find_from(obj)?.unwrap_or(self.pos);
-        let cw = self.arc_cw_of(obj);
+        // `arc same` draws the previous arc again from here (dpic): its
+        // radius and sense, entered in the direction that one was entered
+        // in — or, if that one was drawn `to` a point, to the point as far
+        // from here. What this arc says itself still decides.
+        let same_arc = if obj.attrs.iter().any(|a| matches!(a, Attr::Same)) {
+            self.placed
+                .iter()
+                .rev()
+                .find(|pl| pl.kind == PKind::Arc)
+                .map(|pl| {
+                    let cw = pl
+                        .shape
+                        .and_then(|s| self.shapes.get(s))
+                        .is_some_and(|sh| matches!(sh, Shape::Arc { cw, .. } if *cw));
+                    (pl.radius, cw, pl.arc_entry, pl.end - pl.start)
+                })
+        } else {
+            None
+        };
+        let cw = self.arc_cw_of(obj).unwrap_or(same_arc.is_some_and(|s| s.1));
         let arc_dir = self.dir_of(obj);
-        let rad_attr = self.dim(obj, DimKind::Rad)?;
-        let to = self.dest_of(obj)?;
+        let rad_attr = self.dim(obj, DimKind::Rad)?.or(same_arc.map(|s| s.0));
+        let mut to = self.dest_of(obj)?;
+        match same_arc {
+            Some((_, _, Some(entry), _)) => self.dir = entry,
+            Some((_, _, None, chord)) if to.is_none() => to = Some(start + chord),
+            _ => {}
+        }
+        let entry_dir = self.dir;
         let explicit_center = if to.is_some() {
             self.arc_explicit_center(obj)?
         } else {
@@ -1033,19 +1067,16 @@ impl State {
         let sh = self.shapes.len() - 1;
         let idx = self.record(PKind::Arc, center, bb, start, end, 0.0, Some(sh));
         self.placed[idx].radius = r;
+        self.placed[idx].arc_entry = if to.is_some() { None } else { Some(entry_dir) };
         Ok(idx)
     }
 
-    fn arc_cw_of(&self, obj: &Object) -> bool {
-        obj.attrs
-            .iter()
-            .rev()
-            .find_map(|a| match a {
-                Attr::Cw => Some(true),
-                Attr::Ccw => Some(false),
-                _ => None,
-            })
-            .unwrap_or(false)
+    fn arc_cw_of(&self, obj: &Object) -> Option<bool> {
+        obj.attrs.iter().rev().find_map(|a| match a {
+            Attr::Cw => Some(true),
+            Attr::Ccw => Some(false),
+            _ => None,
+        })
     }
 
     fn arc_explicit_center(&mut self, obj: &Object) -> ER<Option<Point>> {
@@ -1301,6 +1332,14 @@ impl State {
             rebase_placed(&mut pl, shift, first_shape);
             members.insert(name.clone(), pl);
         }
+        let children: Vec<Placed> = (0..sub.placed.len())
+            .filter(|&i| !sub.placed[i].synthetic)
+            .map(|i| {
+                let mut pl = sub.detached(i);
+                rebase_placed(&mut pl, shift, first_shape);
+                pl
+            })
+            .collect();
         let layer_shift =
             self.layer_shift_for(obj, sub.shape_layers.iter().copied().max().unwrap_or(0))?;
         // scene export: splice the block's own (inner) block table in, shifting
@@ -1389,6 +1428,7 @@ impl State {
         self.dir = dir;
         let idx = self.record(PKind::Block, target, bb, start, end, 0.0, shape);
         self.placed[idx].members = members;
+        self.placed[idx].children = children;
         if child_end > first_shape {
             self.placed[idx].block_shapes = Some((first_shape, child_end));
         }
@@ -1536,6 +1576,11 @@ impl State {
         shape: Option<usize>,
     ) -> usize {
         let idx = self.placed.len();
+        // `.thick` reads what the object was drawn with
+        let thick = shape
+            .and_then(|s| self.shapes.get(s))
+            .and_then(shape_thick)
+            .unwrap_or(thick);
         self.placed.push(Placed {
             kind,
             center,
@@ -1554,6 +1599,9 @@ impl State {
                 .unwrap_or(0),
             shape,
             members: HashMap::new(),
+            arrow: false,
+            arc_entry: None,
+            children: Vec::new(),
             block_shapes: None,
             block: None,
             synthetic: false,

@@ -109,7 +109,17 @@ impl State {
                     Place::Name {
                         name, subscript, ..
                     } => self.indexed_name(name, subscript.as_deref())?,
-                    _ => return err("a block sub-label must be a name"),
+                    // `B.2nd box`, `B.last []`: counted among the objects
+                    // the block itself drew (dpic)
+                    Place::Nth { count, obj, span } => {
+                        let want = primobj_kind(obj);
+                        let pool = ordinal_pool(b.children.iter().enumerate(), obj);
+                        let i = self.nth_among(count, pool.len(), want, span.as_ref())?;
+                        return Ok(b.children[pool[i]].clone());
+                    }
+                    _ => {
+                        return err("a block member is a label or an ordinal (`B.A`, `B.2nd box`)");
+                    }
                 };
                 if let Some(m) = b.members.get(&key) {
                     return Ok(m.clone());
@@ -185,41 +195,39 @@ impl State {
         // Untyped `last` matches the most recent object of any kind; a typed
         // reference (`last box`) filters to that kind.
         let want = primobj_kind(obj);
-        let matches: Vec<usize> = self
-            .placed
-            .iter()
-            .enumerate()
-            .filter(|(_, pl)| !pl.synthetic && want.is_none_or(|w| pl.kind == w))
-            .map(|(i, _)| i)
-            .collect();
-        if matches.is_empty() {
+        let matches = ordinal_pool(self.placed.iter().enumerate(), obj);
+        let i = self.nth_among(count, matches.len(), want, span)?;
+        Ok(matches[i])
+    }
+
+    /// Which of `len` candidates (in drawing order) an ordinal names.
+    fn nth_among(
+        &mut self,
+        count: &Nth,
+        len: usize,
+        want: Option<PKind>,
+        span: Option<&Span>,
+    ) -> ER<usize> {
+        if len == 0 {
             return match want {
                 Some(w) => err(format!("no {:?} object to reference", want_name(w))),
                 None => err("no object to reference".to_string()),
             };
         }
-        let idx = match count {
-            Nth::Last => *matches.last().unwrap(),
+        Ok(match count {
+            Nth::Last => len - 1,
             Nth::Count(e, from_last) => {
                 let n = self.eval_expr(e)?.round() as i64;
                 if n < 1 {
                     return err("ordinal must be >= 1");
                 }
                 let k = (n - 1) as usize;
-                if *from_last {
-                    if k >= matches.len() {
-                        return err_diag(ordinal_diagnostic(n, matches.len(), span));
-                    }
-                    matches[matches.len() - 1 - k]
-                } else {
-                    if k >= matches.len() {
-                        return err_diag(ordinal_diagnostic(n, matches.len(), span));
-                    }
-                    matches[k]
+                if k >= len {
+                    return err_diag(ordinal_diagnostic(n, len, span));
                 }
+                if *from_last { len - 1 - k } else { k }
             }
-        };
-        Ok(idx)
+        })
     }
 
     // ---- string expressions ------------------------------------------------
@@ -362,6 +370,9 @@ impl State {
                     token::Param::Radius => self.to_user_dim(pl.attr_radius()),
                     token::Param::Diameter => self.to_user_dim(pl.attr_diameter()),
                     token::Param::Length => self.to_user_dim(pl.attr_length()),
+                    // in points, as written with `thick` — or the
+                    // `linethick` the object was drawn with
+                    // in points, as drawn (`thick`, or `linethick` then)
                     token::Param::Thickness => pl.thick,
                 }
             }

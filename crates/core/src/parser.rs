@@ -2173,7 +2173,9 @@ impl Parser {
                 && !matches!(self.peek(1), Token::LeftBrack)
         };
         match self.cur() {
-            Token::Percent => return StmtForm::Comment,
+            // A line of TeX (`\sf`, `{\Huge`) is not pic: dpic copies it to
+            // its output, and here it draws nothing.
+            Token::Percent | Token::Backslash => return StmtForm::Comment,
             Token::Kw(
                 Kw::If
                 | Kw::For
@@ -3345,8 +3347,15 @@ impl Parser {
         if let Ok(x) = self.parse_expr()
             && self.eat(&Token::Comma)
         {
-            let y = self.parse_expr()?;
-            return Ok(Position::Pair(x, y));
+            match self.parse_expr() {
+                Ok(y) => return Ok(Position::Pair(x, y)),
+                Err(first) => {
+                    // `0.5<A,B>` reads as `0.5 < A` and a comma: it is the
+                    // interpolation form, which the position grammar knows
+                    self.idx = save;
+                    return self.parse_position().map_err(|_| first);
+                }
+            }
         }
         self.idx = save;
         self.parse_position()
@@ -3414,7 +3423,11 @@ impl Parser {
             // `(pos, pos)`, `(2,3)`, `(0.5 between A and B)`. If that fails, the
             // contents are scalar coordinate expressions that the position
             // grammar can't represent alone (e.g. `((a*g)*cos t, (a*g)*sin t)`).
-            if let Ok(p1) = self.parse_position() {
+            // A position that is not closed by `)` or `,` was the start of
+            // a scalar — `((f between A and B).x, y)` — so that falls
+            // through to the scalar pair too.
+            let as_positions: PResult<Position> = (|| {
+                let p1 = self.parse_position()?;
                 let p = if self.eat(&Token::Comma) {
                     let p2 = self.parse_position()?;
                     Position::Place(Location::ParenPair(Box::new(p1), Box::new(p2)))
@@ -3422,6 +3435,9 @@ impl Parser {
                     p1 // drop the redundant parentheses
                 };
                 self.expect(&Token::Rparen)?;
+                Ok(p)
+            })();
+            if let Ok(p) = as_positions {
                 return Ok(p);
             }
             self.idx = save;

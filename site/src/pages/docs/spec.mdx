@@ -130,7 +130,7 @@ Attributes read left to right; when two conflict, the later one wins.
 | `wid` *expr* · `ht` *expr* | `box wid 1.2 ht 0.5` | boxes, ellipses, text, blocks (`[ … ] ht 1` gives the block that size around the centre of what it holds) |
 | `rad` *expr* | `circle rad 0.3` — also `box rad 0.1` for rounded corners | circles, boxes, arcs (on a free arc a length after a direction word is the radius too: `arc down 1`) |
 | `diam` *expr* | `circle diam 0.6` | circles |
-| `same` | `box same` | copy the previous object's dimensions |
+| `same` | `box same` | draw like the previous object of the kind: its size, colours, thickness, dashes, `invis`; a line's arrowheads; an arc again from here. Attributes written after it still decide |
 | `scaled` *expr* | `[ box; arrow ] scaled 2` | scale a block: positions, sizes, corner radii and inner labels grow; arrowheads, dashes, line thickness and text size stay (dpic). A `wid`/`ht` written before `scaled` grows with the block |
 
 ### Paths (open objects)
