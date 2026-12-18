@@ -439,18 +439,23 @@ struct Placed {
     layer: i32,
     /// Index of the primary shape in `shapes` (None for point-only labels).
     shape: Option<usize>,
-    /// For blocks: inner labels (sub-objects), translated into parent
-    /// coordinates, so `B.A` / `last [].Outer` resolve. Empty otherwise.
-    members: HashMap<String, Placed>,
+    /// For blocks: inner labels (sub-objects), as indices into `children`,
+    /// so `B.A` / `last [].Outer` resolve. Empty otherwise.
+    members: HashMap<String, usize>,
+    /// A named position (`A: (1,2)`): reachable by its label, never by an
+    /// ordinal — `1st ""` counts strings, not places (dpic).
+    point: bool,
     /// A line drawn with `arrow`: for `same`, dpic keeps `arrow` and
     /// `line` apart.
     arrow: bool,
-    /// For a free arc: the direction it was entered in (`None` for an arc
-    /// drawn `to` a point), which `arc same` takes up again.
-    arc_entry: Option<Dir>,
-    /// For blocks: every object the block drew, in order and in parent
-    /// coordinates, so `B.2nd box` / `B.last []` resolve.
-    children: Vec<Placed>,
+    /// For a free arc: the directions it was entered and left in (`None`
+    /// for an arc drawn `to` a point), which `arc same` takes up again.
+    arc_dirs: Option<(Dir, Dir)>,
+    /// For blocks: every record of the block's own scope, in order and in
+    /// parent coordinates — what `B.A`, `B.2nd box` and `B.last []` look
+    /// into. Each inner record is held once; shared, because a reference
+    /// to a block copies its record.
+    children: std::sync::Arc<Vec<Placed>>,
     /// For blocks: the half-open range of child shape indices `[lo, hi)` the
     /// block drew, so `animate <block> … stagger` can fan across them. `None`
     /// for non-blocks and empty blocks.
@@ -982,9 +987,10 @@ impl State {
                     layer: 0,
                     shape: None,
                     members: HashMap::new(),
+                    point: true,
                     arrow: false,
-                    arc_entry: None,
-                    children: Vec::new(),
+                    arc_dirs: None,
+                    children: Default::default(),
                     block_shapes: None,
                     block: None,
                     synthetic: false,
@@ -1799,7 +1805,11 @@ impl State {
         // a repeated size word keeps its LAST value (`box wid 1 wid 2` is 2 in
         // wide), as in dpic — so a macro's default `wid nodewid` yields to the
         // `wid` a caller appends (#466)
+        // … and only a size written after `same` changes what it copied
         for a in obj.attrs.iter().rev() {
+            if matches!(a, Attr::Same) {
+                break;
+            }
             if let Attr::Dim(k, e) = a
                 && *k == kind
             {
@@ -1817,6 +1827,8 @@ impl State {
     fn has_dim(&self, obj: &Object, kind: DimKind) -> bool {
         obj.attrs
             .iter()
+            .rev()
+            .take_while(|a| !matches!(a, Attr::Same))
             .any(|a| matches!(a, Attr::Dim(k, _) if *k == kind))
     }
 
@@ -2201,16 +2213,13 @@ impl State {
         if lt >= 0.0 {
             s.thick = Some(lt);
         }
-        // `same` starts from how the previous object of the kind was drawn
-        // — colours, thickness, dashes, `invis` — and this object's own
-        // attributes then change what they name (dpic).
-        if let Some(prev) = self.same_style(obj) {
-            s = prev;
-        }
         for a in &obj.attrs {
             match a {
                 Attr::LineStyle(lt, opt) => match lt {
-                    LineType::Solid => s.dash = Dash::Solid,
+                    LineType::Solid => {
+                        s.dash = Dash::Solid;
+                        s.invis = false;
+                    }
                     LineType::Dashed => {
                         let w = match opt {
                             Some(e) => self.expr_dim(e)?,
@@ -2224,6 +2233,7 @@ impl State {
                             self.env_dim(EnvVar::Dashwid)?
                         };
                         s.dash = Dash::Dashed(w);
+                        s.invis = false;
                     }
                     LineType::Dotted => {
                         // a non-positive pitch would emit an invalid dot gap
@@ -2236,9 +2246,18 @@ impl State {
                             None => None,
                         };
                         s.dash = Dash::Dotted(pitch);
+                        s.invis = false;
                     }
                     LineType::Invis => s.invis = true,
                 },
+                // `same` takes how the previous object of the kind was
+                // drawn — colours, thickness, dashes, `invis` — where it
+                // stands: what is written after it still decides (dpic).
+                Attr::Same => {
+                    if let Some(prev) = self.same_style(obj) {
+                        s = prev;
+                    }
+                }
                 Attr::Fill(opt) => {
                     let g = match opt {
                         Some(e) => self.eval_expr(e)?,

@@ -121,7 +121,7 @@ impl State {
                         return err("a block member is a label or an ordinal (`B.A`, `B.2nd box`)");
                     }
                 };
-                if let Some(m) = b.members.get(&key) {
+                if let Some(m) = b.members.get(&key).and_then(|&i| b.children.get(i)) {
                     return Ok(m.clone());
                 }
                 // a labelled-call group of this state: index members

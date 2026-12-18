@@ -439,7 +439,8 @@ fn strip_backend_preamble(src: &str) -> (String, Vec<PassLine>) {
         } else if !in_string && starts_word(trimmed, "verbatimtex") {
             in_verbatimtex = true;
             out.push('\n');
-        } else if !in_string && is_ignored_backend_line(trimmed) {
+        } else if let Some(braces) = tex_line(trimmed).filter(|_| !in_string && !continued) {
+            out.push_str(braces);
             out.push('\n');
         } else {
             out.push_str(line);
@@ -486,8 +487,15 @@ fn update_string_state(line: &str, mut in_string: bool) -> bool {
     in_string
 }
 
-fn is_ignored_backend_line(trimmed: &str) -> bool {
-    trimmed.starts_with("\\global") || trimmed.starts_with("\\psset")
+/// A line of TeX among the pic: it begins with a backslash and a letter
+/// (`\\sf`, `\\global\\let…`), after any `{` that open a group around what
+/// follows (`{\\Huge`). dpic copies such a line to its output unread, so
+/// nothing in it is pic — not a `;`, not a `~`. Returns the braces to keep.
+fn tex_line(trimmed: &str) -> Option<&str> {
+    let rest = trimmed.trim_start_matches(['{', ' ', '\t']);
+    let mut chars = rest.chars();
+    (chars.next() == Some('\\') && chars.next().is_some_and(|c| c.is_ascii_alphabetic()))
+        .then(|| &trimmed[..trimmed.len() - rest.len()])
 }
 
 fn starts_word(s: &str, word: &str) -> bool {
@@ -2223,7 +2231,7 @@ impl Parser {
                 while !self.at(&Token::Newline) && !self.at(&Token::Eof) {
                     self.bump();
                 }
-                Ok(Stmt::Print(PrintItem::Str(StringExpr::Lit(String::new()))))
+                Ok(Stmt::Group(Vec::new()))
             }
             // rpic animation directive. Contextual, like `class` below:
             // `animate` is an ordinary name everywhere else (`animate = 1`

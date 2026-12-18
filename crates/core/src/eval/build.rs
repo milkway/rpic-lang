@@ -861,7 +861,36 @@ impl State {
                         .shape
                         .and_then(|s| self.shapes.get(s))
                         .is_some_and(|sh| matches!(sh, Shape::Arc { cw, .. } if *cw));
-                    (pl.radius, cw, pl.arc_entry, pl.end - pl.start)
+                    (pl.radius, cw, pl.arc_dirs, pl.end - pl.start)
+                })
+        } else {
+            None
+        };
+        // With nothing of its own said about radius, sense, direction or
+        // end, it is that arc itself, moved: (centre − start, r, a0, a1,
+        // sense, the direction it left in).
+        let same_copy = if obj.attrs.iter().any(|a| matches!(a, Attr::Same))
+            && !obj.attrs.iter().any(|a| {
+                matches!(
+                    a,
+                    Attr::Cw
+                        | Attr::Ccw
+                        | Attr::Direction(..)
+                        | Attr::Dim(DimKind::Rad, _)
+                        | Attr::To(..)
+                        | Attr::At(..)
+                        | Attr::With { .. }
+                )
+            }) {
+            self.placed
+                .iter()
+                .rev()
+                .find(|pl| pl.kind == PKind::Arc)
+                .and_then(|pl| match self.shapes.get(pl.shape?)? {
+                    Shape::Arc {
+                        c, r, a0, a1, cw, ..
+                    } => Some((*c - pl.start, *r, *a0, *a1, *cw, pl.arc_dirs.map(|d| d.1))),
+                    _ => None,
                 })
         } else {
             None
@@ -871,7 +900,7 @@ impl State {
         let rad_attr = self.dim(obj, DimKind::Rad)?.or(same_arc.map(|s| s.0));
         let mut to = self.dest_of(obj)?;
         match same_arc {
-            Some((_, _, Some(entry), _)) => self.dir = entry,
+            Some((_, _, Some((entry, _)), _)) => self.dir = entry,
             Some((_, _, None, chord)) if to.is_none() => to = Some(start + chord),
             _ => {}
         }
@@ -895,7 +924,11 @@ impl State {
         // the sense the arc is drawn in: a direction word may reverse it
         let mut drawn_cw = cw;
         // (center, radius, start angle, end angle)
-        let (center, r, a0, a1) = if let Some(end) = to {
+        let (center, r, a0, a1) = if let Some((to_center, r, a0, a1, was_cw, left)) = same_copy {
+            drawn_cw = was_cw;
+            free_exit = left;
+            (start + to_center, r, a0, a1)
+        } else if let Some(end) = to {
             // arc from `start` to `to`, optional radius
             let chord = end - start;
             let clen = chord.len();
@@ -1067,7 +1100,11 @@ impl State {
         let sh = self.shapes.len() - 1;
         let idx = self.record(PKind::Arc, center, bb, start, end, 0.0, Some(sh));
         self.placed[idx].radius = r;
-        self.placed[idx].arc_entry = if to.is_some() { None } else { Some(entry_dir) };
+        self.placed[idx].arc_dirs = if to.is_some() {
+            None
+        } else {
+            Some((entry_dir, self.dir))
+        };
         Ok(idx)
     }
 
@@ -1326,14 +1363,13 @@ impl State {
             }));
         // capture inner labels (translated into parent space) before the block's
         // shapes are moved out, so `B.A` / `last [].Outer` can resolve.
-        let mut members: HashMap<String, Placed> = HashMap::new();
-        for (name, &i) in &sub.labels {
-            let mut pl = sub.detached(i);
-            rebase_placed(&mut pl, shift, first_shape);
-            members.insert(name.clone(), pl);
-        }
+        // Every record once, in order; a label is an index into them.
+        let members: HashMap<String, usize> = sub
+            .labels
+            .iter()
+            .map(|(name, &i)| (name.clone(), i))
+            .collect();
         let children: Vec<Placed> = (0..sub.placed.len())
-            .filter(|&i| !sub.placed[i].synthetic)
             .map(|i| {
                 let mut pl = sub.detached(i);
                 rebase_placed(&mut pl, shift, first_shape);
@@ -1428,7 +1464,7 @@ impl State {
         self.dir = dir;
         let idx = self.record(PKind::Block, target, bb, start, end, 0.0, shape);
         self.placed[idx].members = members;
-        self.placed[idx].children = children;
+        self.placed[idx].children = std::sync::Arc::new(children);
         if child_end > first_shape {
             self.placed[idx].block_shapes = Some((first_shape, child_end));
         }
@@ -1576,8 +1612,10 @@ impl State {
         shape: Option<usize>,
     ) -> usize {
         let idx = self.placed.len();
-        // `.thick` reads what the object was drawn with
+        // `.thick` reads what the object was drawn with (a block has no
+        // line of its own: its `shape` is its first child's)
         let thick = shape
+            .filter(|_| kind != PKind::Block)
             .and_then(|s| self.shapes.get(s))
             .and_then(shape_thick)
             .unwrap_or(thick);
@@ -1599,9 +1637,10 @@ impl State {
                 .unwrap_or(0),
             shape,
             members: HashMap::new(),
+            point: false,
             arrow: false,
-            arc_entry: None,
-            children: Vec::new(),
+            arc_dirs: None,
+            children: Default::default(),
             block_shapes: None,
             block: None,
             synthetic: false,
@@ -1625,8 +1664,13 @@ impl State {
     /// where records cross into or out of a `[ ]` block.
     pub(super) fn detached(&self, idx: usize) -> Placed {
         let mut pl = self.placed[idx].clone();
-        for (name, i) in std::mem::take(&mut pl.group_members) {
-            pl.members.insert(name, self.detached(i));
+        if !pl.group_members.is_empty() {
+            let mut children = Vec::with_capacity(pl.group_members.len());
+            for (name, i) in std::mem::take(&mut pl.group_members) {
+                pl.members.insert(name, children.len());
+                children.push(self.detached(i));
+            }
+            pl.children = std::sync::Arc::new(children);
         }
         pl
     }

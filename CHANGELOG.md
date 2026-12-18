@@ -17,20 +17,25 @@ that dpic renders now agree with it (98 in 0.20.0), and 114 compile.
 
 - `same` copies how the previous object of the kind was drawn — colours,
   thickness, dashes, `invis`, a box's corner radius, a line's arrowheads —
-  and not only its size. `arc same` draws the previous arc again from the
-  current position. **This changes drawings that relied on `same` giving
-  the size alone**: write the attribute you want after `same`
-  (`box same solid`, `line same` after an `arrow`).
+  and not only its size — where it is written: attributes before it are
+  replaced, attributes after it decide. `arc same` is the previous arc
+  again, from the current position. **This changes drawings that relied on
+  `same` giving the size alone**: write the attribute you want after
+  `same` (`box same solid` after an `invis` box).
 - `arrow` and `line` are counted apart, as in dpic: `last line` passes over
   an `arrow` and `last arrow` over a `line`. Where one of the two kinds has
   no object at all they still count together, so `last line` after nothing
   but arrows keeps working.
 - `B. 2nd box` and `B.last []` name objects inside a block by ordinal.
+- A named position (`A: (2,3)`) no longer counts as a string for an
+  ordinal: `1st ""` is the first string.
 - `.thick` gives the thickness an object was drawn with (it was always 0).
+- A line style written after `invis` shows the outline again
+  (`box invis dashed`), the last one deciding.
 - `C: 0.5<A,B>` and `((f between A and B).x, y)` parse.
 - A label may be called `PE` or `PS` (`J.PE.thick`).
-- A statement that begins with a backslash — a line of TeX such as
-  `{\sf` — is skipped instead of stopping the picture.
+- A line that begins with a backslash and a letter — TeX, such as `{\sf`
+  or `\text{a; b}` — is skipped whole instead of stopping the picture.
 
 ## [0.20.0] - 2026-12-17
 

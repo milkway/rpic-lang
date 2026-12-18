@@ -677,14 +677,18 @@ impl Lexer {
             }
         }
         // `.PS`/`.PE` are markers only where a statement can begin: after a
-        // name, `]` or `)` the dot is the member separator, so a label may
-        // be called `PE` (`J.PE.thick`, Circuit_macros' EVplugs).
+        // name, `]` or `)` on the same line the dot is the member
+        // separator, so a label may be called `PE` (`J.PE.thick`,
+        // Circuit_macros' EVplugs). In column 1 it is always the marker.
         let member = matches!(w.as_str(), "PS" | "PE")
-            && save.0 > 0
-            && self
-                .chars
-                .get(save.0 - 1)
-                .is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | ']' | ')'));
+            && save.2 > 1
+            && self.out.last().is_some_and(|prev| {
+                prev.line == save.1
+                    && matches!(
+                        prev.tok,
+                        Token::Label(_) | Token::Name(_) | Token::RightBrack | Token::Rparen
+                    )
+            });
         if let Some(tok) = dot_keyword(&w).filter(|_| !member) {
             Ok(tok)
         } else {

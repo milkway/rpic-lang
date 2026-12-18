@@ -1018,7 +1018,8 @@ pub(super) fn ordinal_pool<'a>(
     obj: &PrimObj,
 ) -> Vec<usize> {
     let want = primobj_kind(obj);
-    let of_kind = placed.filter(move |(_, pl)| !pl.synthetic && want.is_none_or(|w| pl.kind == w));
+    let of_kind = placed
+        .filter(move |(_, pl)| !pl.synthetic && !pl.point && want.is_none_or(|w| pl.kind == w));
     if let Some(arrow) = primobj_arrow(obj) {
         let strict: Vec<usize> = of_kind
             .clone()
@@ -1290,7 +1291,7 @@ pub(super) fn rebase_placed(pl: &mut Placed, d: Point, shape_off: usize) {
     if let Some(s) = pl.shape {
         pl.shape = Some(s + shape_off);
     }
-    for m in pl.members.values_mut().chain(pl.children.iter_mut()) {
+    for m in std::sync::Arc::make_mut(&mut pl.children) {
         rebase_placed(m, d, shape_off);
     }
 }
@@ -1307,14 +1308,18 @@ pub(super) fn scale_placed(pl: &mut Placed, f: f64) {
     pl.line_wid *= f;
     pl.line_ht *= f;
     scale_bbox_in_place(&mut pl.bbox, f);
-    for m in pl.members.values_mut().chain(pl.children.iter_mut()) {
+    for m in std::sync::Arc::make_mut(&mut pl.children) {
         scale_placed(m, f);
     }
 }
 
-/// The line thickness a shape was drawn with, in points (`None`: a text,
-/// or the backend default).
+/// The line thickness a shape is drawn with, in points (`None`: a text).
+/// A negative thickness means the default, which the backend draws 0.8 pt.
 pub(super) fn shape_thick(sh: &Shape) -> Option<f64> {
+    shape_thick_raw(sh).map(|t| t.filter(|t| *t >= 0.0).unwrap_or(0.8))
+}
+
+fn shape_thick_raw(sh: &Shape) -> Option<Option<f64>> {
     match sh {
         Shape::Box { style, .. }
         | Shape::Circle { style, .. }
@@ -1322,7 +1327,7 @@ pub(super) fn shape_thick(sh: &Shape) -> Option<f64> {
         | Shape::Path { style, .. }
         | Shape::Spline { style, .. }
         | Shape::Arc { style, .. }
-        | Shape::Brace { style, .. } => style.thick,
+        | Shape::Brace { style, .. } => Some(style.thick),
         Shape::Text { .. } => None,
     }
 }

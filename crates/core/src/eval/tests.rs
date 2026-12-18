@@ -4893,9 +4893,15 @@ fn circuit_macros_constructs_follow_dpic() {
         printed("Q:[B: box invis]\nprint Q.B.thick\nlinethick=2\nbox\nprint last box.thick"),
         "0.8|2"
     );
-    // a line of TeX draws nothing
-    let d = crate::compile(".PS\n{\\sf\nbox\n}\n.PE").unwrap();
-    assert_eq!(d.shapes.len(), 1);
+    // a line of TeX draws nothing, prints nothing, and is not read as pic
+    let d = crate::compile(".PS\n{\\sf\nbox\n}\n\\text{A~B; circle}\nbox; \\it x\n.PE").unwrap();
+    assert_eq!(d.shapes.len(), 2);
+    assert!(d.diagnostics.is_empty(), "{:?}", d.diagnostics);
+    // … with a space before the dot too
+    assert_eq!(printed(".PS\nJ:[PE: box]\nprint J .PE.wid\n.PE"), "0.75");
+    // labelled blocks nest without the records multiplying
+    let deep = format!("{}box{}", "A:[".repeat(40), "]".repeat(40));
+    assert_eq!(crate::compile(&deep).unwrap().shapes.len(), 1);
     // ordinals inside a block
     assert_eq!(
         printed(
@@ -4917,17 +4923,28 @@ fn circuit_macros_constructs_follow_dpic() {
 fn same_copies_how_the_previous_object_was_drawn() {
     let d =
         draw("box invis fill 1 wid 1 ht 0.3 rad 0.1\nbox same with .nw at (0,-1)\nbox same dashed");
-    for sh in &d.shapes {
-        let Shape::Box { style, rad, .. } = sh else {
-            panic!()
-        };
-        assert!(style.invis && style.fill.is_some());
-        assert!((rad - 0.1).abs() < 1e-9);
-    }
-    assert!(matches!(
-        &d.shapes[2],
-        Shape::Box { style, .. } if matches!(style.dash, Dash::Dashed(_))
-    ));
+    let boxes: Vec<(bool, bool, f64, bool)> = d
+        .shapes
+        .iter()
+        .map(|sh| match sh {
+            Shape::Box { style, rad, .. } => (
+                style.invis,
+                style.fill.is_some(),
+                *rad,
+                matches!(style.dash, Dash::Dashed(_)),
+            ),
+            _ => panic!(),
+        })
+        .collect();
+    // a line style written after `same` makes the outline visible again
+    assert_eq!(
+        boxes,
+        [
+            (true, true, 0.1, false),
+            (true, true, 0.1, false),
+            (false, true, 0.1, true)
+        ]
+    );
     let heads = |src: &str| -> Vec<Arrowheads> {
         draw(src)
             .shapes
@@ -4973,6 +4990,37 @@ fn same_copies_how_the_previous_object_was_drawn() {
             "line right 1\narrow right 2\nprint last line.len\nline right 3 ->\nprint last arrow.len, last line.len"
         ),
         "1|(2,3)"
+    );
+    // `same` stands where it is written: what comes before it is replaced
+    assert_eq!(
+        printed(
+            "box thick 2\nbox thick 3 same\nprint last box.thick\nbox wid 2\nbox wid 3 same\n\
+             print last box.wid\nbox same wid 4\nprint last box.wid"
+        ),
+        "2|2|4"
+    );
+    // an arc turned by a direction word, and one drawn round a centre
+    assert_eq!(
+        printed("arc down 1\narc same\nprint last arc.end\nline\nprint last line.end"),
+        "(-2,2)|(-2.5,2)"
+    );
+    assert_eq!(
+        printed("arc to (1,0) at (0.5,-1)\narc same\nprint last arc.c"),
+        "(1.5,-1)"
+    );
+    // a named position is not a string for an ordinal
+    assert_eq!(
+        printed("A:(2,3); T:\"foo\" at (1,1)\nprint 1st \"\""),
+        "(1,1)"
+    );
+    assert_eq!(
+        printed("P:[A:(2,3); T:\"foo\"]\nprint P. 1st \"\""),
+        "(0,0)"
+    );
+    // a negative thickness is the default one; a block has none
+    assert_eq!(
+        printed("box thick -1\nprint last box.thick\nB:[box thick 5]\nprint B.thick"),
+        "0.8|0"
     );
     // where dpic finds nothing, the two still count together
     assert_eq!(printed("arrow right 2\nprint last line.len"), "2");

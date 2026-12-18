@@ -167,18 +167,28 @@ Ten Circuit_macros examples stopped in the parser or the evaluator
   name, `]` or `)` the dot is the member separator, so a label may be called
   `PE` (`J.PE.thick`).
 - `.thick` gives the thickness an object was drawn with, in points: its
-  `thick`, or `linethick` at the time.
-- A statement that begins with a backslash (`\sf`, `{\Huge`) is TeX, not
-  pic. dpic copies the line to its output; rpic draws nothing for it.
+  `thick`, or `linethick` at the time; 0.8 for a negative one, which means
+  the default. A block has none (dpic: "inapplicable"; rpic: 0).
+- A line that begins with a backslash and a letter (`\sf`, `{\Huge` — the
+  braces still open a group) is TeX, not pic, to its end: a `;` or a `~` in
+  it means nothing. dpic copies the line to its output; rpic draws nothing
+  for it. The same after a `;` on a pic line (`box; \it x`).
 - Ordinals inside a block: `B. 2nd box`, `B.last []`, counted among the
-  objects the block itself drew.
+  objects the block itself drew. A named position (`A: (2,3)`) is not an
+  object for an ordinal, inside a block or outside: `1st ""` is the first
+  string.
 - `same` takes how the previous object of the kind was drawn, not only its
   size: colours, thickness, dashes, `invis`, the corner radius of a box and
-  the arrowheads of a line. What the object says itself still decides.
-  `arc same` draws the previous arc again from the current position, entered
-  in the direction that one was entered in; after an arc drawn `to` a point
-  it goes to the point as far from here. (`spline same`: dpic's own output
-  is broken there; rpic copies the path and the style.)
+  the arrowheads of a line. It stands where it is written: what comes
+  before it is replaced (`box thick 3 same` has the previous thickness),
+  what comes after decides (`box same dashed` is drawn, dashed, even after
+  an `invis` box).
+  `arc same` with nothing else said is the previous arc itself, moved to
+  start at the current position, and it leaves in the direction that one
+  left in. With a radius, a sense or a direction of its own it is drawn
+  anew, entered in the direction the previous one was entered in.
+  (`spline same`: dpic's own output is broken there; rpic copies the path
+  and the style.)
 - `arrow` and `line` are kinds of their own, for `same` and for ordinals:
   `last line` passes over an `arrow`, `last arrow` over a `line`, and a
   `line ->` is a line. Where that leaves nothing to name — dpic stops with
