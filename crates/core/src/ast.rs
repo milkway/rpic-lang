@@ -78,6 +78,30 @@ pub struct IncludeCtx {
     pub(crate) files: std::sync::Arc<Vec<(String, String)>>,
     /// What the embedder lets the source do beyond drawing.
     pub(crate) trust: Trust,
+    /// Where each `copy` left for the evaluation was written: the
+    /// directory its file name resolves against, by the name's token.
+    /// Shared by `child` contexts.
+    pub(crate) late: LateDirs,
+}
+
+/// See [`IncludeCtx::late`].
+#[derive(Clone, Default)]
+pub(crate) struct LateDirs(std::sync::Arc<std::sync::Mutex<LateDirMap>>);
+
+/// The directory of each late `copy`, by its file-name token (unit, start).
+type LateDirMap = std::collections::HashMap<(u32, u32), Option<std::path::PathBuf>>;
+
+impl std::fmt::Debug for LateDirs {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("LateDirs")
+    }
+}
+
+/// Bookkeeping, not identity (like the source table).
+impl PartialEq for LateDirs {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
 }
 
 /// What a source may do beyond drawing (DECISIONS E5). Everything is off
@@ -101,6 +125,7 @@ impl IncludeCtx {
             sources: Default::default(),
             files: Default::default(),
             trust: Trust::default(),
+            late: Default::default(),
         }
     }
 
@@ -120,6 +145,7 @@ impl IncludeCtx {
             sources: Default::default(),
             files: Default::default(),
             trust: Trust::default(),
+            late: Default::default(),
         }
     }
 
@@ -132,7 +158,31 @@ impl IncludeCtx {
             sources: self.sources.clone(),
             files: self.files.clone(),
             trust: self.trust,
+            late: self.late.clone(),
         }
+    }
+
+    /// Remember that the `copy` whose file name is the token at `src` was
+    /// written in a file of this context's directory.
+    pub(crate) fn keep_late_dir(&self, src: crate::lexer::SrcRange) {
+        if src.unit != 0
+            && let Ok(mut late) = self.late.0.lock()
+        {
+            late.insert((src.unit, src.start), self.dir.clone());
+        }
+    }
+
+    /// The directory kept by [`Self::keep_late_dir`] for that token.
+    pub(crate) fn late_dir(
+        &self,
+        src: crate::lexer::SrcRange,
+    ) -> Option<Option<std::path::PathBuf>> {
+        self.late
+            .0
+            .lock()
+            .ok()?
+            .get(&(src.unit, src.start))
+            .cloned()
     }
 
     /// Give the context the in-memory `copy` targets of a compilation.
@@ -215,6 +265,19 @@ pub enum Stmt {
         /// Where the directive and its argument sit in the lexed text, so
         /// the argument can be read when the embedder trusts the source
         /// ([`Trust`]); the lexer itself skips it unread.
+        src: crate::lexer::SrcRange,
+        /// The arguments of the macro call the directive was written in,
+        /// for the `$1` of its text.
+        args: Option<std::sync::Arc<Vec<Vec<Spanned>>>>,
+    },
+    /// `copy "file"` left for the evaluation: the file was not there when
+    /// the source was read, and the source may run the command that writes
+    /// it (`sh "… > file"` then `copy "file"`, dpictools' `copythru`).
+    Copy {
+        name: String,
+        span: Option<Span>,
+        /// The file-name token, the key of the directory it resolves
+        /// against ([`IncludeCtx::late_dir`]).
         src: crate::lexer::SrcRange,
     },
     /// rpic animation directive (extension; see [`Animate`]).
@@ -651,6 +714,9 @@ pub enum Expr {
     Rand(Option<Box<Expr>>),
     /// `( name = expr )` — assign and yield the assigned value.
     Assign(String, Option<Box<Expr>>, Box<Expr>),
+    /// `( sh "command" )` — run the command and yield what the shell
+    /// returned (dpic; Circuit_macros' `svg_rot_init` tests it).
+    Sh(Box<StringExpr>, Option<Span>),
     DotX(Location),
     DotY(Location),
     PlaceAttr(Place, Param),

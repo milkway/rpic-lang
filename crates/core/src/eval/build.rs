@@ -124,9 +124,9 @@ impl State {
             self.layout_bbox.add(*q);
             bb.add(*q);
         }
-        if visible.0 {
-            self.bbox.union(&painted_bbox(&bb, visible.1));
-        }
+        // seen or not, the path is on the page (no stroke to pad when not)
+        self.bbox
+            .union(&painted_bbox(&bb, if visible.0 { visible.1 } else { 0.0 }));
         self.pos = end;
         self.dir = last_dir;
 
@@ -210,9 +210,17 @@ impl State {
                     prev.unwrap_or((self.env_dim(EnvVar::Boxwid)?, self.env_dim(EnvVar::Boxht)?));
                 w = self.dim(obj, DimKind::Wid)?.unwrap_or(dw);
                 h = self.dim(obj, DimKind::Ht)?.unwrap_or(dh);
-                rad = self
-                    .dim(obj, DimKind::Rad)?
-                    .unwrap_or(self.env_dim(EnvVar::Boxrad)?);
+                // `same` keeps the previous box's corner radius too
+                let def_rad = match prev {
+                    Some(_) => self
+                        .placed
+                        .iter()
+                        .rev()
+                        .find(|pl| pl.kind == PKind::Box)
+                        .map_or(0.0, |pl| pl.box_rad),
+                    None => self.env_dim(EnvVar::Boxrad)?,
+                };
+                rad = self.dim(obj, DimKind::Rad)?.unwrap_or(def_rad);
             }
         }
         if let Some(fit_text) = fit_text {
@@ -263,7 +271,7 @@ impl State {
             bb
         };
         self.layout_bbox.union(&layout_bb);
-        if closed_shape_is_visible(&style) {
+        if closed_shape_is_visible(&style) || style.invis {
             self.bbox
                 .union(&painted_bbox(&bb, stroke_half_width(&style)));
         }
@@ -342,7 +350,7 @@ impl State {
         if !style.invis {
             self.bbox
                 .union(&painted_bbox(&bb, stroke_half_width(&style)));
-        } else if style.invis_bounds {
+        } else {
             self.bbox.union(&bb);
         }
         let text_bb = text_bbox(label_at, &text);
@@ -756,7 +764,7 @@ impl State {
         if !style.invis {
             self.bbox
                 .union(&painted_bbox(&bb, stroke_half_width(&style)));
-        } else if style.invis_bounds {
+        } else {
             self.bbox.union(&bb);
         }
 
@@ -821,6 +829,7 @@ impl State {
         self.dir = last_dir;
         let sh = self.shapes.len() - 1;
         let idx = self.record(kind, center, bb, pts[0], end, 0.0, Some(sh));
+        self.placed[idx].arrow = matches!(p, Prim::Arrow);
         self.placed[idx].points = pts;
         self.placed[idx].line_wid = line_wid;
         self.placed[idx].line_ht = line_ht;
@@ -838,10 +847,64 @@ impl State {
         }
         let text = self.text_of(obj)?;
         let start = self.find_from(obj)?.unwrap_or(self.pos);
-        let cw = self.arc_cw_of(obj);
+        // `arc same` draws the previous arc again from here (dpic): its
+        // radius and sense, entered in the direction that one was entered
+        // in — or, if that one was drawn `to` a point, to the point as far
+        // from here. What this arc says itself still decides.
+        let same_arc = if obj.attrs.iter().any(|a| matches!(a, Attr::Same)) {
+            self.placed
+                .iter()
+                .rev()
+                .find(|pl| pl.kind == PKind::Arc)
+                .map(|pl| {
+                    let cw = pl
+                        .shape
+                        .and_then(|s| self.shapes.get(s))
+                        .is_some_and(|sh| matches!(sh, Shape::Arc { cw, .. } if *cw));
+                    (pl.radius, cw, pl.arc_dirs, pl.end - pl.start)
+                })
+        } else {
+            None
+        };
+        // With nothing of its own said about radius, sense, direction or
+        // end, it is that arc itself, moved: (centre − start, r, a0, a1,
+        // sense, the direction it left in).
+        let same_copy = if obj.attrs.iter().any(|a| matches!(a, Attr::Same))
+            && !obj.attrs.iter().any(|a| {
+                matches!(
+                    a,
+                    Attr::Cw
+                        | Attr::Ccw
+                        | Attr::Direction(..)
+                        | Attr::Dim(DimKind::Rad, _)
+                        | Attr::To(..)
+                        | Attr::At(..)
+                        | Attr::With { .. }
+                )
+            }) {
+            self.placed
+                .iter()
+                .rev()
+                .find(|pl| pl.kind == PKind::Arc)
+                .and_then(|pl| match self.shapes.get(pl.shape?)? {
+                    Shape::Arc {
+                        c, r, a0, a1, cw, ..
+                    } => Some((*c - pl.start, *r, *a0, *a1, *cw, pl.arc_dirs.map(|d| d.1))),
+                    _ => None,
+                })
+        } else {
+            None
+        };
+        let cw = self.arc_cw_of(obj).unwrap_or(same_arc.is_some_and(|s| s.1));
         let arc_dir = self.dir_of(obj);
-        let rad_attr = self.dim(obj, DimKind::Rad)?;
-        let to = self.dest_of(obj)?;
+        let rad_attr = self.dim(obj, DimKind::Rad)?.or(same_arc.map(|s| s.0));
+        let mut to = self.dest_of(obj)?;
+        match same_arc {
+            Some((_, _, Some((entry, _)), _)) => self.dir = entry,
+            Some((_, _, None, chord)) if to.is_none() => to = Some(start + chord),
+            _ => {}
+        }
+        let entry_dir = self.dir;
         let explicit_center = if to.is_some() {
             self.arc_explicit_center(obj)?
         } else {
@@ -861,7 +924,11 @@ impl State {
         // the sense the arc is drawn in: a direction word may reverse it
         let mut drawn_cw = cw;
         // (center, radius, start angle, end angle)
-        let (center, r, a0, a1) = if let Some(end) = to {
+        let (center, r, a0, a1) = if let Some((to_center, r, a0, a1, was_cw, left)) = same_copy {
+            drawn_cw = was_cw;
+            free_exit = left;
+            (start + to_center, r, a0, a1)
+        } else if let Some(end) = to {
             // arc from `start` to `to`, optional radius
             let chord = end - start;
             let clen = chord.len();
@@ -988,16 +1055,15 @@ impl State {
         let end = at(a1);
         let arrows = self.arrows_of(obj, false);
 
-        let mut bb = Bbox::new();
+        let mut bb = crate::geom::arc_bbox(center, r, a0, a1);
         bb.add(start);
         bb.add(end);
-        for k in 0..=12 {
-            bb.add(at(a0 + (a1 - a0) * (k as f64 / 12.0)));
-        }
         self.layout_bbox.union(&bb);
         if !style.invis {
             self.bbox
                 .union(&painted_bbox(&bb, stroke_half_width(&style)));
+        } else {
+            self.bbox.union(&bb);
         }
         self.union_text(center, &text);
 
@@ -1033,19 +1099,20 @@ impl State {
         let sh = self.shapes.len() - 1;
         let idx = self.record(PKind::Arc, center, bb, start, end, 0.0, Some(sh));
         self.placed[idx].radius = r;
+        self.placed[idx].arc_dirs = if to.is_some() {
+            None
+        } else {
+            Some((entry_dir, self.dir))
+        };
         Ok(idx)
     }
 
-    fn arc_cw_of(&self, obj: &Object) -> bool {
-        obj.attrs
-            .iter()
-            .rev()
-            .find_map(|a| match a {
-                Attr::Cw => Some(true),
-                Attr::Ccw => Some(false),
-                _ => None,
-            })
-            .unwrap_or(false)
+    fn arc_cw_of(&self, obj: &Object) -> Option<bool> {
+        obj.attrs.iter().rev().find_map(|a| match a {
+            Attr::Cw => Some(true),
+            Attr::Ccw => Some(false),
+            _ => None,
+        })
     }
 
     fn arc_explicit_center(&mut self, obj: &Object) -> ER<Option<Point>> {
@@ -1189,6 +1256,7 @@ impl State {
         sub.export_frozen.clear();
         sub.macros = self.macros.clone();
         sub.includes = self.includes.clone();
+        sub.copy_depth = self.copy_depth;
         sub.rng = self.rng.clone();
         // expose this scope's labels (read-only, absolute coords) to the block
         sub.outer_labels = self.outer_labels.clone();
@@ -1275,6 +1343,9 @@ impl State {
             .map_or(layout_sub_bb.height(), |v| {
                 v.abs() * grown(last(DimKind::Ht))
             });
+        // dpic: the block's box is on the page. A size that reaches past
+        // what the block holds reserves that room, as a `move` does.
+        let reserves = w > layout_sub_bb.width() + 1e-9 || h > layout_sub_bb.height() + 1e-9;
         let half = Point::new(w / 2.0, h / 2.0);
         let mut layout_sub_bb = Bbox::new();
         layout_sub_bb.add(local_center - half);
@@ -1295,12 +1366,19 @@ impl State {
             }));
         // capture inner labels (translated into parent space) before the block's
         // shapes are moved out, so `B.A` / `last [].Outer` can resolve.
-        let mut members: HashMap<String, Placed> = HashMap::new();
-        for (name, &i) in &sub.labels {
-            let mut pl = sub.detached(i);
-            rebase_placed(&mut pl, shift, first_shape);
-            members.insert(name.clone(), pl);
-        }
+        // Every record once, in order; a label is an index into them.
+        let members: HashMap<String, usize> = sub
+            .labels
+            .iter()
+            .map(|(name, &i)| (name.clone(), i))
+            .collect();
+        let children: Vec<Placed> = (0..sub.placed.len())
+            .map(|i| {
+                let mut pl = sub.detached(i);
+                rebase_placed(&mut pl, shift, first_shape);
+                pl
+            })
+            .collect();
         let layer_shift =
             self.layer_shift_for(obj, sub.shape_layers.iter().copied().max().unwrap_or(0))?;
         // scene export: splice the block's own (inner) block table in, shifting
@@ -1336,6 +1414,27 @@ impl State {
             *self.shape_labels.last_mut().unwrap() = label;
             *self.shape_blocks.last_mut().unwrap() =
                 block.map(|b| b + block_base).or(Some(this_block));
+        }
+        if reserves {
+            let style = Style {
+                invis: true,
+                invis_bounds: true,
+                ..Style::default()
+            };
+            self.push_shape(
+                Shape::Box {
+                    c: target,
+                    w,
+                    h,
+                    rad: 0.0,
+                    style,
+                    text: Vec::new(),
+                },
+                layer_shift,
+            )?;
+            *self.shape_blocks.last_mut().unwrap() = Some(this_block);
+            self.bbox.add(target - half);
+            self.bbox.add(target + half);
         }
         // The block's child shapes occupy [first_shape, child_end); captured
         // before the block's own centred label (pushed below) so a `stagger`
@@ -1389,6 +1488,7 @@ impl State {
         self.dir = dir;
         let idx = self.record(PKind::Block, target, bb, start, end, 0.0, shape);
         self.placed[idx].members = members;
+        self.placed[idx].children = std::sync::Arc::new(children);
         if child_end > first_shape {
             self.placed[idx].block_shapes = Some((first_shape, child_end));
         }
@@ -1536,6 +1636,13 @@ impl State {
         shape: Option<usize>,
     ) -> usize {
         let idx = self.placed.len();
+        // `.thick` reads what the object was drawn with (a block has no
+        // line of its own: its `shape` is its first child's)
+        let thick = shape
+            .filter(|_| kind != PKind::Block)
+            .and_then(|s| self.shapes.get(s))
+            .and_then(shape_thick)
+            .unwrap_or(thick);
         self.placed.push(Placed {
             kind,
             center,
@@ -1554,6 +1661,10 @@ impl State {
                 .unwrap_or(0),
             shape,
             members: HashMap::new(),
+            point: false,
+            arrow: false,
+            arc_dirs: None,
+            children: Default::default(),
             block_shapes: None,
             block: None,
             synthetic: false,
@@ -1577,8 +1688,13 @@ impl State {
     /// where records cross into or out of a `[ ]` block.
     pub(super) fn detached(&self, idx: usize) -> Placed {
         let mut pl = self.placed[idx].clone();
-        for (name, i) in std::mem::take(&mut pl.group_members) {
-            pl.members.insert(name, self.detached(i));
+        if !pl.group_members.is_empty() {
+            let mut children = Vec::with_capacity(pl.group_members.len());
+            for (name, i) in std::mem::take(&mut pl.group_members) {
+                pl.members.insert(name, children.len());
+                children.push(self.detached(i));
+            }
+            pl.children = std::sync::Arc::new(children);
         }
         pl
     }

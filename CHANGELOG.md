@@ -10,6 +10,56 @@ resolves to the latest version.
 
 ## [Unreleased]
 
+### Fixed
+
+Read from `dpic -v` on the Circuit_macros examples (#509); 110 of the 111
+that dpic renders now agree with it (98 in 0.20.0), and 115 compile.
+
+- **The page holds everything placed, seen or not**, as in dpic: an object
+  drawn `invis` takes its room on the page, and so does the size a block
+  declares (`[ … ] wid 2 ht 2`). **This changes the canvas of a drawing
+  that has invisible objects outside what is drawn** — it grows to hold
+  them; positions do not change. In `--json`, the `bbox` of an object that
+  is not drawn stays `null`.
+- The box of an arc is exact (it was sampled, and up to 1.5 % short): a
+  block that holds an arc has dpic's size and corners.
+- `( sh "command" )` is an expression giving what the shell returned
+  (the exit status times 256 on Unix, as C's `system`); −1, and the usual
+  note, without `--allow-sh`.
+- With `--allow-sh`, `copy "file"` of a file that is not there yet waits
+  until the statement is reached, so a `sh` before it can write the file
+  (dpictools' `copythru`).
+- The text of a `sh` or `command` inside a macro takes the macro's
+  arguments.
+- A TeX label (`texlabels`) written `below` sits as close under its
+  reference as one written `above` sits over it — it hung a text height
+  lower. Axis ticks and element labels of the figures move up to where
+  LaTeX sets them.
+- In a string a backslash escapes only the quote: `"a\\"b"` is `a\"b`.
+  A string that ends in `\\"` is no longer closed there.
+
+- `same` copies how the previous object of the kind was drawn — colours,
+  thickness, dashes, `invis`, a box's corner radius, a line's arrowheads —
+  and not only its size — where it is written: attributes before it are
+  replaced, attributes after it decide. `arc same` is the previous arc
+  again, from the current position. **This changes drawings that relied on
+  `same` giving the size alone**: write the attribute you want after
+  `same` (`box same solid` after an `invis` box).
+- `arrow` and `line` are counted apart, as in dpic: `last line` passes over
+  an `arrow` and `last arrow` over a `line`. Where one of the two kinds has
+  no object at all they still count together, so `last line` after nothing
+  but arrows keeps working.
+- `B. 2nd box` and `B.last []` name objects inside a block by ordinal.
+- A named position (`A: (2,3)`) no longer counts as a string for an
+  ordinal: `1st ""` is the first string.
+- `.thick` gives the thickness an object was drawn with (it was always 0).
+- A line style written after `invis` shows the outline again
+  (`box invis dashed`), the last one deciding.
+- `C: 0.5<A,B>` and `((f between A and B).x, y)` parse.
+- A label may be called `PE` or `PS` (`J.PE.thick`).
+- A line that begins with a backslash and a letter — TeX, such as `{\sf`
+  or `\text{a; b}` — is skipped whole instead of stopping the picture.
+
 ## [0.20.0] - 2026-12-17
 
 ### Added

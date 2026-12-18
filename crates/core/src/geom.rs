@@ -151,9 +151,53 @@ impl Bbox {
     }
 }
 
+/// The box of the arc of radius `r` about `c` from angle `a0` to `a1`
+/// (either sense): its two ends and every point where it crosses an axis
+/// direction — the exact extent, as dpic has it.
+pub fn arc_bbox(c: Point, r: f64, a0: f64, a1: f64) -> Bbox {
+    let at = |t: f64| c + Point::new(t.cos(), t.sin()) * r;
+    let mut bb = Bbox::new();
+    bb.add(at(a0));
+    bb.add(at(a1));
+    if !(a0.is_finite() && a1.is_finite()) {
+        return bb;
+    }
+    let (lo, hi) = if a0 <= a1 { (a0, a1) } else { (a1, a0) };
+    let quarter = std::f64::consts::FRAC_PI_2;
+    if hi - lo >= 4.0 * quarter {
+        bb.add(c - Point::new(r, r));
+        bb.add(c + Point::new(r, r));
+        return bb;
+    }
+    // less than a full turn: at most four crossings (and no endless count
+    // where the angles are too large for `+ 1` to move them)
+    let first = (lo / quarter).ceil();
+    for n in 0..4 {
+        let a = (first + f64::from(n)) * quarter;
+        if a > hi {
+            break;
+        }
+        bb.add(at(a));
+    }
+    bb
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn arc_box_is_exact_and_ends() {
+        let q = std::f64::consts::FRAC_PI_2;
+        let bb = arc_bbox(Point::ZERO, 1.0, 0.2, q + 0.2);
+        assert!((bb.max.y - 1.0).abs() < 1e-12, "{bb:?}");
+        let cw = arc_bbox(Point::ZERO, 1.0, q + 0.2, 0.2);
+        assert!((cw.max.y - 1.0).abs() < 1e-12, "{cw:?}");
+        assert!((arc_bbox(Point::ZERO, 1.0, 0.0, 7.0).width() - 2.0).abs() < 1e-12);
+        // angles too large for `+ 1` to move the count
+        let far = arc_bbox(Point::ZERO, 1.0, 1e20, 1e20);
+        assert!(far.width() <= 2.0);
+    }
 
     #[test]
     fn point_ops() {

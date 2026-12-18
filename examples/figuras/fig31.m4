@@ -1,6 +1,7 @@
 .PS
 include(libcct.m4)include(labels.m4)
 cct_init
+bottommargin = 0.14   # the rail label ($V_{ee}$ below) overhangs the page
 linethick=linethick*(1.5)
 dimen_=dimen_
 Q1:bi_tr(up_ dimen_)

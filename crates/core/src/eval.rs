@@ -439,9 +439,23 @@ struct Placed {
     layer: i32,
     /// Index of the primary shape in `shapes` (None for point-only labels).
     shape: Option<usize>,
-    /// For blocks: inner labels (sub-objects), translated into parent
-    /// coordinates, so `B.A` / `last [].Outer` resolve. Empty otherwise.
-    members: HashMap<String, Placed>,
+    /// For blocks: inner labels (sub-objects), as indices into `children`,
+    /// so `B.A` / `last [].Outer` resolve. Empty otherwise.
+    members: HashMap<String, usize>,
+    /// A named position (`A: (1,2)`): reachable by its label, never by an
+    /// ordinal — `1st ""` counts strings, not places (dpic).
+    point: bool,
+    /// A line drawn with `arrow`: for `same`, dpic keeps `arrow` and
+    /// `line` apart.
+    arrow: bool,
+    /// For a free arc: the directions it was entered and left in (`None`
+    /// for an arc drawn `to` a point), which `arc same` takes up again.
+    arc_dirs: Option<(Dir, Dir)>,
+    /// For blocks: every record of the block's own scope, in order and in
+    /// parent coordinates — what `B.A`, `B.2nd box` and `B.last []` look
+    /// into. Each inner record is held once; shared, because a reference
+    /// to a block copies its record.
+    children: std::sync::Arc<Vec<Placed>>,
     /// For blocks: the half-open range of child shape indices `[lo, hi)` the
     /// block drew, so `animate <block> … stagger` can fan across them. `None`
     /// for non-blocks and empty blocks.
@@ -735,6 +749,8 @@ struct State {
     diagnostics: Vec<String>,
     warnings: Vec<Diagnostic>,
     notes: Vec<Diagnostic>,
+    /// How many `copy`s left for the evaluation are being read.
+    copy_depth: usize,
     raw: Vec<crate::ir::RawText>,
     anim_cursor: f64,
     anim_end: HashMap<usize, f64>,
@@ -888,6 +904,7 @@ impl State {
             diagnostics: Vec::new(),
             warnings: Vec::new(),
             notes: Vec::new(),
+            copy_depth: 0,
             raw: Vec::new(),
             anim_cursor: 0.0,
             anim_end: HashMap::new(),
@@ -973,6 +990,10 @@ impl State {
                     layer: 0,
                     shape: None,
                     members: HashMap::new(),
+                    point: true,
+                    arrow: false,
+                    arc_dirs: None,
+                    children: Default::default(),
                     block_shapes: None,
                     block: None,
                     synthetic: false,
@@ -990,7 +1011,32 @@ impl State {
                 directive,
                 span,
                 src,
-            } => self.directive(directive, span.as_ref(), *src)?,
+                args,
+            } => self.directive(directive, span.as_ref(), *src, args.as_deref())?,
+            Stmt::Copy { name, span, src } => {
+                // a file that writes and copies itself would never end
+                if self.copy_depth >= 32 {
+                    return err(format!("copy \"{name}\": copies nested too deep"));
+                }
+                // read against the directory of the file the `copy` was
+                // written in, like a copy that did not have to wait
+                let ctx = match self.includes.late_dir(*src) {
+                    Some(dir) => self.includes.child(dir),
+                    None => self.includes.clone(),
+                };
+                let stmts = crate::parser::parse_copy_now(
+                    name,
+                    span.as_ref(),
+                    &mut self.macros,
+                    &ctx,
+                    &self.vars,
+                )
+                .map_err(parse_eval_error)?;
+                self.copy_depth += 1;
+                let done = self.eval_stmts(&stmts);
+                self.copy_depth -= 1;
+                done?;
+            }
             Stmt::Group(stmts) => {
                 let (pos, dir) = (self.pos, self.dir);
                 self.eval_stmts(stmts)?;
@@ -1787,7 +1833,11 @@ impl State {
         // a repeated size word keeps its LAST value (`box wid 1 wid 2` is 2 in
         // wide), as in dpic — so a macro's default `wid nodewid` yields to the
         // `wid` a caller appends (#466)
+        // … and only a size written after `same` changes what it copied
         for a in obj.attrs.iter().rev() {
+            if matches!(a, Attr::Same) {
+                break;
+            }
             if let Attr::Dim(k, e) = a
                 && *k == kind
             {
@@ -1805,6 +1855,8 @@ impl State {
     fn has_dim(&self, obj: &Object, kind: DimKind) -> bool {
         obj.attrs
             .iter()
+            .rev()
+            .take_while(|a| !matches!(a, Attr::Same))
             .any(|a| matches!(a, Attr::Dim(k, _) if *k == kind))
     }
 
@@ -1815,6 +1867,7 @@ impl State {
         directive: &'static str,
         span: Option<&Span>,
         src: crate::lexer::SrcRange,
+        args: Option<&Vec<Vec<crate::lexer::Spanned>>>,
     ) -> ER<()> {
         let trust = self.includes.trust;
         let allowed = if directive == "sh" {
@@ -1823,8 +1876,77 @@ impl State {
             trust.raw_output
         };
         if !allowed {
-            // Said once per place in the source: a loop body would
-            // otherwise repeat it on every turn.
+            self.note_skipped(directive, span);
+            return Ok(());
+        }
+        // The lexer skipped the argument unread; read it now, as the string
+        // expression dpic takes there, in the scope of this statement.
+        let fail = |what: String| EvalError {
+            msg: format!("`{directive}`: {what}"),
+            info: span.map(|sp| {
+                Box::new(
+                    Diagnostic::new("directive", format!("`{directive}`: {what}")).at(sp.clone()),
+                )
+            }),
+        };
+        let text = self
+            .includes
+            .sources
+            .slice(src, src)
+            .ok_or_else(|| fail("its argument is out of reach here (generated text)".into()))?;
+        let arg = text.trim_start().strip_prefix(directive).unwrap_or(&text);
+        let toks = crate::lexer::lex(arg).map_err(|e| fail(e.msg))?;
+        let toks = &toks[..toks.len().saturating_sub(1)]; // drop Eof
+        let includes = self.includes.clone();
+        let expr = crate::parser::parse_stringexpr_tokens(
+            toks,
+            args.map(Vec::as_slice),
+            &mut self.macros,
+            &includes,
+        )
+        .map_err(|e| fail(e.msg))?;
+        let value = self.eval_stringexpr(&expr)?;
+        if directive == "sh" {
+            let (_, failed) = self.run_shell(&value).map_err(fail)?;
+            if let Some(status) = failed {
+                self.warnings.push(Diagnostic::new(
+                    "sh_failed",
+                    format!("`sh` command ended with {status}: {value}"),
+                ));
+            }
+        } else {
+            self.raw.push(crate::ir::RawText {
+                before: self.shapes.len(),
+                text: value,
+            });
+        }
+        Ok(())
+    }
+
+    /// `( sh "command" )`: what the shell returned, as C's `system` gives
+    /// it — the exit status times 256 on Unix. −1 where the source is not
+    /// trusted to run commands, as in dpic's safe mode.
+    pub(crate) fn sh_value(&mut self, cmd: &StringExpr, span: Option<&Span>) -> ER<f64> {
+        if !self.includes.trust.shell {
+            self.note_skipped("sh", span);
+            return Ok(-1.0);
+        }
+        let value = self.eval_stringexpr(cmd)?;
+        match self.run_shell(&value) {
+            Ok((raw, _)) => Ok(f64::from(raw)),
+            Err(what) => Err(EvalError {
+                msg: format!("`sh`: {what}"),
+                info: span.map(|sp| {
+                    Box::new(Diagnostic::new("directive", format!("`sh`: {what}")).at(sp.clone()))
+                }),
+            }),
+        }
+    }
+
+    /// The note for a `sh` or `command` left undone. Said once per place
+    /// in the source: a loop body would otherwise repeat it on every turn.
+    fn note_skipped(&mut self, directive: &'static str, span: Option<&Span>) {
+        {
             let (message, hint) = if directive == "sh" {
                 (
                     "`sh` was skipped: rpic runs a shell command only when asked to",
@@ -1847,46 +1969,15 @@ impl State {
             if !self.notes.contains(&note) {
                 self.notes.push(note);
             }
-            return Ok(());
         }
-        // The lexer skipped the argument unread; read it now, as the string
-        // expression dpic takes there, in the scope of this statement.
-        let fail = |what: String| EvalError {
-            msg: format!("`{directive}`: {what}"),
-            info: span.map(|sp| {
-                Box::new(
-                    Diagnostic::new("directive", format!("`{directive}`: {what}")).at(sp.clone()),
-                )
-            }),
-        };
-        let text = self
-            .includes
-            .sources
-            .slice(src, src)
-            .ok_or_else(|| fail("its argument is out of reach here (generated text)".into()))?;
-        let arg = text.trim_start().strip_prefix(directive).unwrap_or(&text);
-        let toks = crate::lexer::lex(arg).map_err(|e| fail(e.msg))?;
-        let toks = &toks[..toks.len().saturating_sub(1)]; // drop Eof
-        let includes = self.includes.clone();
-        let expr = crate::parser::parse_stringexpr_tokens(toks, &mut self.macros, &includes)
-            .map_err(|e| fail(e.msg))?;
-        let value = self.eval_stringexpr(&expr)?;
-        if directive == "sh" {
-            self.run_shell(&value).map_err(fail)?;
-        } else {
-            self.raw.push(crate::ir::RawText {
-                before: self.shapes.len(),
-                text: value,
-            });
-        }
-        Ok(())
     }
 
     /// Run `cmd` with the system shell, in the directory `copy` resolves
     /// against. What it prints joins the `print` stream (it must not land
-    /// in the picture on standard output); a failure is a warning.
+    /// in the picture on standard output). Gives what C's `system` would
+    /// return, and how the command ended when it failed.
     #[cfg(not(target_arch = "wasm32"))]
-    fn run_shell(&mut self, cmd: &str) -> Result<(), String> {
+    fn run_shell(&mut self, cmd: &str) -> Result<(i32, Option<String>), String> {
         let mut c = if cfg!(windows) {
             let mut c = std::process::Command::new("cmd");
             c.arg("/C").arg(cmd);
@@ -1914,17 +2005,16 @@ impl State {
                 self.diagnostics.push(line.to_string());
             }
         }
-        if !out.status.success() {
-            self.warnings.push(Diagnostic::new(
-                "sh_failed",
-                format!("`sh` command ended with {}: {cmd}", out.status),
-            ));
-        }
-        Ok(())
+        #[cfg(unix)]
+        let raw = std::os::unix::process::ExitStatusExt::into_raw(out.status);
+        #[cfg(not(unix))]
+        let raw = out.status.code().unwrap_or(-1);
+        let failed = (!out.status.success()).then(|| out.status.to_string());
+        Ok((raw, failed))
     }
 
     #[cfg(target_arch = "wasm32")]
-    fn run_shell(&mut self, _cmd: &str) -> Result<(), String> {
+    fn run_shell(&mut self, _cmd: &str) -> Result<(i32, Option<String>), String> {
         Err("there is no shell in this build".into())
     }
 
@@ -1996,6 +2086,41 @@ impl State {
             .map(|pl| (pl.bbox.width(), pl.bbox.height()))
     }
 
+    /// The style of the previous object of `obj`'s kind, when `obj` says
+    /// `same`.
+    fn same_style(&self, obj: &Object) -> Option<Style> {
+        if !obj.attrs.iter().any(|a| matches!(a, Attr::Same)) {
+            return None;
+        }
+        let ObjectKind::Primitive(p) = &obj.kind else {
+            return None;
+        };
+        let want = match p {
+            Prim::Box => PKind::Box,
+            Prim::Circle => PKind::Circle,
+            Prim::Ellipse => PKind::Ellipse,
+            Prim::Spline => PKind::Spline,
+            Prim::Line | Prim::Arrow => PKind::Line,
+            Prim::Arc => PKind::Arc,
+            _ => return None,
+        };
+        let arrow = matches!(p, Prim::Arrow);
+        let pl = self
+            .placed
+            .iter()
+            .rev()
+            .find(|pl| pl.kind == want && pl.arrow == arrow)?;
+        match self.shapes.get(pl.shape?)? {
+            Shape::Box { style, .. }
+            | Shape::Circle { style, .. }
+            | Shape::Ellipse { style, .. }
+            | Shape::Path { style, .. }
+            | Shape::Spline { style, .. }
+            | Shape::Arc { style, .. } => Some(style.clone()),
+            _ => None,
+        }
+    }
+
     /// End-to-end vector of the last placed open object of the same kind.
     fn last_open_vector(&self, p: Prim) -> Option<Point> {
         let want = match p {
@@ -2004,10 +2129,11 @@ impl State {
             Prim::Line | Prim::Arrow => PKind::Line,
             _ => return None,
         };
+        let arrow = matches!(p, Prim::Arrow);
         self.placed
             .iter()
             .rev()
-            .find(|pl| pl.kind == want)
+            .find(|pl| pl.kind == want && pl.arrow == arrow)
             .map(|pl| pl.end - pl.start)
     }
 
@@ -2104,11 +2230,36 @@ impl State {
                 });
             }
         }
+        // `same`: the heads of the previous line, spline or arc (dpic)
+        let found = found.or_else(|| self.same_arrows(obj));
         found.unwrap_or(if default_end {
             Arrowheads::End
         } else {
             Arrowheads::None
         })
+    }
+
+    fn same_arrows(&self, obj: &Object) -> Option<Arrowheads> {
+        if !obj.attrs.iter().any(|a| matches!(a, Attr::Same)) {
+            return None;
+        }
+        let ObjectKind::Primitive(p) = &obj.kind else {
+            return None;
+        };
+        // lines only: dpic gives `arc same` and `spline same` no heads
+        if !matches!(p, Prim::Line | Prim::Arrow) {
+            return None;
+        }
+        let arrow = matches!(p, Prim::Arrow);
+        let pl = self
+            .placed
+            .iter()
+            .rev()
+            .find(|pl| pl.kind == PKind::Line && pl.arrow == arrow)?;
+        match self.shapes.get(pl.shape?)? {
+            Shape::Path { arrows, .. } => Some(*arrows).filter(|a| *a != Arrowheads::None),
+            _ => None,
+        }
     }
 
     fn style_of(&mut self, obj: &Object) -> ER<Style> {
@@ -2131,7 +2282,10 @@ impl State {
         for a in &obj.attrs {
             match a {
                 Attr::LineStyle(lt, opt) => match lt {
-                    LineType::Solid => s.dash = Dash::Solid,
+                    LineType::Solid => {
+                        s.dash = Dash::Solid;
+                        s.invis = false;
+                    }
                     LineType::Dashed => {
                         let w = match opt {
                             Some(e) => self.expr_dim(e)?,
@@ -2145,6 +2299,7 @@ impl State {
                             self.env_dim(EnvVar::Dashwid)?
                         };
                         s.dash = Dash::Dashed(w);
+                        s.invis = false;
                     }
                     LineType::Dotted => {
                         // a non-positive pitch would emit an invalid dot gap
@@ -2157,9 +2312,18 @@ impl State {
                             None => None,
                         };
                         s.dash = Dash::Dotted(pitch);
+                        s.invis = false;
                     }
                     LineType::Invis => s.invis = true,
                 },
+                // `same` takes how the previous object of the kind was
+                // drawn — colours, thickness, dashes, `invis` — where it
+                // stands: what is written after it still decides (dpic).
+                Attr::Same => {
+                    if let Some(prev) = self.same_style(obj) {
+                        s = prev;
+                    }
+                }
                 Attr::Fill(opt) => {
                     let g = match opt {
                         Some(e) => self.eval_expr(e)?,
@@ -2264,6 +2428,7 @@ impl State {
                 } else {
                     let parsed = crate::parser::parse_stringexpr_tokens(
                         &body,
+                        None,
                         &mut self.macros,
                         &self.includes,
                     )

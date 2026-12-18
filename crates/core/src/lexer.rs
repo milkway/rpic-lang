@@ -350,7 +350,14 @@ impl Lexer {
                 self.lex_dot()?
             } else if c.is_alphabetic() || c == '_' {
                 let tok = self.lex_word();
-                if matches!(tok, Token::Kw(Kw::Sh | Kw::Command)) {
+                // `( sh "…" )` is an expression: its string is read as pic.
+                // As a statement the argument is raw text, kept for later.
+                let in_expr = matches!(tok, Token::Kw(Kw::Sh))
+                    && self
+                        .out
+                        .last()
+                        .is_some_and(|prev| matches!(prev.tok, Token::Lparen));
+                if matches!(tok, Token::Kw(Kw::Sh | Kw::Command)) && !in_expr {
                     self.skip_raw_command_arg();
                 }
                 tok
@@ -418,13 +425,15 @@ impl Lexer {
                 Some('\\') => {
                     // A backslash-quote is a quote inside the string, as in
                     // dpic (every backend writes `"`, #493). Any other escape
-                    // (troff, TeX) is kept verbatim, backslash included.
-                    match self.bump() {
-                        Some('"') => s.push('"'),
-                        Some(c) => {
-                            s.push('\\');
-                            s.push(c);
+                    // (troff, TeX) is kept verbatim, backslash included —
+                    // and a backslash escapes nothing but the quote: in
+                    // `\\\\"` the second one still takes the quote (dpic).
+                    match self.peek() {
+                        Some('"') => {
+                            self.bump();
+                            s.push('"');
                         }
+                        Some(_) => s.push('\\'),
                         None => {
                             return self.err_at(
                                 start_line,
@@ -481,8 +490,11 @@ impl Lexer {
         self.bump();
         while let Some(c) = self.bump() {
             match c {
+                // as in `lex_string`: a backslash takes a quote, nothing else
                 '\\' => {
-                    self.bump();
+                    if self.peek() == Some('"') {
+                        self.bump();
+                    }
                 }
                 '"' if self.raw_quote_is_followed_by(&['\n', ';', '}', ']']) => break,
                 _ => {}
@@ -510,8 +522,11 @@ impl Lexer {
     fn skip_raw_quoted_tail(&mut self) {
         while let Some(c) = self.bump() {
             match c {
+                // as in `lex_string`: a backslash takes a quote, nothing else
                 '\\' => {
-                    self.bump();
+                    if self.peek() == Some('"') {
+                        self.bump();
+                    }
                 }
                 '"' if self.raw_quote_is_followed_by(&['\n', ';', '}', ',', ')']) => break,
                 _ => {}
@@ -676,7 +691,20 @@ impl Lexer {
                 break;
             }
         }
-        if let Some(tok) = dot_keyword(&w) {
+        // `.PS`/`.PE` are markers only where a statement can begin: after a
+        // name, `]` or `)` on the same line the dot is the member
+        // separator, so a label may be called `PE` (`J.PE.thick`,
+        // Circuit_macros' EVplugs). In column 1 it is always the marker.
+        let member = matches!(w.as_str(), "PS" | "PE")
+            && save.2 > 1
+            && self.out.last().is_some_and(|prev| {
+                prev.line == save.1
+                    && matches!(
+                        prev.tok,
+                        Token::Label(_) | Token::Name(_) | Token::RightBrack | Token::Rparen
+                    )
+            });
+        if let Some(tok) = dot_keyword(&w).filter(|_| !member) {
             Ok(tok)
         } else {
             // Not a dotted keyword: emit a bare `.` and rewind so the word is

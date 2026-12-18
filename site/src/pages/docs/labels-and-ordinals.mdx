@@ -64,6 +64,13 @@ box "log" wid 0.55 ht 0.4
 
 The [`dot`](/docs/extensions/dot) marks exactly the point `H` remembered.
 
+An ordinal also reaches inside a block: `B. 2nd box` is the second box the
+block `B` drew, `B.last []` its last inner block. (Write the space after the
+dot: `B.2nd` would read `.2` as a number.)
+
+`arrow` and `line` are counted apart, as in dpic: `last line` passes over an
+`arrow`, and `last arrow` over a `line`; a `line ->` is a line.
+
 ## Anchors on references
 
 Every reference — label or ordinal — exposes the same compass anchors:

@@ -46,7 +46,7 @@ of the forms below.
 | `print` *expr-or-string* | `print sprintf("x=%g", x)` | Write to the diagnostic stream (stderr). A number or a position is written with six decimals, trailing zeros dropped (`print 1/3` → `0.333333`), as dpic writes it |
 | `copy` *"file"* | `copy "lib.pic"` | Include another file, relative to the source |
 | `reset` [*names*] | `reset boxwid, boxht` | Restore variables (or all) to their defaults |
-| `sh` *"cmd"* | | Classic shell escape — skipped and reported as a note, unless `rpic --allow-sh` |
+| `sh` *"cmd"* | `x = ( sh "test -f a" )` | Classic shell escape — skipped and reported as a note, unless `rpic --allow-sh`. In parentheses it is an expression: what the shell returned (−1 when skipped) |
 | `command` *"text"* | | Classic raw output — skipped and reported as a note, unless `rpic --raw-output`, which writes the text into the SVG where it stands |
 | `animate` … **(ext)** | `animate A with "pop"` | Declare a GSAP animation (metadata only) |
 | `class` *place* *"name"* **(ext)** | `class A "critical"` | Attach a CSS class to an object already drawn |
@@ -130,7 +130,7 @@ Attributes read left to right; when two conflict, the later one wins.
 | `wid` *expr* · `ht` *expr* | `box wid 1.2 ht 0.5` | boxes, ellipses, text, blocks (`[ … ] ht 1` gives the block that size around the centre of what it holds) |
 | `rad` *expr* | `circle rad 0.3` — also `box rad 0.1` for rounded corners | circles, boxes, arcs (on a free arc a length after a direction word is the radius too: `arc down 1`) |
 | `diam` *expr* | `circle diam 0.6` | circles |
-| `same` | `box same` | copy the previous object's dimensions |
+| `same` | `box same` | draw like the previous object of the kind: its size, colours, thickness, dashes, `invis`; a line's arrowheads; an arc again from here. Attributes written after it still decide |
 | `scaled` *expr* | `[ box; arrow ] scaled 2` | scale a block: positions, sizes, corner radii and inner labels grow; arrowheads, dashes, line thickness and text size stay (dpic). A `wid`/`ht` written before `scaled` grows with the block |
 
 ### Paths (open objects)
@@ -162,7 +162,7 @@ written before it, so `box "x" ljust with .c at P` is centred on `P`.
 | Syntax | Example | Meaning |
 |---|---|---|
 | `dashed` [*expr*] · `dotted` [*expr*] | `dashed 0.05` | Stroke pattern, optional pitch |
-| `invis` | | Draw nothing; geometry and anchors remain |
+| `invis` | | Draw nothing; geometry and anchors remain, and the object keeps its room on the page |
 | `thick` *expr* | `thick 2.4` | Stroke width in points |
 | `thin` | `thin` | Lighter stroke: ⅔ of `linethick` (rpic, pikchr-flavoured) |
 | `fill` [*expr*] | `fill 0.9` | Gray fill: 0 = black … 1 = white |

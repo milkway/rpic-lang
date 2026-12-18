@@ -29,7 +29,7 @@ A path continues across a newline next to `then`, or with a trailing `\`.
 | `box` `circle` `ellipse` | `line` `arrow` `spline` `arc` | `move` (invisible step), `"text"` alone, `dot` **(ext)**, `brace` **(ext)**, `[ … ]` block |
 
 Sizes: `wid` `ht` (boxes, ellipses, blocks), `rad` / `diam` (circles, arcs; `box rad 0.08` =
-rounded corners), `same` copies the previous object's size. Defaults: `boxwid 0.75`,
+rounded corners), `same` draws like the previous object of the kind (size, colours, thickness, dashes, `invis`, a line's arrowheads). Defaults: `boxwid 0.75`,
 `boxht 0.5`, `circlerad 0.25`, `linewid 0.5`, `arrowht 0.1`, `arrowwid 0.05`,
 `linethick 0.8` (points), `textht 0.1` (11 pt), `arrowhead 1`.
 
@@ -44,7 +44,7 @@ rounded corners), `same` copies the previous object's size. Defaults: `boxwid 0.
 | `arrow right 1.2 then down 0.5 then right 1` | chained segments: orthogonal elbows |
 | `arrow from A.e to (B, A.e) then to B.n` | `(p, q)` = x of p, y of q — the turning point of an elbow |
 | `"x" at 0.5 between A and B` · `1/3 of the way between A and B` | interpolate — an offset needs parentheses: `(0.5 between A and B) + (0, 0.12)` (without them the offset lands on B and is halved; pic grammar, dpic agrees) |
-| `last box.e` · `2nd circle` · `3rd last box` | ordinals (`last` alone = any kind) |
+| `last box.e` · `2nd circle` · `3rd last box` | ordinals (`last` alone = any kind; `last line` passes over an `arrow` and `last arrow` over a `line`; `B. 2nd box` counts inside block `B`) |
 | `up` `down` `left` `right` | change the current direction |
 | `Here` | the current point |
 | `chop` · `chop 0.1` | trim a line's ends (bare `chop` = `circlerad`, for lines between circles) |
@@ -56,7 +56,7 @@ labels `Svc.A`. Inside `[ ]`, `x = v` is block-local from there on; `x := v` and
 
 | Group | Words |
 |---|---|
-| Stroke | `thick 1.4` (points) · `thin` · `dashed [pitch]` · `dotted [pitch]` · `invis` |
+| Stroke | `thick 1.4` (points) · `thin` · `dashed [pitch]` · `dotted [pitch]` · `invis` (not drawn, still takes its room on the page) |
 | Colour | `outlined c` (stroke) · `shaded c` (fill) · `colored c` (both) · `fill 0.9` (grey) · `opacity 0.5` **(ext)** |
 | Arrowheads | `->` `<-` `<->` on lines; `arrow` = `line ->` |
 | Text | `ljust` `rjust` `above` `below` · `bold` `italic` `mono` `font "Geist"` `fontsize 9` `big` `small` **(ext, bind per string)** · `rotated 90` · `aligned` (along its line) **(ext)** |

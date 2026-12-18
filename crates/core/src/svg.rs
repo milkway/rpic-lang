@@ -931,13 +931,18 @@ impl Svg {
                 // a centered formula's ink box centers on the point classic
                 // text visually centers on (baseline + xheight/2); an
                 // above/below formula keeps its whole ink box clear of the
-                // reference, its near edge sitting where the classic
-                // justified baseline would be.
+                // reference: above, its lower edge sits where the classic
+                // justified baseline would be; below is its mirror.
                 let half = (m.height + m.depth) * PPI / 2.0;
                 let grid = self.p(Point::new(x, y));
                 let ink_center = match line.valign {
                     1 => grid.y - (xheight / 2.0 + line.text_offset) * PPI - half,
-                    -1 => grid.y + (xheight / 2.0 + line.text_offset) * PPI + half,
+                    // the mirror of `above` about the reference: the same
+                    // clear gap on either side, as TeX sets the two
+                    // (dpic's `node[above=-2bp]` / `node[below=-2bp]`).
+                    // The classic baseline is no guide below — glyphs rise
+                    // from it, and a box hung from it sat a line too low.
+                    -1 => grid.y + (line.text_offset - xheight / 2.0) * PPI + half,
                     _ => grid.y - xheight * PPI / 2.0,
                 };
                 let y_top = ink_center - half;
@@ -1029,7 +1034,7 @@ pub fn object_geometries(d: &Drawing) -> Vec<ObjectGeometry> {
     d.shapes
         .iter()
         .map(|sh| {
-            let raw = shape_svg_bounds(sh);
+            let raw = shape_svg_bounds(sh, false);
             let bbox = if raw.is_empty() {
                 None
             } else {
@@ -1069,7 +1074,7 @@ fn shape_kind(sh: &Shape) -> &'static str {
 pub(crate) fn drawing_svg_bounds(shapes: &[Shape]) -> Bbox {
     let mut out = Bbox::new();
     for sh in shapes {
-        out.union(&shape_svg_bounds(sh));
+        out.union(&shape_svg_bounds(sh, true));
     }
     out
 }
@@ -1078,17 +1083,21 @@ pub(crate) fn positive_extent(v: f64) -> f64 {
     if v.is_finite() && v > 0.0 { v } else { 0.0 }
 }
 
-fn shape_svg_bounds(sh: &Shape) -> Bbox {
+/// The box of one shape. For the `page`, an object drawn `invis` counts
+/// like any other: dpic's page is the box around everything placed, seen
+/// or not. An object's own box in the `objects` list stays empty for one
+/// that is not drawn.
+fn shape_svg_bounds(sh: &Shape, page: bool) -> Bbox {
     let mut out = Bbox::new();
     match sh {
         Shape::Box { c, w, h, style, .. } => {
-            if closed_shape_is_visible(style) {
+            if closed_shape_is_visible(style) || (page && style.invis) {
                 out.add(*c - Point::new(*w / 2.0, *h / 2.0));
                 out.add(*c + Point::new(*w / 2.0, *h / 2.0));
             }
         }
         Shape::Circle { c, r, style, .. } => {
-            if closed_shape_is_visible(style) {
+            if closed_shape_is_visible(style) || (page && style.invis) {
                 out.add(*c - Point::new(*r, *r));
                 out.add(*c + Point::new(*r, *r));
             }
@@ -1100,7 +1109,7 @@ fn shape_svg_bounds(sh: &Shape) -> Bbox {
             style,
             text: _,
         } => {
-            if closed_shape_is_visible(style) {
+            if closed_shape_is_visible(style) || (page && style.invis) {
                 out.add(*c - Point::new(*w / 2.0, *h / 2.0));
                 out.add(*c + Point::new(*w / 2.0, *h / 2.0));
             }
@@ -1117,7 +1126,7 @@ fn shape_svg_bounds(sh: &Shape) -> Bbox {
                 }
                 out.union(&arrowheads_bounds_model(pts, *arrows, style));
             }
-            if style.invis_bounds || open_fill_is_visible(style) {
+            if style.invis_bounds || (page && style.invis) || open_fill_is_visible(style) {
                 for p in pts {
                     out.add(*p);
                 }
@@ -1132,11 +1141,8 @@ fn shape_svg_bounds(sh: &Shape) -> Bbox {
             style,
             ..
         } => {
-            if !style.invis || open_fill_is_visible(style) {
-                for k in 0..=12 {
-                    let t = *a0 + (*a1 - *a0) * (k as f64 / 12.0);
-                    out.add(*c + Point::new(t.cos(), t.sin()) * *r);
-                }
+            if !style.invis || page || open_fill_is_visible(style) {
+                out.union(&crate::geom::arc_bbox(*c, *r, *a0, *a1));
             }
             if !style.invis {
                 out.union(&arc_arrowheads_bounds_model(
@@ -1151,7 +1157,7 @@ fn shape_svg_bounds(sh: &Shape) -> Bbox {
             text,
             ..
         } => {
-            if !style.invis || style.invis_bounds {
+            if !style.invis || style.invis_bounds || page {
                 for cubic in cubics {
                     for p in cubic {
                         out.add(*p);
@@ -2676,6 +2682,34 @@ mod tests {
         assert!(s.contains("<!--x-->"), "{s}");
         // no literal `$x$` text element is emitted for the math line
         assert!(!s.contains(">$x$<"), "{s}");
+
+        // above and below a line: the same clear gap on either side
+        // (dpic's TeX: `node[above=-2bp]`, `node[below=-2bp]`)
+        // (the renderer is set once per process and another test may have
+        // set its own: the box height is read off a centred label)
+        let top_and_line = |src: &str| -> (f64, f64) {
+            let s = svg(src);
+            let at = s.find("<svg x=\"").unwrap();
+            let y = s[at..].split("y=\"").nth(1).unwrap();
+            let top: f64 = y[..y.find('"').unwrap()].parse().unwrap();
+            let line = s.split("y1=\"").nth(1).unwrap();
+            let line: f64 = line[..line.find('"').unwrap()].parse().unwrap();
+            (top, line)
+        };
+        let (mid, line) = top_and_line("texlabels = 1\nline \"$x$\"");
+        let tall = 2.0 * (line - mid);
+        let (above, line) = top_and_line("texlabels = 1\nline \"$x$\" above");
+        let above_gap = line - (above + tall);
+        let (below, line) = top_and_line("texlabels = 1\nline \"$x$\" below");
+        let below_gap = below - line;
+        assert!(
+            above_gap > 0.0 && below_gap > 0.0,
+            "{above_gap} {below_gap}"
+        );
+        assert!(
+            (above_gap - below_gap).abs() < 1e-3,
+            "{above_gap} {below_gap}"
+        );
 
         // classic output is untouched: no nested svg without texlabels
         let plain = svg("box \"$x$\" wid 1 ht 1");

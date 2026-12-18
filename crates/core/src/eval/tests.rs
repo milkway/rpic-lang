@@ -1606,46 +1606,49 @@ fn text_position_and_offset_expand_bbox_in_the_rendered_direction() {
 }
 
 #[test]
-fn invisible_geometry_does_not_expand_drawing_bbox() {
-    let d = draw("box invis wid 1000 ht 1000 at (0,0)\nbox wid 1 ht 1 at (0,0)");
-    assert!(
-        (d.bbox.width() - (1.0 + DEFAULT_STROKE_IN)).abs() < 1e-9,
-        "w = {}",
-        d.bbox.width()
+fn invisible_geometry_is_on_the_page() {
+    // dpic: the page is the box around everything placed, seen or not
+    let wh = |src: &str| {
+        let d = draw(src);
+        (d.bbox.width(), d.bbox.height())
+    };
+    let close = |got: (f64, f64), want: (f64, f64)| {
+        assert!(
+            (got.0 - want.0).abs() < 1e-9 && (got.1 - want.1).abs() < 1e-9,
+            "{got:?} != {want:?}"
+        );
+    };
+    close(
+        wh("box invis wid 4 ht 3 at (0,0)\nbox wid 1 ht 1 at (0,0)"),
+        (4.0, 3.0),
     );
-    assert!(
-        (d.bbox.height() - (1.0 + DEFAULT_STROKE_IN)).abs() < 1e-9,
-        "h = {}",
-        d.bbox.height()
+    close(
+        wh("circle invis rad 2 at (0,0)\nbox wid 1 ht 1 at (0,0)"),
+        (4.0, 4.0),
+    );
+    close(
+        wh("ellipse invis wid 4 ht 3 at (0,0)\nbox wid 1 ht 1 at (0,0)"),
+        (4.0, 3.0),
+    );
+    let pad = DEFAULT_STROKE_IN / 2.0;
+    close(
+        wh("line invis from (0,0) to (4,3)\nbox wid 1 ht 1 with .sw at (0,0)"),
+        (4.0 + pad, 3.0 + pad),
+    );
+    // a block's declared size reserves its room, as a `move` does
+    close(wh("[box wid 1 ht 1] wid 4 ht 3"), (4.0, 3.0));
+    close(wh("[] wid 4 ht 3"), (4.0, 3.0));
+    // … and never takes room from what the block draws
+    close(
+        wh("[box wid 2 ht 2] wid 0.5 ht 0.5"),
+        (2.0 + DEFAULT_STROKE_IN, 2.0 + DEFAULT_STROKE_IN),
     );
 
-    let d2 = draw("line invis from (0,0) to (1000,1000)\nbox wid 1 ht 1 at (0,0)");
-    assert!(
-        (d2.bbox.width() - (1.0 + DEFAULT_STROKE_IN)).abs() < 1e-9,
-        "w = {}",
-        d2.bbox.width()
-    );
-    assert!(
-        (d2.bbox.height() - (1.0 + DEFAULT_STROKE_IN)).abs() < 1e-9,
-        "h = {}",
-        d2.bbox.height()
-    );
-
-    let d3 = draw("I: box invis wid 1000 ht 1000 at (0,0)\nbox wid 1 ht 1 with .sw at I.ne");
+    let d3 = draw("I: box invis wid 4 ht 4 at (0,0)\nbox wid 1 ht 1 with .sw at I.ne");
     let Shape::Box { c, .. } = &d3.shapes[1] else {
         panic!()
     };
-    assert!(c.dist(Point::new(500.5, 500.5)) < 1e-9, "c = {c:?}");
-    assert!(
-        (d3.bbox.width() - (1.0 + DEFAULT_STROKE_IN)).abs() < 1e-9,
-        "w = {}",
-        d3.bbox.width()
-    );
-    assert!(
-        (d3.bbox.height() - (1.0 + DEFAULT_STROKE_IN)).abs() < 1e-9,
-        "h = {}",
-        d3.bbox.height()
-    );
+    assert!(c.dist(Point::new(2.5, 2.5)) < 1e-9, "c = {c:?}");
 }
 
 #[test]
@@ -4866,4 +4869,166 @@ fn a_raw_group_may_set_its_paint_in_a_style_attribute() {
     let line = svg.lines().find(|l| l.starts_with("<polyline")).unwrap();
     assert!(!line.contains("stroke=\"black\""), "{line}");
     assert!(!line.contains("fill="), "{line}");
+}
+
+/// Constructs the Circuit_macros examples use, each read from `dpic -v`
+/// (#509): the ones that kept ten examples from compiling.
+#[test]
+fn circuit_macros_constructs_follow_dpic() {
+    let printed = |src: &str| crate::compile(src).unwrap().diagnostics.join("|");
+    // `f<A,B>` at a label, alone and in a sum
+    assert_eq!(
+        printed("A:(0,0);B:(2,1)\nC: 0.5<A,B>\nD: 0.5<A,B> + (1,1)\nprint C.x, D.y"),
+        "(1,1.5)"
+    );
+    assert_eq!(
+        printed("A:(0,0); B:(1,2)\nC:0.5<A,B> + B\nprint C"),
+        "(1.5,3)"
+    );
+    // a parenthesised position gives a coordinate inside a pair
+    assert_eq!(
+        printed("A:(0,0);B:(2,1)\nF: ((1/2 between A and B).x, 1)\nprint F"),
+        "(1,1)"
+    );
+    // a label may be called PE or PS: after a name the dot is a member
+    assert_eq!(
+        printed(".PS\nJ:[PE: circle thick 3; PS: box]\nprint J.PE.thick, J.PS.wid\n.PE"),
+        "(3,0.75)"
+    );
+    // `.thick`: what the object was drawn with, in points
+    assert_eq!(
+        printed("Q:[B: box invis]\nprint Q.B.thick\nlinethick=2\nbox\nprint last box.thick"),
+        "0.8|2"
+    );
+    // a line of TeX draws nothing, prints nothing, and is not read as pic
+    let d = crate::compile(".PS\n{\\sf\nbox\n}\n\\text{A~B; circle}\nbox; \\it x\n.PE").unwrap();
+    assert_eq!(d.shapes.len(), 2);
+    assert!(d.diagnostics.is_empty(), "{:?}", d.diagnostics);
+    // … with a space before the dot too
+    assert_eq!(printed(".PS\nJ:[PE: box]\nprint J .PE.wid\n.PE"), "0.75");
+    // labelled blocks nest without the records multiplying
+    let deep = format!("{}box{}", "A:[".repeat(40), "]".repeat(40));
+    assert_eq!(crate::compile(&deep).unwrap().shapes.len(), 1);
+    // ordinals inside a block
+    assert_eq!(
+        printed(
+            "P:[box; [circle; box wid 2] ; box ht 1]\nprint P. 1st [].w\nprint P. 2nd box.ht\n\
+             print P. 1st []. 1st box.wid"
+        ),
+        "(0.75,0)|1|2"
+    );
+    assert_eq!(
+        printed("P:[box; [circle; box wid 2]] scaled 2 at (3,3)\nprint P. 1st []. 1st circle.rad"),
+        "0.5"
+    );
+}
+
+/// `same` takes the previous object's colours, thickness, dashes, `invis`,
+/// corner radius and — for a line — arrowheads; `arrow` and `line` are
+/// kinds of their own, for `same` and for ordinals (dpic).
+#[test]
+fn same_copies_how_the_previous_object_was_drawn() {
+    let d =
+        draw("box invis fill 1 wid 1 ht 0.3 rad 0.1\nbox same with .nw at (0,-1)\nbox same dashed");
+    let boxes: Vec<(bool, bool, f64, bool)> = d
+        .shapes
+        .iter()
+        .map(|sh| match sh {
+            Shape::Box { style, rad, .. } => (
+                style.invis,
+                style.fill.is_some(),
+                *rad,
+                matches!(style.dash, Dash::Dashed(_)),
+            ),
+            _ => panic!(),
+        })
+        .collect();
+    // a line style written after `same` makes the outline visible again
+    assert_eq!(
+        boxes,
+        [
+            (true, true, 0.1, false),
+            (true, true, 0.1, false),
+            (false, true, 0.1, true)
+        ]
+    );
+    let heads = |src: &str| -> Vec<Arrowheads> {
+        draw(src)
+            .shapes
+            .iter()
+            .map(|sh| match sh {
+                Shape::Path { arrows, .. } | Shape::Arc { arrows, .. } => *arrows,
+                _ => panic!(),
+            })
+            .collect()
+    };
+    use Arrowheads::*;
+    assert_eq!(heads("line dotted right 0.3 ->\nline same"), [End, End]);
+    assert_eq!(
+        heads("arrow right 0.3 <->\nline same\narrow same"),
+        [Both, None, Both]
+    );
+    assert_eq!(heads("arc ->\narc same"), [End, None]);
+    let printed = |src: &str| crate::compile(src).unwrap().diagnostics.join("|");
+    // `line same` after an arrow has no line to copy: the default length
+    assert_eq!(
+        printed(
+            "arrow right 0.3\nline same\nprint last line.len\narrow same\nprint last arrow.len"
+        ),
+        "0.5|0.3"
+    );
+    // an arc is drawn again from here: radius, sense and the direction
+    // the previous one was entered in; its own words still decide
+    assert_eq!(
+        printed("arc rad 0.4\narc same cw\nprint last arc.end\nline\nprint last line.end"),
+        "(0.8,0)|(0.8,-0.5)"
+    );
+    assert_eq!(
+        printed("arc rad 0.4 from (0,0) to (0.3,0.5)\narc same\nprint last arc.end"),
+        "(0.6,1)"
+    );
+    assert_eq!(
+        printed("arc cw rad 0.1\narc same\nprint last arc.rad\nprint last arc.end"),
+        "0.1|(0.2,-0.2)"
+    );
+    // ordinals: `last line` passes over an arrow, and the reverse
+    assert_eq!(
+        printed(
+            "line right 1\narrow right 2\nprint last line.len\nline right 3 ->\nprint last arrow.len, last line.len"
+        ),
+        "1|(2,3)"
+    );
+    // `same` stands where it is written: what comes before it is replaced
+    assert_eq!(
+        printed(
+            "box thick 2\nbox thick 3 same\nprint last box.thick\nbox wid 2\nbox wid 3 same\n\
+             print last box.wid\nbox same wid 4\nprint last box.wid"
+        ),
+        "2|2|4"
+    );
+    // an arc turned by a direction word, and one drawn round a centre
+    assert_eq!(
+        printed("arc down 1\narc same\nprint last arc.end\nline\nprint last line.end"),
+        "(-2,2)|(-2.5,2)"
+    );
+    assert_eq!(
+        printed("arc to (1,0) at (0.5,-1)\narc same\nprint last arc.c"),
+        "(1.5,-1)"
+    );
+    // a named position is not a string for an ordinal
+    assert_eq!(
+        printed("A:(2,3); T:\"foo\" at (1,1)\nprint 1st \"\""),
+        "(1,1)"
+    );
+    assert_eq!(
+        printed("P:[A:(2,3); T:\"foo\"]\nprint P. 1st \"\""),
+        "(0,0)"
+    );
+    // a negative thickness is the default one; a block has none
+    assert_eq!(
+        printed("box thick -1\nprint last box.thick\nB:[box thick 5]\nprint B.thick"),
+        "0.8|0"
+    );
+    // where dpic finds nothing, the two still count together
+    assert_eq!(printed("arrow right 2\nprint last line.len"), "2");
 }

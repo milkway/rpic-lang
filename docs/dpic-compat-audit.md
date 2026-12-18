@@ -112,7 +112,7 @@ dpi). Before and after:
 | --- | --- | --- | --- |
 | `examples/dpic` | 56 | 51 | 52 (of the 4 left, `man26` and `man28` are text only, which the measure cannot read) |
 | `examples/figuras` | 45 | 41 | 45 |
-| Circuit_macros examples from m4 | 111 | 87, nine of them only after a uniform rescale | 98, none rescaled |
+| Circuit_macros examples from m4 | 111 | 87, nine of them only after a uniform rescale | 98, none rescaled (110 after the second round, below) |
 
 What changed, each rule read from `dpic -v`:
 
@@ -140,12 +140,92 @@ Left as they are, on purpose or for later:
 - `print` above about 1e9: dpic's digits carry rounding noise.
 - A negative `ht`/`wid` on a block: dpic keeps the sign (`B.n` ends up
   below `B.s`); rpic takes the magnitude.
-- `arcs.pic`: a block holding an arc with heads is 0.004 in off.
-- `Btree.m4`, `Csource.m4`: a few pixels at one edge; not traced.
+- The arrowheads of an arc: dpic leaves them out of the page (those of a
+  line are in it), so a head that reaches past the arc is cut. rpic keeps
+  them on the page (`arcs.pic`, `basictests.pic`: the page is a head
+  taller).
+- A block declared smaller than what it holds (`[box wid 2 ht 2] wid 0.5`):
+  dpic's page takes the declared size and cuts the drawing. rpic's page
+  holds what is drawn.
+- `.PS width`: dpic scales the geometry plus one `linethick` of margin,
+  whatever each object's own `thick` and whether it is drawn. rpic measures
+  what is painted, so a picture of thick or of invisible objects comes out
+  a fraction of a percent off the requested width (0.4 % for
+  `.PS 2; line invis right 3`).
 - `man47.pic` draws with unseeded `rand()`.
-- Eleven Circuit_macros examples do not compile yet: `Buttons`,
-  `Consumption`, `EVplugs`, `Heathkit`, `Loglog`, `Mixer`, `Plate`, `csc`,
-  `ex09`, `rotatetext`, `worm`.
+- `Btree.m4`: dpic draws one line more. It comes from a test
+  `Bot.len*Top.len*Move.len > 0` on three lengths that are zero but for
+  rounding (1e-16 × 1e-17 × 0.8); rpic gets exactly zero and draws none.
+  That is noise in dpic, not a rule to copy.
+
+### The second round (#509, after 0.20.0)
+
+Ten Circuit_macros examples stopped in the parser or the evaluator
+(`Buttons`, `Consumption`, `EVplugs`, `Heathkit`, `Loglog`, `Mixer`,
+`Plate`, `ex09`, `rotatetext`, `worm`) and two drew differently (`Plate`,
+`Csource`). Agreement on the Circuit_macros examples went from 98 to 110 of
+111 — `Btree` is the one left, see above; 115 of the examples compile, `csc`
+with `--allow-sh`, since it runs awk and sed. The rules, each read from
+`dpic -v`:
+
+- The page is the box around everything placed, seen or not: an object
+  drawn `invis` takes its room (`box invis wid 2 ht 2; circle at last box`
+  is a 2 in page), and so does the size a block declares
+  (`[ … ] wid 2 ht 2`). The `bbox` of an object in `--json` stays `null`
+  for one that is not drawn.
+- The box of an arc is exact: its ends and the points where it crosses an
+  axis direction. rpic sampled thirteen points and a block holding an arc
+  came out up to 1.5 % short (`arcs.pic`).
+- `( sh "command" )` is an expression: what C's `system` returns, the exit
+  status times 256 on Unix; −1 where the source is not trusted to run
+  commands, as in dpic's safe mode, with the note a skipped `sh` leaves.
+- For a source trusted to run commands, `copy "file"` of a file that is not
+  there when the source is read waits until the statement is reached: a
+  `sh` before it may write the file (dpictools' `copythru`). Not trusted,
+  the missing file is the error it was.
+  The file is read next to the file its `copy` is written in. It may draw
+  and call macros; a macro it *defines* is seen by what is read after it
+  (the body of a `for` or an `if`), not by the text that follows on the
+  same level, which was read before the command ran.
+- The text of a `sh` or `command` written in a macro body takes the
+  macro's arguments (`sh "sed … $2 > tmp"`).
+- In a string a backslash escapes the quote and nothing else: `"a\\"b"`
+  is `a\"b`, the second backslash taking the quote.
+
+- `f<A,B>` where a label takes its position: `C: 0.5<A,B>`, and in a sum.
+- A parenthesised position gives a coordinate inside a pair:
+  `((f between A and B).x, y)`.
+- `.PS` and `.PE` are markers only where a statement can begin. After a
+  name, `]` or `)` the dot is the member separator, so a label may be called
+  `PE` (`J.PE.thick`).
+- `.thick` gives the thickness an object was drawn with, in points: its
+  `thick`, or `linethick` at the time; 0.8 for a negative one, which means
+  the default. A block has none (dpic: "inapplicable"; rpic: 0).
+- A line that begins with a backslash and a letter (`\sf`, `{\Huge` — the
+  braces still open a group) is TeX, not pic, to its end: a `;` or a `~` in
+  it means nothing. dpic copies the line to its output; rpic draws nothing
+  for it. The same after a `;` on a pic line (`box; \it x`).
+- Ordinals inside a block: `B. 2nd box`, `B.last []`, counted among the
+  objects the block itself drew. A named position (`A: (2,3)`) is not an
+  object for an ordinal, inside a block or outside: `1st ""` is the first
+  string.
+- `same` takes how the previous object of the kind was drawn, not only its
+  size: colours, thickness, dashes, `invis`, the corner radius of a box and
+  the arrowheads of a line. It stands where it is written: what comes
+  before it is replaced (`box thick 3 same` has the previous thickness),
+  what comes after decides (`box same dashed` is drawn, dashed, even after
+  an `invis` box).
+  `arc same` with nothing else said is the previous arc itself, moved to
+  start at the current position, and it leaves in the direction that one
+  left in. With a radius, a sense or a direction of its own it is drawn
+  anew, entered in the direction the previous one was entered in.
+  (`spline same`: dpic's own output is broken there; rpic copies the path
+  and the style.)
+- `arrow` and `line` are kinds of their own, for `same` and for ordinals:
+  `last line` passes over an `arrow`, `last arrow` over a `line`, and a
+  `line ->` is a line. Where that leaves nothing to name — dpic stops with
+  "Enumerated or previous object not found" — rpic counts the two together,
+  as it did before.
 
 ## Follow-up Candidates
 

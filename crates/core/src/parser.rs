@@ -285,10 +285,15 @@ pub(crate) fn parse_exec_source(
 
 pub(crate) fn parse_stringexpr_tokens(
     toks: &[Spanned],
+    args: Option<&[Vec<Spanned>]>,
     macros: &mut Macros,
     includes: &IncludeCtx,
 ) -> Result<StringExpr, ParseError> {
-    let mut input = toks.to_vec();
+    // text read late from inside a macro body still holds its `$1`
+    let mut input = match args {
+        Some(args) => substitute(toks, args),
+        None => toks.to_vec(),
+    };
     input.push(Spanned::new(Token::Eof, 0, 0));
     let expanded = expand(&input, macros, 0, includes)?;
     let mut p = Parser::new(expanded);
@@ -439,7 +444,8 @@ fn strip_backend_preamble(src: &str) -> (String, Vec<PassLine>) {
         } else if !in_string && starts_word(trimmed, "verbatimtex") {
             in_verbatimtex = true;
             out.push('\n');
-        } else if !in_string && is_ignored_backend_line(trimmed) {
+        } else if let Some(braces) = tex_line(trimmed).filter(|_| !in_string && !continued) {
+            out.push_str(braces);
             out.push('\n');
         } else {
             out.push_str(line);
@@ -486,8 +492,15 @@ fn update_string_state(line: &str, mut in_string: bool) -> bool {
     in_string
 }
 
-fn is_ignored_backend_line(trimmed: &str) -> bool {
-    trimmed.starts_with("\\global") || trimmed.starts_with("\\psset")
+/// A line of TeX among the pic: it begins with a backslash and a letter
+/// (`\\sf`, `\\global\\let…`), after any `{` that open a group around what
+/// follows (`{\\Huge`). dpic copies such a line to its output unread, so
+/// nothing in it is pic — not a `;`, not a `~`. Returns the braces to keep.
+fn tex_line(trimmed: &str) -> Option<&str> {
+    let rest = trimmed.trim_start_matches(['{', ' ', '\t']);
+    let mut chars = rest.chars();
+    (chars.next() == Some('\\') && chars.next().is_some_and(|c| c.is_ascii_alphabetic()))
+        .then(|| &trimmed[..trimmed.len() - rest.len()])
 }
 
 fn starts_word(s: &str, word: &str) -> bool {
@@ -777,8 +790,16 @@ fn expand(
                 };
                 let fname = fname.clone();
                 i += 1;
-                let inc = include_file(includes, &fname, macros, depth, span)?;
-                out.extend(inc);
+                if includes.trust.shell && include_is_missing(includes, &fname) {
+                    // a file a `sh` of this source may still write: read
+                    // it when the statement is reached
+                    includes.keep_late_dir(toks[i - 1].src);
+                    out.push(toks[i - 2].clone());
+                    out.push(toks[i - 1].clone());
+                } else {
+                    let inc = include_file(includes, &fname, macros, depth, span)?;
+                    out.extend(inc);
+                }
             }
             _ => {
                 out.push(toks[i].clone());
@@ -1621,6 +1642,44 @@ fn suggest_object(word: &str) -> Option<&'static str> {
 /// Read and tokenize a `copy "file"` include, returning its expanded tokens
 /// (with the trailing `Eof` removed so it splices cleanly mid-stream). The
 /// included file resolves nested `copy`s relative to its own directory.
+/// Whether `copy "fname"` names a file that could be read under the
+/// include policy and is not there (yet).
+fn include_is_missing(includes: &IncludeCtx, fname: &str) -> bool {
+    if fname == "circuits"
+        || includes.memory_file(fname).is_some()
+        || includes.policy == IncludePolicy::Deny
+    {
+        return false;
+    }
+    let p = Path::new(fname);
+    let path = if p.is_absolute() {
+        p.to_path_buf()
+    } else {
+        match includes.dir.as_deref() {
+            Some(b) => b.join(p),
+            None => return false,
+        }
+    };
+    !path.exists()
+}
+
+/// Read a `copy "file"` that was left for the evaluation (see
+/// [`Stmt::Copy`]): the file must be there now.
+pub(crate) fn parse_copy_now(
+    fname: &str,
+    span: Option<&Span>,
+    macros: &mut Macros,
+    includes: &IncludeCtx,
+    vars: &std::collections::HashMap<String, f64>,
+) -> Result<Vec<Stmt>, ParseError> {
+    let span = span.cloned().unwrap_or_else(|| Span::new(0, 0, 0));
+    let mut toks = include_file(includes, fname, macros, 0, span)?;
+    toks.push(Spanned::new(Token::Eof, 0, 0));
+    let mut p = Parser::new(toks);
+    p.assigned.extend(vars.keys().cloned());
+    p.parse_elementlist(&[])
+}
+
 fn include_file(
     includes: &IncludeCtx,
     fname: &str,
@@ -2173,7 +2232,9 @@ impl Parser {
                 && !matches!(self.peek(1), Token::LeftBrack)
         };
         match self.cur() {
-            Token::Percent => return StmtForm::Comment,
+            // A line of TeX (`\sf`, `{\Huge`) is not pic: dpic copies it to
+            // its output, and here it draws nothing.
+            Token::Percent | Token::Backslash => return StmtForm::Comment,
             Token::Kw(
                 Kw::If
                 | Kw::For
@@ -2221,7 +2282,7 @@ impl Parser {
                 while !self.at(&Token::Newline) && !self.at(&Token::Eof) {
                     self.bump();
                 }
-                Ok(Stmt::Print(PrintItem::Str(StringExpr::Lit(String::new()))))
+                Ok(Stmt::Group(Vec::new()))
             }
             // rpic animation directive. Contextual, like `class` below:
             // `animate` is an ordinary name everywhere else (`animate = 1`
@@ -2326,12 +2387,23 @@ impl Parser {
                 };
                 let span = Some(self.cur_span());
                 let src = self.toks[self.idx].src;
+                let args = self.toks[self.idx].arg_frame.clone();
                 self.bump();
                 Ok(Stmt::Skipped {
                     directive,
                     span,
                     src,
+                    args,
                 })
+            }
+            Token::Kw(Kw::Copy) if matches!(self.peek(1), Token::Str(_)) => {
+                let span = Some(self.cur_span());
+                self.bump();
+                let src = self.toks[self.idx].src;
+                let Token::Str(name) = self.bump() else {
+                    unreachable!()
+                };
+                Ok(Stmt::Copy { name, span, src })
             }
             _ => self.err("`copy` is not supported yet (planned milestone)"),
         }
@@ -3342,11 +3414,30 @@ impl Parser {
 
     fn parse_label_position(&mut self) -> PResult<Position> {
         let save = self.idx;
+        // `f<A,B>` first: read as scalars it is `f < A` and a comma, which
+        // may even parse (`0.5<A,B> + B`) and then fail on the name `A`.
+        // dpic takes `<` after the leading scalar as the interpolation.
+        if self.parse_add().is_ok() && self.at(&Token::Lt) {
+            self.idx = save;
+            if let Ok(p) = self.parse_position()
+                && at_stmt_end(self.cur())
+            {
+                return Ok(p);
+            }
+        }
+        self.idx = save;
         if let Ok(x) = self.parse_expr()
             && self.eat(&Token::Comma)
         {
-            let y = self.parse_expr()?;
-            return Ok(Position::Pair(x, y));
+            match self.parse_expr() {
+                Ok(y) => return Ok(Position::Pair(x, y)),
+                Err(first) => {
+                    // `0.5<A,B>` reads as `0.5 < A` and a comma: it is the
+                    // interpolation form, which the position grammar knows
+                    self.idx = save;
+                    return self.parse_position().map_err(|_| first);
+                }
+            }
         }
         self.idx = save;
         self.parse_position()
@@ -3414,7 +3505,11 @@ impl Parser {
             // `(pos, pos)`, `(2,3)`, `(0.5 between A and B)`. If that fails, the
             // contents are scalar coordinate expressions that the position
             // grammar can't represent alone (e.g. `((a*g)*cos t, (a*g)*sin t)`).
-            if let Ok(p1) = self.parse_position() {
+            // A position that is not closed by `)` or `,` was the start of
+            // a scalar — `((f between A and B).x, y)` — so that falls
+            // through to the scalar pair too.
+            let as_positions: PResult<Position> = (|| {
+                let p1 = self.parse_position()?;
                 let p = if self.eat(&Token::Comma) {
                     let p2 = self.parse_position()?;
                     Position::Place(Location::ParenPair(Box::new(p1), Box::new(p2)))
@@ -3422,6 +3517,9 @@ impl Parser {
                     p1 // drop the redundant parentheses
                 };
                 self.expect(&Token::Rparen)?;
+                Ok(p)
+            })();
+            if let Ok(p) = as_positions {
                 return Ok(p);
             }
             self.idx = save;
@@ -3975,6 +4073,14 @@ impl Parser {
             }
             Token::Lparen => {
                 self.bump();
+                // `( sh "command" )` yields what the shell returned
+                if self.at(&Token::Kw(Kw::Sh)) {
+                    let span = Some(self.cur_span());
+                    self.bump();
+                    let cmd = self.parse_stringexpr()?;
+                    self.expect(&Token::Rparen)?;
+                    return Ok(Expr::Sh(Box::new(cmd), span));
+                }
                 // embedded assignment `( name = expr )` yields the assigned value
                 if matches!(self.cur(), Token::Name(_) | Token::Label(_))
                     && self.assignment_op_after_var_ref()
