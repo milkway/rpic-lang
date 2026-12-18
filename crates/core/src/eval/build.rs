@@ -124,9 +124,9 @@ impl State {
             self.layout_bbox.add(*q);
             bb.add(*q);
         }
-        if visible.0 {
-            self.bbox.union(&painted_bbox(&bb, visible.1));
-        }
+        // seen or not, the path is on the page (no stroke to pad when not)
+        self.bbox
+            .union(&painted_bbox(&bb, if visible.0 { visible.1 } else { 0.0 }));
         self.pos = end;
         self.dir = last_dir;
 
@@ -1256,6 +1256,7 @@ impl State {
         sub.export_frozen.clear();
         sub.macros = self.macros.clone();
         sub.includes = self.includes.clone();
+        sub.copy_depth = self.copy_depth;
         sub.rng = self.rng.clone();
         // expose this scope's labels (read-only, absolute coords) to the block
         sub.outer_labels = self.outer_labels.clone();
@@ -1414,10 +1415,6 @@ impl State {
             *self.shape_blocks.last_mut().unwrap() =
                 block.map(|b| b + block_base).or(Some(this_block));
         }
-        // The block's child shapes occupy [first_shape, child_end); captured
-        // before the block's own centred label (pushed below) so a `stagger`
-        // fans across the members, not the title.
-        let child_end = self.shapes.len();
         if reserves {
             let style = Style {
                 invis: true,
@@ -1439,6 +1436,10 @@ impl State {
             self.bbox.add(target - half);
             self.bbox.add(target + half);
         }
+        // The block's child shapes occupy [first_shape, child_end); captured
+        // before the block's own centred label (pushed below) so a `stagger`
+        // fans across the members, not the title.
+        let child_end = self.shapes.len();
         if let Some(c) = sub.canvas {
             // like variables, `canvas` is global: a block's setting wins,
             // translated into parent space with the rest of its geometry

@@ -1783,6 +1783,20 @@ mod tests {
         assert_eq!(d.diagnostics, ["3"]);
         assert_eq!(d.shapes.len(), 2);
         assert!(!dir.join("made__").exists());
+        // a copy left for later inside an included file reads next to it
+        std::fs::create_dir_all(dir.join("sub")).unwrap();
+        std::fs::write(dir.join("sub/child.pic"), "copy \"late__\"\n").unwrap();
+        let nested = "sh \"echo box wid 2 > sub/late__\"\ncopy \"sub/child.pic\"\n\
+                      print last box.wid";
+        let d = compile_with_options(nested, &opts).unwrap();
+        assert_eq!(d.diagnostics, ["2"]);
+        // a failed statement says how it ended, not the raw status
+        let d = compile_with_options("sh \"exit 3\"", &opts).unwrap();
+        assert!(
+            d.warnings[0].message.contains("exit status: 3"),
+            "{:?}",
+            d.warnings
+        );
         // not trusted: the file is missing where the source is read
         opts.trust.shell = false;
         let e = compile_with_options(src, &opts).unwrap_err();
@@ -1804,6 +1818,18 @@ mod tests {
         );
         assert_eq!(page("circle\n[] wid 2 ht 2"), "0 0 243.2 195.2");
         assert_eq!(page("circle\narc invis rad 2"), "0 0 243.2 219.2");
+        // a continued invisible path, whole
+        assert_eq!(
+            page("line invis right 1\ncontinue right 2"),
+            page("line invis right 3")
+        );
+        // the room a block reserves is one of its shapes in the scene
+        let scene = scene_json(
+            &compile("circle\n[] wid 2 ht 2").unwrap(),
+            &Default::default(),
+        )
+        .json;
+        assert!(scene.contains("\"kind\":\"block\""), "{scene}");
         // the box of an arc is exact: a quarter turn of radius 1 is 1 × 1
         assert_eq!(page("arc rad 1"), "0 0 99.2 99.2");
         let d = compile("B: [arc rad 0.5 from (0,0) to (0.3,0.6)]\nprint B.ht").unwrap();
@@ -1816,6 +1842,16 @@ mod tests {
         let d =
             compile(".PS\nprint \"a\\\\\"b\"\nprint \"c\\\\d\"\nprint \"g\\\"h\"\n.PE").unwrap();
         assert_eq!(d.diagnostics, ["a\\\"b", "c\\\\d", "g\"h"]);
+        // the same in the raw text of a directive
+        let opts = CompileOptions {
+            trust: Trust {
+                raw_output: true,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let d = compile_with_options("command \"a\\\\\";b\"\nbox", &opts).unwrap();
+        assert_eq!(d.raw[0].text, "a\\\";b");
     }
 
     #[test]

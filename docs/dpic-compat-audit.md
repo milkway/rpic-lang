@@ -147,6 +147,11 @@ Left as they are, on purpose or for later:
 - A block declared smaller than what it holds (`[box wid 2 ht 2] wid 0.5`):
   dpic's page takes the declared size and cuts the drawing. rpic's page
   holds what is drawn.
+- `.PS width`: dpic scales the geometry plus one `linethick` of margin,
+  whatever each object's own `thick` and whether it is drawn. rpic measures
+  what is painted, so a picture of thick or of invisible objects comes out
+  a fraction of a percent off the requested width (0.4 % for
+  `.PS 2; line invis right 3`).
 - `man47.pic` draws with unseeded `rand()`.
 - `Btree.m4`: dpic draws one line more. It comes from a test
   `Bot.len*Top.len*Move.len > 0` on three lengths that are zero but for
@@ -178,6 +183,10 @@ with `--allow-sh`, since it runs awk and sed. The rules, each read from
   there when the source is read waits until the statement is reached: a
   `sh` before it may write the file (dpictools' `copythru`). Not trusted,
   the missing file is the error it was.
+  The file is read next to the file its `copy` is written in. It may draw
+  and call macros; a macro it *defines* is seen by what is read after it
+  (the body of a `for` or an `if`), not by the text that follows on the
+  same level, which was read before the command ran.
 - The text of a `sh` or `command` written in a macro body takes the
   macro's arguments (`sh "sed … $2 > tmp"`).
 - In a string a backslash escapes the quote and nothing else: `"a\\"b"`

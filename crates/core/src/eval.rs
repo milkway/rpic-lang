@@ -1013,16 +1013,22 @@ impl State {
                 src,
                 args,
             } => self.directive(directive, span.as_ref(), *src, args.as_deref())?,
-            Stmt::Copy { name, span } => {
+            Stmt::Copy { name, span, src } => {
                 // a file that writes and copies itself would never end
                 if self.copy_depth >= 32 {
                     return err(format!("copy \"{name}\": copies nested too deep"));
                 }
+                // read against the directory of the file the `copy` was
+                // written in, like a copy that did not have to wait
+                let ctx = match self.includes.late_dir(*src) {
+                    Some(dir) => self.includes.child(dir),
+                    None => self.includes.clone(),
+                };
                 let stmts = crate::parser::parse_copy_now(
                     name,
                     span.as_ref(),
                     &mut self.macros,
-                    &self.includes,
+                    &ctx,
                     &self.vars,
                 )
                 .map_err(parse_eval_error)?;
@@ -1901,8 +1907,8 @@ impl State {
         .map_err(|e| fail(e.msg))?;
         let value = self.eval_stringexpr(&expr)?;
         if directive == "sh" {
-            let (status, ok) = self.run_shell(&value).map_err(fail)?;
-            if !ok {
+            let (_, failed) = self.run_shell(&value).map_err(fail)?;
+            if let Some(status) = failed {
                 self.warnings.push(Diagnostic::new(
                     "sh_failed",
                     format!("`sh` command ended with {status}: {value}"),
@@ -1969,9 +1975,9 @@ impl State {
     /// Run `cmd` with the system shell, in the directory `copy` resolves
     /// against. What it prints joins the `print` stream (it must not land
     /// in the picture on standard output). Gives what C's `system` would
-    /// return, and whether the command succeeded.
+    /// return, and how the command ended when it failed.
     #[cfg(not(target_arch = "wasm32"))]
-    fn run_shell(&mut self, cmd: &str) -> Result<(i32, bool), String> {
+    fn run_shell(&mut self, cmd: &str) -> Result<(i32, Option<String>), String> {
         let mut c = if cfg!(windows) {
             let mut c = std::process::Command::new("cmd");
             c.arg("/C").arg(cmd);
@@ -2003,11 +2009,12 @@ impl State {
         let raw = std::os::unix::process::ExitStatusExt::into_raw(out.status);
         #[cfg(not(unix))]
         let raw = out.status.code().unwrap_or(-1);
-        Ok((raw, out.status.success()))
+        let failed = (!out.status.success()).then(|| out.status.to_string());
+        Ok((raw, failed))
     }
 
     #[cfg(target_arch = "wasm32")]
-    fn run_shell(&mut self, _cmd: &str) -> Result<(i32, bool), String> {
+    fn run_shell(&mut self, _cmd: &str) -> Result<(i32, Option<String>), String> {
         Err("there is no shell in this build".into())
     }
 

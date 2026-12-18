@@ -793,6 +793,7 @@ fn expand(
                 if includes.trust.shell && include_is_missing(includes, &fname) {
                     // a file a `sh` of this source may still write: read
                     // it when the statement is reached
+                    includes.keep_late_dir(toks[i - 1].src);
                     out.push(toks[i - 2].clone());
                     out.push(toks[i - 1].clone());
                 } else {
@@ -2398,10 +2399,11 @@ impl Parser {
             Token::Kw(Kw::Copy) if matches!(self.peek(1), Token::Str(_)) => {
                 let span = Some(self.cur_span());
                 self.bump();
+                let src = self.toks[self.idx].src;
                 let Token::Str(name) = self.bump() else {
                     unreachable!()
                 };
-                Ok(Stmt::Copy { name, span })
+                Ok(Stmt::Copy { name, span, src })
             }
             _ => self.err("`copy` is not supported yet (planned milestone)"),
         }

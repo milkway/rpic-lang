@@ -490,8 +490,11 @@ impl Lexer {
         self.bump();
         while let Some(c) = self.bump() {
             match c {
+                // as in `lex_string`: a backslash takes a quote, nothing else
                 '\\' => {
-                    self.bump();
+                    if self.peek() == Some('"') {
+                        self.bump();
+                    }
                 }
                 '"' if self.raw_quote_is_followed_by(&['\n', ';', '}', ']']) => break,
                 _ => {}
@@ -519,8 +522,11 @@ impl Lexer {
     fn skip_raw_quoted_tail(&mut self) {
         while let Some(c) = self.bump() {
             match c {
+                // as in `lex_string`: a backslash takes a quote, nothing else
                 '\\' => {
-                    self.bump();
+                    if self.peek() == Some('"') {
+                        self.bump();
+                    }
                 }
                 '"' if self.raw_quote_is_followed_by(&['\n', ';', '}', ',', ')']) => break,
                 _ => {}

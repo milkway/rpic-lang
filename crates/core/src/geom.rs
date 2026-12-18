@@ -169,10 +169,15 @@ pub fn arc_bbox(c: Point, r: f64, a0: f64, a1: f64) -> Bbox {
         bb.add(c + Point::new(r, r));
         return bb;
     }
-    let mut k = (lo / quarter).ceil();
-    while k * quarter <= hi {
-        bb.add(at(k * quarter));
-        k += 1.0;
+    // less than a full turn: at most four crossings (and no endless count
+    // where the angles are too large for `+ 1` to move them)
+    let first = (lo / quarter).ceil();
+    for n in 0..4 {
+        let a = (first + f64::from(n)) * quarter;
+        if a > hi {
+            break;
+        }
+        bb.add(at(a));
     }
     bb
 }
@@ -180,6 +185,19 @@ pub fn arc_bbox(c: Point, r: f64, a0: f64, a1: f64) -> Bbox {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn arc_box_is_exact_and_ends() {
+        let q = std::f64::consts::FRAC_PI_2;
+        let bb = arc_bbox(Point::ZERO, 1.0, 0.2, q + 0.2);
+        assert!((bb.max.y - 1.0).abs() < 1e-12, "{bb:?}");
+        let cw = arc_bbox(Point::ZERO, 1.0, q + 0.2, 0.2);
+        assert!((cw.max.y - 1.0).abs() < 1e-12, "{cw:?}");
+        assert!((arc_bbox(Point::ZERO, 1.0, 0.0, 7.0).width() - 2.0).abs() < 1e-12);
+        // angles too large for `+ 1` to move the count
+        let far = arc_bbox(Point::ZERO, 1.0, 1e20, 1e20);
+        assert!(far.width() <= 2.0);
+    }
 
     #[test]
     fn point_ops() {
