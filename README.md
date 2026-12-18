@@ -335,6 +335,26 @@ resolves to the latest release; each version also has its own DOI. GitHub's
 }
 ```
 
+## Philosophy
+
+rpic follows the Unix way of building software, as Brian Kernighan tells it
+in *UNIX: A History and a Memoir*: one program for one job, output that
+another program can read, plain text as the format, a little language in
+place of code, and tools in place of effort.
+
+- **One thing.** pic in, a picture out. m4 ([rm4](https://github.com/milkway/rm4)),
+  maps (`geopic-core`) and circuit simulation
+  ([dune](https://github.com/milkway/dune)) are separate programs.
+- **A filter.** `m4 … | rpic --svg > fig.svg`: the picture on standard
+  output, messages on standard error, no questions asked; `--json`,
+  `--scene` and `--geojson` for the programs that come after.
+- **Text.** A picture is a file you can read, `diff` and generate.
+- **Compatibility.** Classic pic means what it always meant, with dpic as
+  the reference; every extension is opt-in and costs nothing when unused.
+
+The whole of it, and where we fall short, is in [PHILOSOPHY.md](PHILOSOPHY.md)
+and at [rpic.dev/docs/philosophy](https://rpic.dev/docs/philosophy/).
+
 ## Acknowledgments
 
 `rpic` stands on the shoulders of giants — see [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md):

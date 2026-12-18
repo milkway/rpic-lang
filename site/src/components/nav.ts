@@ -71,6 +71,7 @@ export const nav: NavSection[] = [
       { title: 'Language spec', href: '/docs/spec' },
       { title: 'Scene output', href: '/docs/scene' },
       { title: 'Maps (GeoJSON)', href: '/docs/maps' },
+      { title: 'Philosophy', href: '/docs/philosophy' },
       { title: 'The pic family', href: '/docs/pic-family' },
       { title: 'Performance', href: '/docs/performance' },
     ],
