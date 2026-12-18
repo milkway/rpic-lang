@@ -902,7 +902,7 @@ m4 before pic sees it: `rpic -I "$CM" svg.m4 fig.m4` is
 `m4 -I "$CM" svg.m4 fig.m4 | rpic` in one process. The m4 is the
 [rm4](https://crates.io/crates/rm4) crate, compatible with GNU m4 1.4.
 
-- CLI: `--m4`, `-I DIR`, `-D NAME[=VALUE]`, `--m4-expand` (print the pic
+- CLI: `--m4`, `-I DIR` (`--include`), `-D NAME[=VALUE]` (`--define`), `--m4-expand` (print the pic
   text and stop); with m4, files before the last are read first. `M4PATH`
   adds include directories.
 - Library: `CompileOptions::m4: Option<M4Options>` (`include_dirs`, `files`

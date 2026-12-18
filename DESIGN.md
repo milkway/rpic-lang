@@ -153,7 +153,8 @@ to GSAP tweens on a single timeline. Nothing about static rendering changes.
 7. PDF backend.
 8. Animation syntax + GSAP TS layer.
 9. WASM build + web playground.
-10. Native macro system + circuit element library (replaces m4/circuit_macros).
+10. Native macro system + circuit element library (a native alternative to
+    m4/circuit_macros; since 0.20 a built-in m4 also runs Circuit_macros itself).
 
 ## Build & run
 
@@ -209,7 +210,7 @@ they land in the manifest only when set, and an infinite `repeat` tracks only
 its first pass so it can't stall the sequence. Each primitive gets a stable SVG
 id `s<N>`; the manifest references it; GSAP tweens it.
 
-## Circuit element library (native, replacing m4/circuit_macros)
+## Circuit element library (native, beside m4/circuit_macros)
 
 `crates/core/src/std/circuits.pic` is a native `define`-dialect library
 (embedded as `rpic_core::CIRCUITS`, loaded with the CLI `-c/--circuits` flag).
