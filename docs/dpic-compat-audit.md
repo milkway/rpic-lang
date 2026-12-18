@@ -112,7 +112,7 @@ dpi). Before and after:
 | --- | --- | --- | --- |
 | `examples/dpic` | 56 | 51 | 52 (of the 4 left, `man26` and `man28` are text only, which the measure cannot read) |
 | `examples/figuras` | 45 | 41 | 45 |
-| Circuit_macros examples from m4 | 111 | 87, nine of them only after a uniform rescale | 98, none rescaled (109 after the second round, below) |
+| Circuit_macros examples from m4 | 111 | 87, nine of them only after a uniform rescale | 98, none rescaled (110 after the second round, below) |
 
 What changed, each rule read from `dpic -v`:
 
@@ -140,25 +140,48 @@ Left as they are, on purpose or for later:
 - `print` above about 1e9: dpic's digits carry rounding noise.
 - A negative `ht`/`wid` on a block: dpic keeps the sign (`B.n` ends up
   below `B.s`); rpic takes the magnitude.
-- `arcs.pic`: a block holding an arc with heads is 0.004 in off.
+- The arrowheads of an arc: dpic leaves them out of the page (those of a
+  line are in it), so a head that reaches past the arc is cut. rpic keeps
+  them on the page (`arcs.pic`, `basictests.pic`: the page is a head
+  taller).
+- A block declared smaller than what it holds (`[box wid 2 ht 2] wid 0.5`):
+  dpic's page takes the declared size and cuts the drawing. rpic's page
+  holds what is drawn.
 - `man47.pic` draws with unseeded `rand()`.
 - `Btree.m4`: dpic draws one line more. It comes from a test
   `Bot.len*Top.len*Move.len > 0` on three lengths that are zero but for
   rounding (1e-16 × 1e-17 × 0.8); rpic gets exactly zero and draws none.
-- `csc.m4` does not compile: it reads a shell command's exit status,
-  `retcode = ( sh "…" )`. rpic has `sh` as a statement only.
-- Objects drawn `invis` do not count for the page: dpic's page is the box
-  around everything placed, seen or not (`box invis wid 2 ht 2; circle at
-  last box` is a 2 in page in dpic, a circle's in rpic). Positions are not
-  affected. `move` does count, as in dpic.
+  That is noise in dpic, not a rule to copy.
 
 ### The second round (#509, after 0.20.0)
 
 Ten Circuit_macros examples stopped in the parser or the evaluator
 (`Buttons`, `Consumption`, `EVplugs`, `Heathkit`, `Loglog`, `Mixer`,
 `Plate`, `ex09`, `rotatetext`, `worm`) and two drew differently (`Plate`,
-`Csource`). Agreement on the Circuit_macros examples went from 98 to 109 of
-111; 114 of the examples compile. The rules, each read from `dpic -v`:
+`Csource`). Agreement on the Circuit_macros examples went from 98 to 110 of
+111 — `Btree` is the one left, see above; 115 of the examples compile, `csc`
+with `--allow-sh`, since it runs awk and sed. The rules, each read from
+`dpic -v`:
+
+- The page is the box around everything placed, seen or not: an object
+  drawn `invis` takes its room (`box invis wid 2 ht 2; circle at last box`
+  is a 2 in page), and so does the size a block declares
+  (`[ … ] wid 2 ht 2`). The `bbox` of an object in `--json` stays `null`
+  for one that is not drawn.
+- The box of an arc is exact: its ends and the points where it crosses an
+  axis direction. rpic sampled thirteen points and a block holding an arc
+  came out up to 1.5 % short (`arcs.pic`).
+- `( sh "command" )` is an expression: what C's `system` returns, the exit
+  status times 256 on Unix; −1 where the source is not trusted to run
+  commands, as in dpic's safe mode, with the note a skipped `sh` leaves.
+- For a source trusted to run commands, `copy "file"` of a file that is not
+  there when the source is read waits until the statement is reached: a
+  `sh` before it may write the file (dpictools' `copythru`). Not trusted,
+  the missing file is the error it was.
+- The text of a `sh` or `command` written in a macro body takes the
+  macro's arguments (`sh "sed … $2 > tmp"`).
+- In a string a backslash escapes the quote and nothing else: `"a\\"b"`
+  is `a\"b`, the second backslash taking the quote.
 
 - `f<A,B>` where a label takes its position: `C: 0.5<A,B>`, and in a sum.
 - A parenthesised position gives a coordinate inside a pair:

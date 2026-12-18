@@ -1606,46 +1606,49 @@ fn text_position_and_offset_expand_bbox_in_the_rendered_direction() {
 }
 
 #[test]
-fn invisible_geometry_does_not_expand_drawing_bbox() {
-    let d = draw("box invis wid 1000 ht 1000 at (0,0)\nbox wid 1 ht 1 at (0,0)");
-    assert!(
-        (d.bbox.width() - (1.0 + DEFAULT_STROKE_IN)).abs() < 1e-9,
-        "w = {}",
-        d.bbox.width()
+fn invisible_geometry_is_on_the_page() {
+    // dpic: the page is the box around everything placed, seen or not
+    let wh = |src: &str| {
+        let d = draw(src);
+        (d.bbox.width(), d.bbox.height())
+    };
+    let close = |got: (f64, f64), want: (f64, f64)| {
+        assert!(
+            (got.0 - want.0).abs() < 1e-9 && (got.1 - want.1).abs() < 1e-9,
+            "{got:?} != {want:?}"
+        );
+    };
+    close(
+        wh("box invis wid 4 ht 3 at (0,0)\nbox wid 1 ht 1 at (0,0)"),
+        (4.0, 3.0),
     );
-    assert!(
-        (d.bbox.height() - (1.0 + DEFAULT_STROKE_IN)).abs() < 1e-9,
-        "h = {}",
-        d.bbox.height()
+    close(
+        wh("circle invis rad 2 at (0,0)\nbox wid 1 ht 1 at (0,0)"),
+        (4.0, 4.0),
+    );
+    close(
+        wh("ellipse invis wid 4 ht 3 at (0,0)\nbox wid 1 ht 1 at (0,0)"),
+        (4.0, 3.0),
+    );
+    let pad = DEFAULT_STROKE_IN / 2.0;
+    close(
+        wh("line invis from (0,0) to (4,3)\nbox wid 1 ht 1 with .sw at (0,0)"),
+        (4.0 + pad, 3.0 + pad),
+    );
+    // a block's declared size reserves its room, as a `move` does
+    close(wh("[box wid 1 ht 1] wid 4 ht 3"), (4.0, 3.0));
+    close(wh("[] wid 4 ht 3"), (4.0, 3.0));
+    // … and never takes room from what the block draws
+    close(
+        wh("[box wid 2 ht 2] wid 0.5 ht 0.5"),
+        (2.0 + DEFAULT_STROKE_IN, 2.0 + DEFAULT_STROKE_IN),
     );
 
-    let d2 = draw("line invis from (0,0) to (1000,1000)\nbox wid 1 ht 1 at (0,0)");
-    assert!(
-        (d2.bbox.width() - (1.0 + DEFAULT_STROKE_IN)).abs() < 1e-9,
-        "w = {}",
-        d2.bbox.width()
-    );
-    assert!(
-        (d2.bbox.height() - (1.0 + DEFAULT_STROKE_IN)).abs() < 1e-9,
-        "h = {}",
-        d2.bbox.height()
-    );
-
-    let d3 = draw("I: box invis wid 1000 ht 1000 at (0,0)\nbox wid 1 ht 1 with .sw at I.ne");
+    let d3 = draw("I: box invis wid 4 ht 4 at (0,0)\nbox wid 1 ht 1 with .sw at I.ne");
     let Shape::Box { c, .. } = &d3.shapes[1] else {
         panic!()
     };
-    assert!(c.dist(Point::new(500.5, 500.5)) < 1e-9, "c = {c:?}");
-    assert!(
-        (d3.bbox.width() - (1.0 + DEFAULT_STROKE_IN)).abs() < 1e-9,
-        "w = {}",
-        d3.bbox.width()
-    );
-    assert!(
-        (d3.bbox.height() - (1.0 + DEFAULT_STROKE_IN)).abs() < 1e-9,
-        "h = {}",
-        d3.bbox.height()
-    );
+    assert!(c.dist(Point::new(2.5, 2.5)) < 1e-9, "c = {c:?}");
 }
 
 #[test]

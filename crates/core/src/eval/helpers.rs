@@ -409,7 +409,7 @@ fn shape_bbox_with(sh: &Shape, labels: bool) -> Bbox {
             let mut bb = Bbox::new();
             bb.add(*c - Point::new(*w / 2.0, *h / 2.0));
             bb.add(*c + Point::new(*w / 2.0, *h / 2.0));
-            if closed_shape_is_visible(style) {
+            if closed_shape_is_visible(style) || style.invis {
                 out.union(&painted_bbox(&bb, stroke_half_width(style)));
             }
             if labels {
@@ -422,7 +422,7 @@ fn shape_bbox_with(sh: &Shape, labels: bool) -> Bbox {
             let mut bb = Bbox::new();
             bb.add(*c - Point::new(*r, *r));
             bb.add(*c + Point::new(*r, *r));
-            if closed_shape_is_visible(style) {
+            if closed_shape_is_visible(style) || style.invis {
                 out.union(&painted_bbox(&bb, stroke_half_width(style)));
             }
             if labels {
@@ -439,7 +439,7 @@ fn shape_bbox_with(sh: &Shape, labels: bool) -> Bbox {
             let mut bb = Bbox::new();
             bb.add(*c - Point::new(*w / 2.0, *h / 2.0));
             bb.add(*c + Point::new(*w / 2.0, *h / 2.0));
-            if closed_shape_is_visible(style) {
+            if closed_shape_is_visible(style) || style.invis {
                 out.union(&painted_bbox(&bb, stroke_half_width(style)));
             }
             if labels {
@@ -462,7 +462,7 @@ fn shape_bbox_with(sh: &Shape, labels: bool) -> Bbox {
             }
             if !style.invis {
                 out.union(&painted_bbox(&bb, stroke_half_width(style)));
-            } else if style.invis_bounds {
+            } else {
                 out.union(&bb);
             }
             if !bb.is_empty() {
@@ -490,7 +490,7 @@ fn shape_bbox_with(sh: &Shape, labels: bool) -> Bbox {
             }
             if !style.invis {
                 out.union(&painted_bbox(&bb, stroke_half_width(style)));
-            } else if style.invis_bounds {
+            } else {
                 out.union(&bb);
             }
             if labels && let (Some(first), Some(last)) = (pts.first(), pts.last()) {
@@ -506,12 +506,8 @@ fn shape_bbox_with(sh: &Shape, labels: bool) -> Bbox {
             text,
             ..
         } => {
-            let at = |t: f64| *c + Point::new(t.cos(), t.sin()) * *r;
-            let mut bb = Bbox::new();
-            for k in 0..=12 {
-                bb.add(at(*a0 + (*a1 - *a0) * (k as f64 / 12.0)));
-            }
-            if open_fill_is_visible(style) {
+            let bb = crate::geom::arc_bbox(*c, *r, *a0, *a1);
+            if open_fill_is_visible(style) || style.invis {
                 out.union(&bb);
             }
             if !style.invis {
@@ -531,7 +527,7 @@ fn shape_bbox_with(sh: &Shape, labels: bool) -> Bbox {
             let bb = cubics_bbox(cubics);
             if !style.invis {
                 out.union(&painted_bbox(&bb, stroke_half_width(style)));
-            } else if style.invis_bounds {
+            } else {
                 out.union(&bb);
             }
             if labels {

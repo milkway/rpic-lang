@@ -56,7 +56,7 @@ labels `Svc.A`. Inside `[ ]`, `x = v` is block-local from there on; `x := v` and
 
 | Group | Words |
 |---|---|
-| Stroke | `thick 1.4` (points) · `thin` · `dashed [pitch]` · `dotted [pitch]` · `invis` |
+| Stroke | `thick 1.4` (points) · `thin` · `dashed [pitch]` · `dotted [pitch]` · `invis` (not drawn, still takes its room on the page) |
 | Colour | `outlined c` (stroke) · `shaded c` (fill) · `colored c` (both) · `fill 0.9` (grey) · `opacity 0.5` **(ext)** |
 | Arrowheads | `->` `<-` `<->` on lines; `arrow` = `line ->` |
 | Text | `ljust` `rjust` `above` `below` · `bold` `italic` `mono` `font "Geist"` `fontsize 9` `big` `small` **(ext, bind per string)** · `rotated 90` · `aligned` (along its line) **(ext)** |

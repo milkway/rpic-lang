@@ -216,7 +216,14 @@ pub enum Stmt {
         /// the argument can be read when the embedder trusts the source
         /// ([`Trust`]); the lexer itself skips it unread.
         src: crate::lexer::SrcRange,
+        /// The arguments of the macro call the directive was written in,
+        /// for the `$1` of its text.
+        args: Option<std::sync::Arc<Vec<Vec<Spanned>>>>,
     },
+    /// `copy "file"` left for the evaluation: the file was not there when
+    /// the source was read, and the source may run the command that writes
+    /// it (`sh "… > file"` then `copy "file"`, dpictools' `copythru`).
+    Copy { name: String, span: Option<Span> },
     /// rpic animation directive (extension; see [`Animate`]).
     // Boxed: `Animate` carries several `Place`s and is far larger than the
     // other variants (clippy::large_enum_variant).
@@ -651,6 +658,9 @@ pub enum Expr {
     Rand(Option<Box<Expr>>),
     /// `( name = expr )` — assign and yield the assigned value.
     Assign(String, Option<Box<Expr>>, Box<Expr>),
+    /// `( sh "command" )` — run the command and yield what the shell
+    /// returned (dpic; Circuit_macros' `svg_rot_init` tests it).
+    Sh(Box<StringExpr>, Option<Span>),
     DotX(Location),
     DotY(Location),
     PlaceAttr(Place, Param),

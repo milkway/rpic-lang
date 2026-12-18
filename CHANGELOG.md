@@ -12,8 +12,27 @@ resolves to the latest version.
 
 ### Fixed
 
-Read from `dpic -v` on the Circuit_macros examples (#509); 109 of the 111
-that dpic renders now agree with it (98 in 0.20.0), and 114 compile.
+Read from `dpic -v` on the Circuit_macros examples (#509); 110 of the 111
+that dpic renders now agree with it (98 in 0.20.0), and 115 compile.
+
+- **The page holds everything placed, seen or not**, as in dpic: an object
+  drawn `invis` takes its room on the page, and so does the size a block
+  declares (`[ … ] wid 2 ht 2`). **This changes the canvas of a drawing
+  that has invisible objects outside what is drawn** — it grows to hold
+  them; positions do not change. In `--json`, the `bbox` of an object that
+  is not drawn stays `null`.
+- The box of an arc is exact (it was sampled, and up to 1.5 % short): a
+  block that holds an arc has dpic's size and corners.
+- `( sh "command" )` is an expression giving what the shell returned
+  (the exit status times 256 on Unix, as C's `system`); −1, and the usual
+  note, without `--allow-sh`.
+- With `--allow-sh`, `copy "file"` of a file that is not there yet waits
+  until the statement is reached, so a `sh` before it can write the file
+  (dpictools' `copythru`).
+- The text of a `sh` or `command` inside a macro takes the macro's
+  arguments.
+- In a string a backslash escapes only the quote: `"a\\"b"` is `a\"b`.
+  A string that ends in `\\"` is no longer closed there.
 
 - `same` copies how the previous object of the kind was drawn — colours,
   thickness, dashes, `invis`, a box's corner radius, a line's arrowheads —

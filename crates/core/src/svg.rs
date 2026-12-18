@@ -1029,7 +1029,7 @@ pub fn object_geometries(d: &Drawing) -> Vec<ObjectGeometry> {
     d.shapes
         .iter()
         .map(|sh| {
-            let raw = shape_svg_bounds(sh);
+            let raw = shape_svg_bounds(sh, false);
             let bbox = if raw.is_empty() {
                 None
             } else {
@@ -1069,7 +1069,7 @@ fn shape_kind(sh: &Shape) -> &'static str {
 pub(crate) fn drawing_svg_bounds(shapes: &[Shape]) -> Bbox {
     let mut out = Bbox::new();
     for sh in shapes {
-        out.union(&shape_svg_bounds(sh));
+        out.union(&shape_svg_bounds(sh, true));
     }
     out
 }
@@ -1078,17 +1078,21 @@ pub(crate) fn positive_extent(v: f64) -> f64 {
     if v.is_finite() && v > 0.0 { v } else { 0.0 }
 }
 
-fn shape_svg_bounds(sh: &Shape) -> Bbox {
+/// The box of one shape. For the `page`, an object drawn `invis` counts
+/// like any other: dpic's page is the box around everything placed, seen
+/// or not. An object's own box in the `objects` list stays empty for one
+/// that is not drawn.
+fn shape_svg_bounds(sh: &Shape, page: bool) -> Bbox {
     let mut out = Bbox::new();
     match sh {
         Shape::Box { c, w, h, style, .. } => {
-            if closed_shape_is_visible(style) {
+            if closed_shape_is_visible(style) || (page && style.invis) {
                 out.add(*c - Point::new(*w / 2.0, *h / 2.0));
                 out.add(*c + Point::new(*w / 2.0, *h / 2.0));
             }
         }
         Shape::Circle { c, r, style, .. } => {
-            if closed_shape_is_visible(style) {
+            if closed_shape_is_visible(style) || (page && style.invis) {
                 out.add(*c - Point::new(*r, *r));
                 out.add(*c + Point::new(*r, *r));
             }
@@ -1100,7 +1104,7 @@ fn shape_svg_bounds(sh: &Shape) -> Bbox {
             style,
             text: _,
         } => {
-            if closed_shape_is_visible(style) {
+            if closed_shape_is_visible(style) || (page && style.invis) {
                 out.add(*c - Point::new(*w / 2.0, *h / 2.0));
                 out.add(*c + Point::new(*w / 2.0, *h / 2.0));
             }
@@ -1117,7 +1121,7 @@ fn shape_svg_bounds(sh: &Shape) -> Bbox {
                 }
                 out.union(&arrowheads_bounds_model(pts, *arrows, style));
             }
-            if style.invis_bounds || open_fill_is_visible(style) {
+            if style.invis_bounds || (page && style.invis) || open_fill_is_visible(style) {
                 for p in pts {
                     out.add(*p);
                 }
@@ -1132,11 +1136,8 @@ fn shape_svg_bounds(sh: &Shape) -> Bbox {
             style,
             ..
         } => {
-            if !style.invis || open_fill_is_visible(style) {
-                for k in 0..=12 {
-                    let t = *a0 + (*a1 - *a0) * (k as f64 / 12.0);
-                    out.add(*c + Point::new(t.cos(), t.sin()) * *r);
-                }
+            if !style.invis || page || open_fill_is_visible(style) {
+                out.union(&crate::geom::arc_bbox(*c, *r, *a0, *a1));
             }
             if !style.invis {
                 out.union(&arc_arrowheads_bounds_model(
@@ -1151,7 +1152,7 @@ fn shape_svg_bounds(sh: &Shape) -> Bbox {
             text,
             ..
         } => {
-            if !style.invis || style.invis_bounds {
+            if !style.invis || style.invis_bounds || page {
                 for cubic in cubics {
                     for p in cubic {
                         out.add(*p);

@@ -348,6 +348,7 @@ impl State {
                 };
                 self.rand(seed)
             }
+            Expr::Sh(cmd, span) => self.sh_value(cmd, span.as_ref())?,
             Expr::Assign(name, subscript, v) => {
                 let val = self.eval_expr(v)?;
                 let key = self.indexed_name(name, subscript.as_deref())?;

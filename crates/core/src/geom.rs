@@ -151,6 +151,32 @@ impl Bbox {
     }
 }
 
+/// The box of the arc of radius `r` about `c` from angle `a0` to `a1`
+/// (either sense): its two ends and every point where it crosses an axis
+/// direction — the exact extent, as dpic has it.
+pub fn arc_bbox(c: Point, r: f64, a0: f64, a1: f64) -> Bbox {
+    let at = |t: f64| c + Point::new(t.cos(), t.sin()) * r;
+    let mut bb = Bbox::new();
+    bb.add(at(a0));
+    bb.add(at(a1));
+    if !(a0.is_finite() && a1.is_finite()) {
+        return bb;
+    }
+    let (lo, hi) = if a0 <= a1 { (a0, a1) } else { (a1, a0) };
+    let quarter = std::f64::consts::FRAC_PI_2;
+    if hi - lo >= 4.0 * quarter {
+        bb.add(c - Point::new(r, r));
+        bb.add(c + Point::new(r, r));
+        return bb;
+    }
+    let mut k = (lo / quarter).ceil();
+    while k * quarter <= hi {
+        bb.add(at(k * quarter));
+        k += 1.0;
+    }
+    bb
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

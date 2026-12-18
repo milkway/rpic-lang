@@ -271,7 +271,7 @@ impl State {
             bb
         };
         self.layout_bbox.union(&layout_bb);
-        if closed_shape_is_visible(&style) {
+        if closed_shape_is_visible(&style) || style.invis {
             self.bbox
                 .union(&painted_bbox(&bb, stroke_half_width(&style)));
         }
@@ -350,7 +350,7 @@ impl State {
         if !style.invis {
             self.bbox
                 .union(&painted_bbox(&bb, stroke_half_width(&style)));
-        } else if style.invis_bounds {
+        } else {
             self.bbox.union(&bb);
         }
         let text_bb = text_bbox(label_at, &text);
@@ -764,7 +764,7 @@ impl State {
         if !style.invis {
             self.bbox
                 .union(&painted_bbox(&bb, stroke_half_width(&style)));
-        } else if style.invis_bounds {
+        } else {
             self.bbox.union(&bb);
         }
 
@@ -1055,16 +1055,15 @@ impl State {
         let end = at(a1);
         let arrows = self.arrows_of(obj, false);
 
-        let mut bb = Bbox::new();
+        let mut bb = crate::geom::arc_bbox(center, r, a0, a1);
         bb.add(start);
         bb.add(end);
-        for k in 0..=12 {
-            bb.add(at(a0 + (a1 - a0) * (k as f64 / 12.0)));
-        }
         self.layout_bbox.union(&bb);
         if !style.invis {
             self.bbox
                 .union(&painted_bbox(&bb, stroke_half_width(&style)));
+        } else {
+            self.bbox.union(&bb);
         }
         self.union_text(center, &text);
 
@@ -1343,6 +1342,9 @@ impl State {
             .map_or(layout_sub_bb.height(), |v| {
                 v.abs() * grown(last(DimKind::Ht))
             });
+        // dpic: the block's box is on the page. A size that reaches past
+        // what the block holds reserves that room, as a `move` does.
+        let reserves = w > layout_sub_bb.width() + 1e-9 || h > layout_sub_bb.height() + 1e-9;
         let half = Point::new(w / 2.0, h / 2.0);
         let mut layout_sub_bb = Bbox::new();
         layout_sub_bb.add(local_center - half);
@@ -1416,6 +1418,27 @@ impl State {
         // before the block's own centred label (pushed below) so a `stagger`
         // fans across the members, not the title.
         let child_end = self.shapes.len();
+        if reserves {
+            let style = Style {
+                invis: true,
+                invis_bounds: true,
+                ..Style::default()
+            };
+            self.push_shape(
+                Shape::Box {
+                    c: target,
+                    w,
+                    h,
+                    rad: 0.0,
+                    style,
+                    text: Vec::new(),
+                },
+                layer_shift,
+            )?;
+            *self.shape_blocks.last_mut().unwrap() = Some(this_block);
+            self.bbox.add(target - half);
+            self.bbox.add(target + half);
+        }
         if let Some(c) = sub.canvas {
             // like variables, `canvas` is global: a block's setting wins,
             // translated into parent space with the rest of its geometry

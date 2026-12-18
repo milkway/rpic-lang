@@ -749,6 +749,8 @@ struct State {
     diagnostics: Vec<String>,
     warnings: Vec<Diagnostic>,
     notes: Vec<Diagnostic>,
+    /// How many `copy`s left for the evaluation are being read.
+    copy_depth: usize,
     raw: Vec<crate::ir::RawText>,
     anim_cursor: f64,
     anim_end: HashMap<usize, f64>,
@@ -902,6 +904,7 @@ impl State {
             diagnostics: Vec::new(),
             warnings: Vec::new(),
             notes: Vec::new(),
+            copy_depth: 0,
             raw: Vec::new(),
             anim_cursor: 0.0,
             anim_end: HashMap::new(),
@@ -1008,7 +1011,26 @@ impl State {
                 directive,
                 span,
                 src,
-            } => self.directive(directive, span.as_ref(), *src)?,
+                args,
+            } => self.directive(directive, span.as_ref(), *src, args.as_deref())?,
+            Stmt::Copy { name, span } => {
+                // a file that writes and copies itself would never end
+                if self.copy_depth >= 32 {
+                    return err(format!("copy \"{name}\": copies nested too deep"));
+                }
+                let stmts = crate::parser::parse_copy_now(
+                    name,
+                    span.as_ref(),
+                    &mut self.macros,
+                    &self.includes,
+                    &self.vars,
+                )
+                .map_err(parse_eval_error)?;
+                self.copy_depth += 1;
+                let done = self.eval_stmts(&stmts);
+                self.copy_depth -= 1;
+                done?;
+            }
             Stmt::Group(stmts) => {
                 let (pos, dir) = (self.pos, self.dir);
                 self.eval_stmts(stmts)?;
@@ -1839,6 +1861,7 @@ impl State {
         directive: &'static str,
         span: Option<&Span>,
         src: crate::lexer::SrcRange,
+        args: Option<&Vec<Vec<crate::lexer::Spanned>>>,
     ) -> ER<()> {
         let trust = self.includes.trust;
         let allowed = if directive == "sh" {
@@ -1847,8 +1870,77 @@ impl State {
             trust.raw_output
         };
         if !allowed {
-            // Said once per place in the source: a loop body would
-            // otherwise repeat it on every turn.
+            self.note_skipped(directive, span);
+            return Ok(());
+        }
+        // The lexer skipped the argument unread; read it now, as the string
+        // expression dpic takes there, in the scope of this statement.
+        let fail = |what: String| EvalError {
+            msg: format!("`{directive}`: {what}"),
+            info: span.map(|sp| {
+                Box::new(
+                    Diagnostic::new("directive", format!("`{directive}`: {what}")).at(sp.clone()),
+                )
+            }),
+        };
+        let text = self
+            .includes
+            .sources
+            .slice(src, src)
+            .ok_or_else(|| fail("its argument is out of reach here (generated text)".into()))?;
+        let arg = text.trim_start().strip_prefix(directive).unwrap_or(&text);
+        let toks = crate::lexer::lex(arg).map_err(|e| fail(e.msg))?;
+        let toks = &toks[..toks.len().saturating_sub(1)]; // drop Eof
+        let includes = self.includes.clone();
+        let expr = crate::parser::parse_stringexpr_tokens(
+            toks,
+            args.map(Vec::as_slice),
+            &mut self.macros,
+            &includes,
+        )
+        .map_err(|e| fail(e.msg))?;
+        let value = self.eval_stringexpr(&expr)?;
+        if directive == "sh" {
+            let (status, ok) = self.run_shell(&value).map_err(fail)?;
+            if !ok {
+                self.warnings.push(Diagnostic::new(
+                    "sh_failed",
+                    format!("`sh` command ended with {status}: {value}"),
+                ));
+            }
+        } else {
+            self.raw.push(crate::ir::RawText {
+                before: self.shapes.len(),
+                text: value,
+            });
+        }
+        Ok(())
+    }
+
+    /// `( sh "command" )`: what the shell returned, as C's `system` gives
+    /// it — the exit status times 256 on Unix. −1 where the source is not
+    /// trusted to run commands, as in dpic's safe mode.
+    pub(crate) fn sh_value(&mut self, cmd: &StringExpr, span: Option<&Span>) -> ER<f64> {
+        if !self.includes.trust.shell {
+            self.note_skipped("sh", span);
+            return Ok(-1.0);
+        }
+        let value = self.eval_stringexpr(cmd)?;
+        match self.run_shell(&value) {
+            Ok((raw, _)) => Ok(f64::from(raw)),
+            Err(what) => Err(EvalError {
+                msg: format!("`sh`: {what}"),
+                info: span.map(|sp| {
+                    Box::new(Diagnostic::new("directive", format!("`sh`: {what}")).at(sp.clone()))
+                }),
+            }),
+        }
+    }
+
+    /// The note for a `sh` or `command` left undone. Said once per place
+    /// in the source: a loop body would otherwise repeat it on every turn.
+    fn note_skipped(&mut self, directive: &'static str, span: Option<&Span>) {
+        {
             let (message, hint) = if directive == "sh" {
                 (
                     "`sh` was skipped: rpic runs a shell command only when asked to",
@@ -1871,46 +1963,15 @@ impl State {
             if !self.notes.contains(&note) {
                 self.notes.push(note);
             }
-            return Ok(());
         }
-        // The lexer skipped the argument unread; read it now, as the string
-        // expression dpic takes there, in the scope of this statement.
-        let fail = |what: String| EvalError {
-            msg: format!("`{directive}`: {what}"),
-            info: span.map(|sp| {
-                Box::new(
-                    Diagnostic::new("directive", format!("`{directive}`: {what}")).at(sp.clone()),
-                )
-            }),
-        };
-        let text = self
-            .includes
-            .sources
-            .slice(src, src)
-            .ok_or_else(|| fail("its argument is out of reach here (generated text)".into()))?;
-        let arg = text.trim_start().strip_prefix(directive).unwrap_or(&text);
-        let toks = crate::lexer::lex(arg).map_err(|e| fail(e.msg))?;
-        let toks = &toks[..toks.len().saturating_sub(1)]; // drop Eof
-        let includes = self.includes.clone();
-        let expr = crate::parser::parse_stringexpr_tokens(toks, &mut self.macros, &includes)
-            .map_err(|e| fail(e.msg))?;
-        let value = self.eval_stringexpr(&expr)?;
-        if directive == "sh" {
-            self.run_shell(&value).map_err(fail)?;
-        } else {
-            self.raw.push(crate::ir::RawText {
-                before: self.shapes.len(),
-                text: value,
-            });
-        }
-        Ok(())
     }
 
     /// Run `cmd` with the system shell, in the directory `copy` resolves
     /// against. What it prints joins the `print` stream (it must not land
-    /// in the picture on standard output); a failure is a warning.
+    /// in the picture on standard output). Gives what C's `system` would
+    /// return, and whether the command succeeded.
     #[cfg(not(target_arch = "wasm32"))]
-    fn run_shell(&mut self, cmd: &str) -> Result<(), String> {
+    fn run_shell(&mut self, cmd: &str) -> Result<(i32, bool), String> {
         let mut c = if cfg!(windows) {
             let mut c = std::process::Command::new("cmd");
             c.arg("/C").arg(cmd);
@@ -1938,17 +1999,15 @@ impl State {
                 self.diagnostics.push(line.to_string());
             }
         }
-        if !out.status.success() {
-            self.warnings.push(Diagnostic::new(
-                "sh_failed",
-                format!("`sh` command ended with {}: {cmd}", out.status),
-            ));
-        }
-        Ok(())
+        #[cfg(unix)]
+        let raw = std::os::unix::process::ExitStatusExt::into_raw(out.status);
+        #[cfg(not(unix))]
+        let raw = out.status.code().unwrap_or(-1);
+        Ok((raw, out.status.success()))
     }
 
     #[cfg(target_arch = "wasm32")]
-    fn run_shell(&mut self, _cmd: &str) -> Result<(), String> {
+    fn run_shell(&mut self, _cmd: &str) -> Result<(i32, bool), String> {
         Err("there is no shell in this build".into())
     }
 
@@ -2362,6 +2421,7 @@ impl State {
                 } else {
                     let parsed = crate::parser::parse_stringexpr_tokens(
                         &body,
+                        None,
                         &mut self.macros,
                         &self.includes,
                     )

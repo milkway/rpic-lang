@@ -285,10 +285,15 @@ pub(crate) fn parse_exec_source(
 
 pub(crate) fn parse_stringexpr_tokens(
     toks: &[Spanned],
+    args: Option<&[Vec<Spanned>]>,
     macros: &mut Macros,
     includes: &IncludeCtx,
 ) -> Result<StringExpr, ParseError> {
-    let mut input = toks.to_vec();
+    // text read late from inside a macro body still holds its `$1`
+    let mut input = match args {
+        Some(args) => substitute(toks, args),
+        None => toks.to_vec(),
+    };
     input.push(Spanned::new(Token::Eof, 0, 0));
     let expanded = expand(&input, macros, 0, includes)?;
     let mut p = Parser::new(expanded);
@@ -785,8 +790,15 @@ fn expand(
                 };
                 let fname = fname.clone();
                 i += 1;
-                let inc = include_file(includes, &fname, macros, depth, span)?;
-                out.extend(inc);
+                if includes.trust.shell && include_is_missing(includes, &fname) {
+                    // a file a `sh` of this source may still write: read
+                    // it when the statement is reached
+                    out.push(toks[i - 2].clone());
+                    out.push(toks[i - 1].clone());
+                } else {
+                    let inc = include_file(includes, &fname, macros, depth, span)?;
+                    out.extend(inc);
+                }
             }
             _ => {
                 out.push(toks[i].clone());
@@ -1629,6 +1641,44 @@ fn suggest_object(word: &str) -> Option<&'static str> {
 /// Read and tokenize a `copy "file"` include, returning its expanded tokens
 /// (with the trailing `Eof` removed so it splices cleanly mid-stream). The
 /// included file resolves nested `copy`s relative to its own directory.
+/// Whether `copy "fname"` names a file that could be read under the
+/// include policy and is not there (yet).
+fn include_is_missing(includes: &IncludeCtx, fname: &str) -> bool {
+    if fname == "circuits"
+        || includes.memory_file(fname).is_some()
+        || includes.policy == IncludePolicy::Deny
+    {
+        return false;
+    }
+    let p = Path::new(fname);
+    let path = if p.is_absolute() {
+        p.to_path_buf()
+    } else {
+        match includes.dir.as_deref() {
+            Some(b) => b.join(p),
+            None => return false,
+        }
+    };
+    !path.exists()
+}
+
+/// Read a `copy "file"` that was left for the evaluation (see
+/// [`Stmt::Copy`]): the file must be there now.
+pub(crate) fn parse_copy_now(
+    fname: &str,
+    span: Option<&Span>,
+    macros: &mut Macros,
+    includes: &IncludeCtx,
+    vars: &std::collections::HashMap<String, f64>,
+) -> Result<Vec<Stmt>, ParseError> {
+    let span = span.cloned().unwrap_or_else(|| Span::new(0, 0, 0));
+    let mut toks = include_file(includes, fname, macros, 0, span)?;
+    toks.push(Spanned::new(Token::Eof, 0, 0));
+    let mut p = Parser::new(toks);
+    p.assigned.extend(vars.keys().cloned());
+    p.parse_elementlist(&[])
+}
+
 fn include_file(
     includes: &IncludeCtx,
     fname: &str,
@@ -2336,12 +2386,22 @@ impl Parser {
                 };
                 let span = Some(self.cur_span());
                 let src = self.toks[self.idx].src;
+                let args = self.toks[self.idx].arg_frame.clone();
                 self.bump();
                 Ok(Stmt::Skipped {
                     directive,
                     span,
                     src,
+                    args,
                 })
+            }
+            Token::Kw(Kw::Copy) if matches!(self.peek(1), Token::Str(_)) => {
+                let span = Some(self.cur_span());
+                self.bump();
+                let Token::Str(name) = self.bump() else {
+                    unreachable!()
+                };
+                Ok(Stmt::Copy { name, span })
             }
             _ => self.err("`copy` is not supported yet (planned milestone)"),
         }
@@ -4011,6 +4071,14 @@ impl Parser {
             }
             Token::Lparen => {
                 self.bump();
+                // `( sh "command" )` yields what the shell returned
+                if self.at(&Token::Kw(Kw::Sh)) {
+                    let span = Some(self.cur_span());
+                    self.bump();
+                    let cmd = self.parse_stringexpr()?;
+                    self.expect(&Token::Rparen)?;
+                    return Ok(Expr::Sh(Box::new(cmd), span));
+                }
                 // embedded assignment `( name = expr )` yields the assigned value
                 if matches!(self.cur(), Token::Name(_) | Token::Label(_))
                     && self.assignment_op_after_var_ref()

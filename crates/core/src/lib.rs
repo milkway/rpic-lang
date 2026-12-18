@@ -1757,6 +1757,67 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn sh_in_an_expression_and_the_file_it_writes() {
+        let dir = std::env::temp_dir().join(format!("rpic-shx-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        // dpic: `( sh "…" )` is what C's `system` returns; -1 in safe mode
+        let src = "x = ( sh \"exit 3\" )\ny = (sh \"true\") + 1\nprint x, y";
+        let mut opts = CompileOptions {
+            base: Some(dir.clone()),
+            ..Default::default()
+        };
+        let d = compile_with_options(src, &opts).unwrap();
+        assert_eq!(d.diagnostics, ["(-1,0)"]);
+        assert_eq!(d.notes.len(), 2);
+        opts.trust.shell = true;
+        let d = compile_with_options(src, &opts).unwrap();
+        assert_eq!(d.diagnostics, ["(768,1)"]);
+        assert!(d.notes.is_empty() && d.warnings.is_empty());
+        // dpictools' `copythru`: a command writes the file the next
+        // statement copies, with the macro's arguments in the command
+        let src = "define thru {\n sh \"echo 'box wid $1' \\\n  > made__\"\n copy \"made__\"\n \
+                   sh \"rm -f made__\";}\nfor i = 2 to 3 do { thru(i) }\nprint last box.wid";
+        let d = compile_with_options(src, &opts).unwrap();
+        assert_eq!(d.diagnostics, ["3"]);
+        assert_eq!(d.shapes.len(), 2);
+        assert!(!dir.join("made__").exists());
+        // not trusted: the file is missing where the source is read
+        opts.trust.shell = false;
+        let e = compile_with_options(src, &opts).unwrap_err();
+        assert!(e.to_string().contains("made__"), "{e}");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn the_page_holds_what_is_not_drawn() {
+        // dpic: 2 in + its margin, whatever is seen
+        let page = |src: &str| {
+            let svg = to_svg(&compile(src).unwrap());
+            let at = svg.find("viewBox=\"").unwrap() + 9;
+            svg[at..at + svg[at..].find('"').unwrap()].to_string()
+        };
+        assert_eq!(
+            page("circle\nbox invis wid 2 ht 2 at last circle"),
+            "0 0 195.2 195.2"
+        );
+        assert_eq!(page("circle\n[] wid 2 ht 2"), "0 0 243.2 195.2");
+        assert_eq!(page("circle\narc invis rad 2"), "0 0 243.2 219.2");
+        // the box of an arc is exact: a quarter turn of radius 1 is 1 × 1
+        assert_eq!(page("arc rad 1"), "0 0 99.2 99.2");
+        let d = compile("B: [arc rad 0.5 from (0,0) to (0.3,0.6)]\nprint B.ht").unwrap();
+        assert_eq!(d.diagnostics, ["1"]);
+    }
+
+    #[test]
+    fn a_backslash_escapes_only_the_quote() {
+        // dpic: in `\\\\"` the second backslash still takes the quote
+        let d =
+            compile(".PS\nprint \"a\\\\\"b\"\nprint \"c\\\\d\"\nprint \"g\\\"h\"\n.PE").unwrap();
+        assert_eq!(d.diagnostics, ["a\\\"b", "c\\\\d", "g\"h"]);
+    }
+
     #[test]
     fn skipped_directives_are_notes_not_warnings() {
         // #481: said once per place, with its position; a source without
