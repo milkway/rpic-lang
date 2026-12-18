@@ -50,6 +50,7 @@ box "framed" fit at (0.8,0.8)
 ## For editors
 
 The [per-object geometry export](/docs/bindings/) (`compile()` →
-`objects`, with each shape's bbox in viewBox units and its source span) uses
+`objects`, with each shape's bbox in viewBox units — `null` for one that
+is not drawn — and its source span) uses
 the same frame. Together they close the loop for bidirectional editing:
 stable coordinates out, precise source positions back.

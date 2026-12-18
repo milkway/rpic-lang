@@ -1,11 +1,16 @@
 //! rpic-core — engine for the `pic` picture-drawing language.
 //!
 //! Pipeline: source → [`lexer`] → [`parser`] → [`ast`] → [`eval`] → placed
-//! primitives ([`ir`]) → render backends ([`svg`], later PNG/PDF). This crate
-//! is pure (no file I/O); the CLI and WASM wrappers drive it.
+//! primitives ([`ir`]) → render backends ([`svg`]; PNG/PDF live in
+//! `rpic-render`). The CLI and WASM wrappers drive it.
+//!
+//! What a source may reach is the caller's to set: `copy "file"` reads the
+//! filesystem under [`IncludePolicy`] (unrestricted by default — fence it
+//! for a source you do not trust), and `sh` / raw `command` output run only
+//! with the matching [`Trust`] permission, off by default.
 //!
 //! Note: [`eval`] is the pic-language *interpreter* — a safe walker over a typed
-//! expression/geometry tree. It executes no arbitrary code.
+//! expression/geometry tree. Without [`Trust::shell`] it executes no code.
 
 pub mod ast;
 pub mod color;
@@ -1852,6 +1857,41 @@ mod tests {
         };
         let d = compile_with_options("command \"a\\\\\";b\"\nbox", &opts).unwrap();
         assert_eq!(d.raw[0].text, "a\\\";b");
+    }
+
+    #[test]
+    fn same_puts_back_the_heads_written_before_it() {
+        // dpic: `same` replaces what stands before it — heads too, and a
+        // line without heads takes the head away; what follows it stands
+        let heads = |src: &str| {
+            compile(src)
+                .unwrap()
+                .shapes
+                .iter()
+                .map(|s| match s {
+                    ir::Shape::Path { arrows, .. } | ir::Shape::Spline { arrows, .. } => *arrows,
+                    _ => ir::Arrowheads::None,
+                })
+                .collect::<Vec<_>>()
+        };
+        use ir::Arrowheads::{Both, End, None, Start};
+        assert_eq!(heads("line ->; line <- same"), [End, End]);
+        assert_eq!(heads("line <-; line -> same"), [Start, Start]);
+        assert_eq!(heads("line; line -> same"), [None, None]);
+        assert_eq!(heads("line ->; line same <-"), [End, Start]);
+        assert_eq!(heads("arrow <->; arrow <- same"), [Both, Both]);
+        assert_eq!(heads("spline -> right then up; spline same"), [End, End]);
+    }
+
+    #[test]
+    fn a_line_of_tex_runs_to_the_end_of_the_line() {
+        // dpic copies the rest of the line out unread: a `;` in it
+        // separates nothing
+        let n = |src: &str| compile(src).unwrap().shapes.len();
+        assert_eq!(n("box; \\it x; circle"), 1);
+        assert_eq!(n("box; \\text{a; b}\ncircle"), 2);
+        assert_eq!(n("\\sf x; box\ncircle"), 1);
+        assert_eq!(n("box; circle; \\rm y; box; box\nellipse"), 3);
     }
 
     #[test]

@@ -31,7 +31,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       wiggle &amp; drag), structured diagnostics and per-object geometry for visual editors. Classic
       pic stays classic; every
       extension is opt-in — and the pic engine is hardened to never crash or hang on malformed or
-      untrusted source.
+      untrusted source (m4 expansion, when asked for, has no limit of its own in the CLI).
     </p>
     <div class="flex flex-wrap items-center gap-3 mb-12">
       <a href={`${base}/docs/installation`}
@@ -86,7 +86,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <div class="mt-16 max-w-4xl border-t border-slate-200 dark:border-slate-800 pt-8">
     <h2 class="text-xl font-bold text-slate-900 dark:text-white mb-1 mt-0">Watch it build</h2>
     <p class="text-sm text-slate-600 dark:text-slate-400 leading-6 mb-5">
-      The same source, plus a few <code class="font-mono text-[13px]">animate</code> lines: rpic
+      A picture, plus a few <code class="font-mono text-[13px]">animate</code> lines: rpic
       emits a GSAP timeline alongside the SVG. Scroll into view, or hit ▶ replay.
     </p>
     <AnimatedPic code={`.PS

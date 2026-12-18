@@ -7,10 +7,10 @@
   "required": ["geopic:schema", "geopic:id", "geopic:kind", "geopic:placement"],
   "additionalProperties": false,
   "properties": {
-    "stroke": { "type": "string", "pattern": "^#[0-9a-f]{6}$" },
+    "stroke": { "type": "string", "description": "#rrggbb; a colour the scene could not reduce to hex is passed as written (scene_unsupported warning)" },
     "stroke-width": { "type": "number", "minimum": 0 },
     "stroke-opacity": { "type": "number", "minimum": 0, "maximum": 1 },
-    "fill": { "type": "string", "pattern": "^#[0-9a-f]{6}$" },
+    "fill": { "type": "string", "description": "#rrggbb; a colour the scene could not reduce to hex is passed as written (scene_unsupported warning)" },
     "fill-opacity": { "type": "number", "minimum": 0, "maximum": 1 },
     "title": { "type": "string" },
     "geopic:schema": { "const": 1 },

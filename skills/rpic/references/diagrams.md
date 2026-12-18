@@ -93,7 +93,7 @@ Rounded boxes as states, a filled dot as the initial state, transitions labelled
 
 ```pic theme=light
 margin = 0.15
-boxrad = 0.12                      # rounded, never a pill
+boxrad = 0.1                       # rounded, never a pill
 I: dot at (0, 0) rad 0.06
 Idle: node("Idle", wid 1.1 at I + (1.0, 0))
 Run:  focal("Running", wid 1.1 at Idle + (2.2, 0))
@@ -272,7 +272,7 @@ circle rad 0.9 at (0.5, 0) outlined ink shaded paper2 opacity 0.6
   use it whenever the midpoint lands on a container edge or near another node —
   `flow(Web.s, Api.n, "HTTPS", 0.3)`. For an elbow or a pair of parallel arrows, place it
   yourself with `alabel("…", P)`, `alabelw` (left of a vertical stroke) or `alabele`.
-- An elbow is one `then`: `flow(A.e, (B, A.e) then to B.w)` passes the whole path as
+- An elbow is one `then`: `flow(A.s, (A, B.w) then to B.w)` passes the whole path as
   the macro's second argument (no auto label on an elbow: add one with `alabel`).
 - Theme macros are plain pic: open `assets/editorial-light.pic` and add one when a
   recipe needs a treatment twice.

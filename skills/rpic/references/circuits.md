@@ -15,6 +15,8 @@ pushbutton lamp meter voltmeter ammeter ohmmeter crystal speaker antenna motor
 generator bell thermistor varistor ldr potentiometer polcap varcap varind
 voltage_source current_source ac_source vsource_ctrl isource_ctrl isource tline bus
 wire hop` — each draws from P to Q, the symbol centred, the leads filling the rest.
+Three take other arguments: `spdt(Common, Closed, Open)`, `meter(P, Q, "V")` (the
+letter in the circle) and `antenna(P)`.
 
 ```pic -c
 A: (0,0); B: (1.4,0); C: (2.8,0); D: (2.8,-1.2); E: (0,-1.2)
@@ -40,7 +42,9 @@ Rules that keep a schematic readable:
 Transistors `npn pnp nmos pmos njfet pjfet phototransistor`, `opamp`, gates
 `and_gate or_gate nand_gate nor_gate xor_gate xnor_gate not_gate buffer` (+ IEEE
 `ieee_and ieee_or ieee_xor ieee_buf`, `iecgate`), `transformer relay mux ic_block`.
-Each exports its pins as **variables** after the call: `gBase_x/gBase_y gColl_* gEmit_*`
+Three of these take other arguments: `relay(P, Q)` (the coil, between two points),
+`iecgate(Center, "label")` and `ic_block(Center, "name")`.
+The others export their pins as **variables** after the call: `gBase_x/gBase_y gColl_* gEmit_*`
 (BJT), `gGate_* gDrain_* gSrc_*` (FET), `gA_* gB_* gY_*` (gates; `gA`/`gY` for `not_gate`
 and `buffer`), `gIm_* gIp_* gY_*` (opamp: inverting, non-inverting, output), `gP1_* gP2_*
 gS1_* gS2_*` (transformer), `gW_*` (potentiometer wiper). Wire from them:

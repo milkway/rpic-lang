@@ -1,9 +1,10 @@
 # rpic editorial theme — dark paper (draw a `page` box first: SVG has no background). Tokens as variables, treatments as macros.
 # Load it as a named prelude (no line shifts in your figure):
 #   rpic --prelude theme=editorial-dark.pic --svg figure.pic
-# or copy it next to the figure and write `copy "editorial-dark.pic"` as the first line.
-# Palette after diagram-design (MIT, Cathryn Lavery): white-smoke paper, jet-black ink,
-# burnt-tangerine accent, blue-slate muted. One accent per diagram, two at most.
+# or copy it next to the figure and write `copy "editorial-dark.pic"` as the first line
+# of the picture (right after `.PS`, when the file has one).
+# Palette after diagram-design (MIT, Cathryn Lavery): dark-slate paper, white-smoke ink,
+# burnt-tangerine accent, light-slate muted. One accent per diagram, two at most.
 
 paper  = 0x2d3142      # page and default node fill
 paper2 = 0x393e53      # container / secondary fill

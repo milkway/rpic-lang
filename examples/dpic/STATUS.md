@@ -12,7 +12,7 @@ Current compile/render status:
 |---|---|---|
 | `examples/dpic/**/*.pic` | `./target/debug/rpic --svg <file>` | **56 / 56 pass** |
 | `examples/dpic/**/*.pic` where local `dpic -v` succeeds | element-count + `stroke-dasharray` parity | **55 / 55 match** |
-| `examples/dpic/**/*.pic` | ink of rpic against ink of `dpic -v`, text left out, 4 px at 192 dpi (2026-12-17) | **52 / 56 agree**; of the other four, `man26` and `man28` are text only, `man47` draws with unseeded `rand()`, and `arcs.pic` is 0.004 in off in one block |
+| `examples/dpic/**/*.pic` | ink of rpic against ink of `dpic -v`, text left out, 4 px at 192 dpi (2026-12-17) | **52 / 56 agree**; of the other four, `man26` and `man28` are text only, `man47` draws with unseeded `rand()`, and in `arcs.pic` dpic leaves the arrowheads of an arc out of its page (the 0.004 in block difference of that date is gone: the box of an arc is exact since #521) |
 
 The latest pass was run after restoring several classic pic semantics from
 Brian W. Kernighan's paper/manual:

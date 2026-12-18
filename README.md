@@ -69,7 +69,7 @@ to the modern web era:
 - A native **circuit-element library** (79 elements) — a from-scratch
   re-imagining of `circuit_macros`.
 - **Real typography**: per-string `bold` / `italic` / `mono`, any font family
-  and size, `rotated` labels, and native `rgb()` / `#hex` colours — all
+  and size, `rotated` labels, and native `rgb()` / `0xRRGGBB` colours (and quoted `"#rrggbb"`) — all
   feeding the layout so `fit` and bounding boxes stay correct.
 - **Built for editors**: structured diagnostics with exact spans and
   did-you-mean hints, per-object geometry in the `--json` output (`objects`:
@@ -133,13 +133,13 @@ rpic --png --scale 2 -o out.png diagram.pic
 rpic --pdf -o out.pdf diagram.pic
 rpic -c circuit.pic                    # load the circuit-element library
 rpic -t paper.pic                      # typeset $…$ labels as TeX math
-rpic --json diagram.pic                # {svg, animations, diagnostics, warnings, objects, places?, passthrough?, notes?}
+rpic --json diagram.pic                # {svg, animations, diagnostics, warnings, objects, places?, passthrough?, notes?, interactions?, scroll?}
                                        # places: Label: position points (+ block path inside [ ])
                                        # passthrough: troff `.` lines; `+` continuation lines join their entry (text has \n, + end_line)
 rpic --scene diagram.pic               # the resolved draw list as versioned JSON (docs/scene.md)
 rpic --json=all diagram.pic            # the compile bundle + the scene
 rpic --geojson map.pic                 # the drawing georeferenced: GeoJSON, WGS84 (docs/geopic.md)
-rpic --html -o page.html animated.pic  # self-contained page: SVG + GSAP player inline
+rpic --html -o page.html animated.pic  # one HTML file: SVG + player inline; an animated page loads GSAP from a CDN
 m4 svg.m4 fig.m4 | rpic > fig.svg      # reads standard input when no file is given (or the file is `-`)
 rpic -I "$CM" svg.m4 fig.m4 > fig.svg  # the same with the built-in m4: a *.m4 source (or --m4) is expanded first
 rpic --allow-sh --raw-output fig.pic   # for a source you trust: run `sh "…"`, write `command "…"` into the SVG (off by default)
@@ -150,15 +150,15 @@ rpic --version                         # `rpic X.Y.Z` (also -V); -h / --help lis
 [`animate`](docs/extensions.md#declarative-animation) timeline on open: the
 SVG, the manifest and the player are inlined, and GSAP (plus **only** the
 plugins the used effects need) is pulled from a pinned, integrity-checked CDN
-tag. A drawing with no animations becomes a plain static page with no
-scripts at all.
+tag. A drawing with neither animations nor `draggable` objects becomes a
+plain static page with no scripts at all.
 
 ## Examples
 
 A gallery of diagrams from the dpic distribution — including reproductions of
 **Brian Kernighan's** original pic-manual figures — rendered by rpic itself lives
-in [`examples/dpic/`](examples/dpic). Each `.pic` is paired with its rendered
-`.svg`, with full credits and a parity matrix in
+in [`examples/dpic/`](examples/dpic). Each figure's `.pic` is paired with its rendered
+`.svg` (`3d/libdp3D.pic` is a library the cube copies, not a figure), with full credits and a parity matrix in
 [`examples/dpic/STATUS.md`](examples/dpic/STATUS.md).
 
 ```sh
@@ -199,7 +199,7 @@ The full effect palette:
 box "SECRET" fit at (0,-0.6);       animate last with "scramble" for 1.2
 ```
 
-Any effect can play as an exit with **`out`**, loop with **`repeat`/`yoyo`**,
+An entrance can play as an exit with **`out`**, loop with **`repeat`/`yoyo`**,
 take a custom **`ease`**, or fan across a block's children with **`stagger`**;
 **`animate scroll`** hints the host to scrub the timeline on scroll. Timing is
 sequential by default, or absolute (`at`) / relative (`after`), with an optional

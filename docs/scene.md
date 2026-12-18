@@ -65,7 +65,7 @@ Library/bindings:
 | `canvas.w`, `canvas.h` | full page size in inches, margins and stroke padding included — the SVG root is exactly `w×96 × h×96` px |
 | `canvas.margin` | the `margin*` extension values per side, inches |
 | `canvas.origin` | `[ox, oy]`: where the pic origin `(0,0)` sits, measured from the canvas **lower-left** corner |
-| `rescale` | the uniform factor the whole-picture rescale (`.PS <width> [<height>]`, then the `maxpswid`/`maxpsht` clamp) applied to the geometry; `1` when none acted. `vars` are **pre**-rescale (see the caveat below), so a consumer relating a variable to the geometry — metres per inch, say — multiplies by this |
+| `rescale` | the uniform factor the whole-picture rescale (`.PS <width> [<height>]`, then the `maxpswid`/`maxpsht` clamp) applied to the geometry; `1` when none acted. `vars` are **pre**-rescale (see the caveat below), so a consumer multiplies an authored length by this to get a scene length, and divides by it a quantity given *per authored inch* (`geo_scale`, metres per inch) |
 | `source` | the input's base name, when the caller provided one (the CLI does); absent otherwise |
 | `vars` | the **top-level** variable table: every user variable and every pic built-in (by its pic name: `boxwid`, `scale`, …) with its **final** value, full `f64` precision. A variable created by `=` inside `[ … ]` is local to that block (as in dpic) and is not listed; `:=` inside a block onto an existing top-level variable updates it here; `if`/`for` bodies are not scopes (DECISIONS S14) |
 | `places` | the named places — every `Label: position` statement, one entry per evaluation (a loop body contributes one per iteration; a redefined label appears again), in evaluation order. `label` is the resolved key, subscripts included (`R[2]`); `at` is in scene units, the same frame as the items (block placement and the whole-picture rescale applied); `block`, when the statement ran inside `[ … ]`, is the enclosing block path as in items (the `--json` bundle's `places` carry the same `block`, DECISIONS S15); `span` is the label's source position. Empty array when the source defines none |
@@ -139,13 +139,17 @@ close. A path object is one of:
 { "closed": true, "points": [[x,y], ...] }
 ```
 
-- `cubics` is the exact segment list the SVG `d` attribute carries (splines use
-  dpic's classic / tensioned constructions; arcs are converted with ≤ 90°
-  segments) — round-tripping through the scene→SVG mapping reproduces the
-  official `d` to serializer precision.
+- For a spline, `cubics` is the exact segment list the SVG `d` attribute
+  carries (dpic's classic / tensioned constructions) — round-tripping through
+  the scene→SVG mapping reproduces the official `d` to serializer precision.
+  An arc, which the SVG writes as an elliptical `A` command, comes as cubic
+  segments of at most 90° each: an approximation (about 2.7e-4 of the radius),
+  not the arc's own parameters.
 - With `--flatten <tol>` every `cubics` path is delivered as a `points`
-  polyline instead, adaptively subdivided so the polyline stays within `tol`
-  inches of the curve.
+  polyline instead, adaptively subdivided to stay within `tol` inches of the
+  curve — up to 12 halvings per cubic and a budget of 1 000 000 points per
+  scene; past the budget the rest is delivered coarser, with a
+  `scene_unsupported` warning.
 - In the rare combination *open fill + arrowheads* (the stroke is trimmed, the
   filled area is not) an item additionally carries `fillPaths` /
   `fillPoints` with the untrimmed outline; otherwise the fill uses the same
@@ -225,8 +229,9 @@ Text stays text. Each line of an item's `text` array:
   neither key.
 
 - `at` is the line's **baseline anchor point** — exactly the point the SVG
-  backend places the glyph run at (pre-flip), so an SVG-like consumer needs no
-  font metrics at all: put the baseline at `at`, justify per the `anchor`'s
+  backend places the glyph run at (pre-flip; a typeset math line is the
+  exception, see below), so an SVG-like consumer needs no font metrics at
+  all: put the baseline at `at`, justify per the `anchor`'s
   horizontal component. `anchor` is the pic compass of the justification —
   `c n s e w ne nw se sw` (`w` = the text extends right of the reference,
   `s` = it sits above it, …): semantic information for consumers like TikZ
@@ -256,6 +261,10 @@ Text stays text. Each line of an item's `text` array:
   applied about the line's baseline anchor point (see below).
 - Math lines (`texlabels`) carry the original literal in `text` plus
   `"math": {"width", "height", "depth"}` (inches, ink box about the baseline).
+  Their `at` is still the classic baseline of the line; the SVG backend
+  places the fragment by its ink box instead (centred on the text's visual
+  centre, or clear of the reference for `above`/`below`), so `at` alone does
+  not reproduce the SVG placement of a math line.
   Their glyphs are **not** in the scene unless the `outline` option is set, in
   which case `"outline"` holds the self-contained `<svg>` glyph fragment the
   SVG backend embeds. Without `outline`, a math line raises
@@ -323,9 +332,10 @@ pin the real ones.)
   version is not emitted anymore (the version field is how consumers detect it).
 - The emitter never relies on key order; consumers must not either.
 - Enforcement: `crates/core` carries a field-manifest test — the set of key
-  names emitted over a corpus-wide sweep is compared against a committed
-  golden list, so a silent rename/removal fails CI until the golden file *and*
-  the version are updated together.
+  names emitted by one mixed-feature picture is compared against an expected
+  list, so a silent rename/removal fails CI until the list is updated; the
+  version bump that goes with it is this policy, not something the test
+  can force.
 - The machine-readable contract is [`docs/scene.schema.json`](scene.schema.json)
   (JSON Schema 2020-12); a test validates every corpus scene against it.
 - Additive history within version 1: **0.13.0** added the top-level `places`

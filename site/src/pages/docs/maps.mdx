@@ -51,7 +51,7 @@ rpic --geojson callout.pic > callout.geojson
     "properties": { "geopic:schema": 1, "geopic:id": "s0", "geopic:kind": "dot",
                     "geopic:placement": "screen", "fill": "#000000", "…": "…" } },
   { "type": "Feature",
-    "geometry": { "type": "Polygon", "coordinates": [[[-34.868, -8.0616], "…"]] },
+    "geometry": { "type": "Polygon", "coordinates": [[[-34.8684, -8.0607], "…"]] },
     "properties": { "geopic:kind": "box", "title": "Marco Zero\nRecife",
                     "fill": "#f2f2f2", "stroke": "#000000", "stroke-width": 0.8,
                     "geopic:label": "B", "geopic:class": "screen",
@@ -65,8 +65,8 @@ rpic --geojson callout.pic > callout.geojson
 
 ## Try it live
 
-Edit the source below: the SVG and the map follow every keystroke. Nothing
-leaves your browser — the drawing is compiled and georeferenced on the page by
+Edit the source below: the SVG and the map follow every keystroke. Your source
+never leaves your browser (the map tiles come from OpenFreeMap) — the drawing is compiled and georeferenced on the page by
 the same engine as the CLI, through the npm package's geo build (a 665 KB
 WebAssembly module, fetched only once you scroll here or click into the
 editor). Pick another example, switch the projection frame, or break the
@@ -82,7 +82,7 @@ least-squares fit with the residual reported).
 
 <PicFigure src="examples/geo/arrow-between-features.pic" caption="examples/geo/arrow-between-features.pic — Recife_lon/_lat and Olinda_lon/_lat are control points." />
 
-<GeoMap src="examples/geo/arrow-between-features.pic" caption="The arrow is a 62-vertex geodesic of 6.3 km between the two control points; labels are symbol layers from geopic:text." />
+<GeoMap src="examples/geo/arrow-between-features.pic" caption="The arrow spans 6.3 km between the two control points: a 62-vertex geodesic shaft and a separate arrowhead; labels are symbol layers from geopic:text." />
 
 ## Geodesic geometry
 

@@ -35,6 +35,14 @@ that dpic renders now agree with it (98 in 0.20.0), and 115 compile.
   reference as one written `above` sits over it — it hung a text height
   lower. Axis ticks and element labels of the figures move up to where
   LaTeX sets them. The page of a free TeX text follows the same rule.
+- `same` puts back the arrowheads of the previous line or spline where it
+  is written, as dpic does: a head written before it is replaced
+  (`line <- same` after `line ->` has its head at the end; after a plain
+  `line` it has none), one written after it stands.
+- A line of TeX runs to the end of the line as written, after a `;` too:
+  in `box; \it x; circle` only the box is pic.
+- `examples/ease-gallery.pic` plotted `expo` and `elastic` with `exp`, which
+  is base 10 in pic; it uses `expe` now.
 - `rpic --help` lists `--include` and `--define`, the long forms of `-I`
   and `-D`, and says what `--allow-sh` covers.
 - In a string a backslash escapes only the quote: `"a\\"b"` is `a\"b`.

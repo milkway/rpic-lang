@@ -13,7 +13,8 @@ fix, and deliver the source with its SVG/PNG. The source is the artifact: it dif
 it is reproducible, and a reader can edit it without a drawing tool.
 
 pic is Brian Kernighan's picture language (1982); rpic is a Rust reimplementation
-compatible with dpic (Dwight Aplevich) and pikchr (D. Richard Hipp), with opt-in
+that follows dpic (Dwight Aplevich), takes selected ideas from pikchr (D. Richard
+Hipp), and adds opt-in
 extensions (colour literals, fonts, layers, maps, animation). Docs: https://rpic.dev.
 
 ## 1. Decide before drawing
@@ -42,7 +43,7 @@ cover a construct.
 ## 2. Write the source
 
 Start from the nearest recipe. Keep the grammar, replace the content (this one uses
-the theme's macros, so it renders with `--theme light`):
+the theme's macros, so it renders with `scripts/render.sh … --theme light`):
 
 ```pic theme=light
 margin = 0.15

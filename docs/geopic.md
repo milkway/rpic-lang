@@ -120,7 +120,7 @@ multiplied beyond the budget).
 
 | Scene kind | Geometry | Notes |
 |---|---|---|
-| `box` | `Polygon` | corner radius honoured (8 segments per corner) |
+| `box` | `Polygon` | corner radius honoured (each corner a quarter of the ring count a circle of that radius gets, at least 8 segments) |
 | `circle`, `ellipse` | `Polygon` | |
 | `line`, `arrow` | `LineString`; `Polygon` when `closed` | arrowheads are **separate** features, `geopic:kind = "arrowhead"`, same `geopic:id`; filled heads are polygons in the stroke color, open heads line strings. An **open stroke with a fill** (the SVG paints the implicitly closed area) yields an extra `Polygon` with `geopic:role = "fill"` — from the scene's untrimmed `fillPoints`/`fillPaths` when present — and the LineString keeps the stroke properties only |
 | `spline`, `arc`, `brace` | `LineString`; `Polygon` when the path is closed | one feature per path (`geopic:part` when more than one) |
@@ -138,7 +138,7 @@ simplestyle-spec keys, then the `geopic:` namespace:
 
 | Property | Source |
 |---|---|
-| `stroke`, `stroke-width` | `stroke.color` (hex), `stroke.width` (points) |
+| `stroke`, `stroke-width` | `stroke.color` (hex; a colour the scene could not reduce to hex is passed as written, with the scene's `scene_unsupported` warning), `stroke.width` (points) |
 | `fill` | `fill.color`; for a gradient, the first stop's color (warning `unsupported_style`) |
 | `stroke-opacity`, `fill-opacity` | the item's `opacity` |
 | `title` | the item's **visible** text lines joined by `\n` (blank lines of the stack left out — a popup has no use for them) |
@@ -339,7 +339,7 @@ foreign member and the features' `geopic:font_size`. The zero-dependency JS
 module `@strategicprojects/rpic/maplibre` also carries a port of the same
 function (`layers(fc, { textScale })`, and `sizing`), used when no engine
 output is at hand; a test pins it to the engine at scales 1 and 1.5. The snapshots in `examples/geo/maplibre/*.layers.json` (the
-four examples, the callout under `mercator`, an empty collection) are the
+five examples, the callout under `mercator`, an empty collection) are the
 layer specs the rpic.dev maps drew before the styling moved here, and every
 implementation is checked against them.
 

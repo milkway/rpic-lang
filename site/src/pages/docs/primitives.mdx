@@ -35,8 +35,9 @@ ellipse "ellipse" wid 0.9 ht 0.55
 
 ## Open objects
 
-`line`, `arrow`, `spline` and `arc` are *open*: they are paths. A path can
-have several segments chained with `then`, and arrowheads at either end.
+`line`, `arrow`, `spline` and `arc` are *open*: they are paths. A line,
+arrow or spline can have several segments chained with `then` (an arc is one
+arc: write one statement for each), and all four take arrowheads at either end.
 
 <PicExample code={`.PS
 line right 0.7 then up 0.4 then right 0.7

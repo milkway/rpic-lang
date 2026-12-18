@@ -2220,18 +2220,27 @@ impl State {
     }
 
     fn arrows_of(&self, obj: &Object, default_end: bool) -> Arrowheads {
+        // In the order written: `same` puts back the heads of the previous
+        // line (none, if it had none), so a head written before it is
+        // replaced and one written after it stands (dpic).
         let mut found = None;
         for a in &obj.attrs {
-            if let Attr::Arrowhead(h, _) = a {
-                found = Some(match h {
-                    token::Arrow::Left => Arrowheads::Start,
-                    token::Arrow::Right => Arrowheads::End,
-                    token::Arrow::Double => Arrowheads::Both,
-                });
+            match a {
+                Attr::Arrowhead(h, _) => {
+                    found = Some(match h {
+                        token::Arrow::Left => Arrowheads::Start,
+                        token::Arrow::Right => Arrowheads::End,
+                        token::Arrow::Double => Arrowheads::Both,
+                    });
+                }
+                Attr::Same => {
+                    if let Some(prev) = self.same_arrows(obj) {
+                        found = Some(prev);
+                    }
+                }
+                _ => {}
             }
         }
-        // `same`: the heads of the previous line, spline or arc (dpic)
-        let found = found.or_else(|| self.same_arrows(obj));
         found.unwrap_or(if default_end {
             Arrowheads::End
         } else {
@@ -2240,24 +2249,27 @@ impl State {
     }
 
     fn same_arrows(&self, obj: &Object) -> Option<Arrowheads> {
-        if !obj.attrs.iter().any(|a| matches!(a, Attr::Same)) {
-            return None;
-        }
         let ObjectKind::Primitive(p) = &obj.kind else {
             return None;
         };
-        // lines only: dpic gives `arc same` and `spline same` no heads
-        if !matches!(p, Prim::Line | Prim::Arrow) {
-            return None;
-        }
-        let arrow = matches!(p, Prim::Arrow);
-        let pl = self
-            .placed
-            .iter()
-            .rev()
-            .find(|pl| pl.kind == PKind::Line && pl.arrow == arrow)?;
+        // lines and splines: dpic gives `arc same` no heads
+        let pl = match p {
+            Prim::Line | Prim::Arrow => {
+                let arrow = matches!(p, Prim::Arrow);
+                self.placed
+                    .iter()
+                    .rev()
+                    .find(|pl| pl.kind == PKind::Line && pl.arrow == arrow)?
+            }
+            Prim::Spline => self
+                .placed
+                .iter()
+                .rev()
+                .find(|pl| pl.kind == PKind::Spline)?,
+            _ => return None,
+        };
         match self.shapes.get(pl.shape?)? {
-            Shape::Path { arrows, .. } => Some(*arrows).filter(|a| *a != Arrowheads::None),
+            Shape::Path { arrows, .. } | Shape::Spline { arrows, .. } => Some(*arrows),
             _ => None,
         }
     }

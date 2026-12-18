@@ -27,7 +27,7 @@ The scene describes **what would be drawn**, never how to paint it:
   on arcs) come as **cubic Béziers**; `--flatten` delivers polylines instead.
 - **Style as descriptors** — `stroke {color, width, dash}`, `fill
   {color | gradient | hatch}`, `opacity` — with every color resolved to
-  `#rrggbb`.
+  `#rrggbb` (one that cannot be is passed as written, with a warning).
 - **Text as text**: the string, a baseline anchor point, a pic compass
   anchor, and a resolved font descriptor. No glyph paths unless you ask
   (`--outline`, for typeset math).
@@ -107,8 +107,8 @@ char *json = rpic_scene_json(src, NULL, /*flatten*/ 0.0);
 rpic_free_string(json);
 ```
 
-(R gets `rpic_scene()` at its next engine bump — rpic-r pins the published
-crates.io core.)
+(In R, `rpic_scene()` of the [rpic package](https://github.com/milkway/rpic-r)
+returns the same scene.)
 
 ## Drawing from a scene
 

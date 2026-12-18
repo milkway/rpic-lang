@@ -12,8 +12,8 @@ import Callout from '../../../components/Callout.astro';
 call labels whatever the body *starts* with: `Z: twob()` with
 `define twob { box; box }` names the first box — and rpic keeps that, as
 dpic does. A **flat** macro, one that starts with assignments and then
-draws several objects (every two-terminal element of the circuit library
-is one), could not be labelled at all: `R1: resistor(A,B)` read as
+draws several objects (most two-terminal elements of the circuit library
+are), could not be labelled at all: `R1: resistor(A,B)` read as
 `R1: rsx = A.x; …`, a syntax error.
 
 rpic gives such a label to the **group of objects the call draws**, as if

@@ -1196,7 +1196,9 @@ fn standalone_text_bounds(at: Point, text: &[TextLine], w: f64, h: f64) -> Bbox 
     let explicit_w = w.abs() > 1e-12;
     let half_w = w.abs() / 2.0;
     let v = stack_divisor(text);
-    let lineskip = if h.abs() > 1e-12 && v.abs() > 1e-12 {
+    // the line skip `standalone_text` draws with: a text of no height
+    // (`ht 0`) stacks its lines on one grid row
+    let lineskip = if v.abs() > 1e-12 {
         h / v
     } else {
         FONT_PT / 72.0
@@ -2715,7 +2717,7 @@ mod tests {
 
         // free text below is on its own page: the page box follows the
         // same rule as the drawing
-        for word in ["above", "below", ""] {
+        for word in ["above", "below", "", "below ht 0", "above ht 0"] {
             let s = svg(&format!("texlabels = 1\n\"$x$\" {word}"));
             let at = s.find("<svg x=\"").unwrap();
             let y = s[at..].split("y=\"").nth(1).unwrap();
