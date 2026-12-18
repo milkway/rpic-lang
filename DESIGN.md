@@ -32,9 +32,9 @@ as animation metadata or native SVG/PNG/PDF output, should stay additive and
 should not change the meaning of classic pic input. The current command and
 backend-compatibility audit lives in
 [`docs/dpic-compat-audit.md`](docs/dpic-compat-audit.md), including the raw
-backend policy: dpic's `command`/`sh` directives are tolerated as silent
-no-ops — `sh` is never executed and `command` text is never injected into the
-output.
+backend policy: dpic's `command`/`sh` directives are skipped by default and
+reported in a note — `sh` runs and `command` text reaches the output only
+when the caller says the source is trusted (`--allow-sh`, `--raw-output`).
 
 Pikchr is treated as a modern pic-family design reference, not as the oracle for
 classic semantics. Features inspired by Pikchr must be explicit rpic extensions:

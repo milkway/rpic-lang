@@ -608,11 +608,12 @@ fn print_help() {
          \x20                   a relative FILE resolves against the input file's directory, like `copy`)\n    \
          --m4                expand the source with m4 (built in, GNU m4 compatible) before pic;\n    \
          \x20                   implied by a source named *.m4. Files before the last are read first\n    \
-         -I DIR              m4: a directory `include` searches (repeatable; M4PATH adds more)\n    \
-         -D NAME[=VALUE]     m4: define a macro (repeatable)\n    \
+         -I, --include DIR   m4: a directory `include` searches (repeatable; M4PATH adds more)\n    \
+         -D, --define NAME[=VALUE]  m4: define a macro (repeatable)\n    \
          --m4-expand         print the pic text m4 produces, and stop\n    \
-         --allow-sh          run `sh` directives with the system shell (off by default: only for\n    \
-         \x20                   a source you trust)\n    \
+         --allow-sh          run `sh` (statement or `( sh … )` expression) with the system shell, and let a `copy`\n    \
+         \x20                   wait for a file they write (off by default: only for a source\n    \
+         \x20                   you trust)\n    \
          --raw-output        copy `command` text into the SVG as written (off by\n    \
          \x20                   default: only for a source you trust)\n    \
          -o, --output FILE   write to FILE (default: stdout)\n    \

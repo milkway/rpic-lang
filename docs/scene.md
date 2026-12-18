@@ -283,34 +283,35 @@ C: circle rad 0.18 at B.e + (0.8, 0) dashed
 ```json
 {
   "scene": 1, "units": "in", "y_up": true,
-  "canvas": { "w": 1.993, "h": 0.511,
+  "canvas": { "w": 1.38, "h": 0.393,
               "margin": {"top":0,"right":0,"bottom":0,"left":0},
-              "origin": [0.571, 0.267] },
+              "origin": [0.011, 0.208] },
   "rescale": 1,
   "vars": { "geo_lon": -34.8811, "boxwid": 0.75, "boxht": 0.5, "...": 0 },
   "places": [],
   "items": [
     { "id": "s0", "kind": "box", "z": 0, "label": "B",
-      "at": [0, 0], "w": 0.357, "h": 0.218,
+      "at": [0.183, 0], "w": 0.367, "h": 0.234,
       "fill": { "color": "#90ee90" },
       "stroke": { "color": "#000000", "width": 0.8 },
-      "text": [ { "text": "hub", "at": [0, -0.0504], "anchor": "c",
+      "text": [ { "text": "hub", "at": [0.183, -0.0504], "anchor": "c",
                   "font": { "size": 11 }, "row": 0 } ],
-      "text_center": [0, 0], "text_rows": 1 },
+      "text_center": [0.183, 0], "text_rows": 1 },
     { "id": "s1", "kind": "arrow", "z": 1,
-      "points": [[0.178, 0], [0.693, 0]],
+      "points": [[0.367, 0], [0.944, 0]],
       "stroke": { "color": "#000000", "width": 0.8 },
       "heads": [ { "at": "end", "filled": true,
-                   "points": [[0.678,0.025],[0.778,0],[0.678,-0.025]] } ] },
+                   "points": [[0.867,-0.025],[0.967,0],[0.867,0.025]] } ] },
     { "id": "s2", "kind": "circle", "z": 2, "label": "C",
-      "at": [0.978, 0], "r": 0.18,
+      "at": [1.167, 0], "r": 0.18,
       "stroke": { "color": "#000000", "width": 0.8,
                   "dash": { "kind": "dashed", "len": 0.05 } } }
   ]
 }
 ```
 
-(Numbers illustrative; the committed tests pin the real ones.)
+(Numbers rounded to three decimals, `span` keys left out; the committed tests
+pin the real ones.)
 
 ## 7. Versioning and compatibility policy
 

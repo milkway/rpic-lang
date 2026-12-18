@@ -1229,7 +1229,8 @@ fn standalone_text_bounds(at: Point, text: &[TextLine], w: f64, h: f64) -> Bbox 
             let half = (m.height + m.depth) / 2.0;
             let ink_center = match line.valign {
                 1 => baseline_y + just_offset + half,
-                -1 => baseline_y - just_offset - half,
+                // below mirrors above about the visual centre (see `text`)
+                -1 => baseline_y + xheight / 2.0 - line.text_offset - half,
                 _ => baseline_y + xheight / 2.0,
             };
             bb.add(Point::new(min_x, ink_center - half));
@@ -1296,7 +1297,8 @@ fn attached_text_bounds(center: Point, text: &[TextLine]) -> Bbox {
             let just_offset = xheight / 2.0 + line.text_offset;
             let ink_center = match line.valign {
                 1 => baseline_y + just_offset + half,
-                -1 => baseline_y - just_offset - half,
+                // below mirrors above about the visual centre (see `text`)
+                -1 => baseline_y + xheight / 2.0 - line.text_offset - half,
                 _ => baseline_y + xheight / 2.0,
             };
             bb.add(Point::new(min_x, ink_center - half));
@@ -2710,6 +2712,23 @@ mod tests {
             (above_gap - below_gap).abs() < 1e-3,
             "{above_gap} {below_gap}"
         );
+
+        // free text below is on its own page: the page box follows the
+        // same rule as the drawing
+        for word in ["above", "below", ""] {
+            let s = svg(&format!("texlabels = 1\n\"$x$\" {word}"));
+            let at = s.find("<svg x=\"").unwrap();
+            let y = s[at..].split("y=\"").nth(1).unwrap();
+            let top: f64 = y[..y.find('"').unwrap()].parse().unwrap();
+            let vb = s.split("viewBox=\"0 0 ").nth(1).unwrap();
+            let ht: f64 = vb[..vb.find('"').unwrap()]
+                .split(' ')
+                .nth(1)
+                .unwrap()
+                .parse()
+                .unwrap();
+            assert!(top >= 0.0 && top + tall <= ht + 1e-6, "{word}: {top} {ht}");
+        }
 
         // classic output is untouched: no nested svg without texlabels
         let plain = svg("box \"$x$\" wid 1 ht 1");
