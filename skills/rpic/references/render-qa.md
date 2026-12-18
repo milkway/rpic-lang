@@ -36,7 +36,7 @@ them with `kind` (`invalid_color`, `ignored_attribute`, `unsupported_style`, …
 |---|---|
 | Label clipped at the page edge | `margin = 0.15` (or `leftmargin`/`topmargin`…) |
 | Text wider than its box | `box "…" fit`, or widen `wid`; `small` for sublabels |
-| Label sits on the arrow | place it beside the segment: (`0.5 between A.e and B.w) + (0, 0.12)` |
+| Label sits on the arrow | place it beside the segment: `(0.5 between A.e and B.w) + (0, 0.12)` |
 | Arrow enters the box body | aim at a corner: `from A.e to B.w`, not `from A to B` (or `chop`) |
 | Diagonal connector | route orthogonally: `from A.e to (B, A.e) then to B.n` |
 | Two arrows share an attach point | offset: `A.e + (0, 0.1)` and `A.e - (0, 0.1)` |
@@ -63,7 +63,7 @@ sheet.save(sys.argv[1])
 ## Other outputs
 
 - `rpic --pdf -o f.pdf f.pic` — vector PDF (fonts embedded).
-- `rpic --html -o page.html f.pic` — self-contained page that plays `animate` timelines.
+- `rpic --html -o page.html f.pic` — one HTML page that plays `animate` timelines (GSAP comes from a CDN).
 - `rpic --json=all` / `--scene` — the resolved draw list as JSON for other backends.
 - `rpic --geojson` — see `maps.md`.
 - Open in the Studio to iterate visually: paste the source at https://studio.rpic.dev

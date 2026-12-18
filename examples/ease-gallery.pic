@@ -52,7 +52,7 @@ for i=0 to n-1 do { t=i/n; s=(i+1)/n
 
 ox = 1*(u+gx);  frame(ox,oy)
 for i=0 to n-1 do { t=i/n; s=(i+1)/n
-  a=1-exp(-10*t*ln2); b=1-exp(-10*s*ln2)
+  a=1-expe(-10*t*ln2); b=1-expe(-10*s*ln2)
   line from (ox+u*t,oy+u*a) to (ox+u*s,oy+u*b) thick 1.6 colored acc }
 "expo.out" at (ox+u/2, oy-0.2)
 
@@ -74,8 +74,8 @@ for i=0 to n-1 do { t=i/n; s=(i+1)/n
 p = 0.3
 ox = 1*(u+gx);  frame(ox,oy)
 for i=0 to n-1 do { t=i/n; s=(i+1)/n
-  a=exp(-10*t*ln2)*sin((t-p/4)*2*pi/p)+1
-  b=exp(-10*s*ln2)*sin((s-p/4)*2*pi/p)+1
+  a=expe(-10*t*ln2)*sin((t-p/4)*2*pi/p)+1
+  b=expe(-10*s*ln2)*sin((s-p/4)*2*pi/p)+1
   line from (ox+u*t,oy+u*a) to (ox+u*s,oy+u*b) thick 1.6 colored acc }
 "elastic.out" at (ox+u/2, oy-0.2)
 

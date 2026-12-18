@@ -58,7 +58,8 @@ single producer to be faithful to: `svg::to_svg`.
 Nowhere in the IR: `s<N>` is simply **the index into `Drawing::shapes`**,
 stamped by the SVG render loop as `<g id="s{i}">`. Every shape gets a group,
 including invisible ones (`move`, `invis` spines) — `objects_json` reports
-`bbox: null` for those but the group exists. The animation manifest
+`bbox: null` for an undrawn outline without a fill (a `move` keeps the box of
+its path) but the group exists. The animation manifest
 (`"id":"s0"`), `interactions`, and `objects` all use the same convention, and
 `behind` deliberately reorders *emission* without renumbering (ids stay stable;
 tested by `behind_sets_render_layer_without_changing_shape_indices`).

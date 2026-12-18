@@ -11,8 +11,9 @@ import Callout from '../../../components/Callout.astro';
 **rpic extension.** `link` makes an object a hyperlink: its SVG shape group
 is wrapped in `<a href="…">`, so clicking the shape — label included —
 navigates to the URL. No JavaScript, no host wiring: it's native SVG, and it
-works wherever the SVG is a real document (inline-embedded, `<img src>`, or
-opened directly).
+works wherever the SVG is a live document (inline-embedded, in an `<object>`,
+or opened directly). In an `<img>` a browser shows the picture and follows
+no link.
 
 Two forms write to the same hook — and since **this page is a host
 document**, these are live links (click them!):

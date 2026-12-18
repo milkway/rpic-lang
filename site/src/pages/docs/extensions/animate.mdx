@@ -149,11 +149,11 @@ may appear in any order.
 | `from` *dir* | `from left` | entry direction (`up`/`down`/`left`/`right`) — required by `slide`, ignored elsewhere |
 | `by` *word*\|*char*\|*"chars"* | `by word`, `by "01"` | `type` reveal granularity (default `char`), or a `scramble` charset; ignored on other effects |
 | `wiggles` *n* | `wiggles 6` | oscillation count for `wiggle` (default 6), ignored elsewhere |
-| `out` | `out` | play the effect as an **exit** (reverse) instead of an entrance |
+| `out` | `out` | play an entrance as an **exit** (reverse); the player does not act on it for `move`, `highlight`, `morph` and `wiggle` |
 | `stagger` *expr* | `stagger 0.12` | on a block target, fan the effect across its children, `d`s apart |
 | `for` *expr* | `for 0.4` | duration in seconds (default `0.6`) |
 | `at` *expr* | `at 1.5` | start at an absolute time |
-| `after` *place* | `after 1st arrow` | start when that object's animation ends |
+| `after` *place* | `after 1st arrow` | start when that object's animation ends (its first pass, if it repeats) |
 | `delay` *expr* | `delay 0.3` | offset added on top of the computed start |
 | `repeat` *expr* | `repeat 2` | replay count; `-1` loops forever, `0`/absent plays once |
 | `yoyo` | `yoyo` | reverse direction on each repeat (needs `repeat`) |
@@ -179,10 +179,11 @@ drawn shape; animating a bare point (a name with no geometry) is an error.
 | `wiggle` | a quick oscillating shake that returns to rest — "look here" emphasis (`wiggles <n>`) | CustomWiggle |
 
 Any other effect string is accepted by the parser but flagged with an
-`unknown_animation_effect` warning in the `--json` bundle — it renders nothing.
+`unknown_animation_effect` warning in the `--json` bundle — the bundled player
+fades such an object in.
 
 <Callout type="warn" title="move, morph and scramble need GSAP plugins registered">
-  `rpic` only emits **metadata** — the browser player does the animating. Three
+  `rpic` only emits **metadata** — the browser player does the animating. Four
   effects lean on optional [GSAP](https://gsap.com) plugins that you must
   **register before playing the timeline**:
 
@@ -219,7 +220,9 @@ Every animation resolves to an absolute `start` and `duration` in seconds.
 There are four ways to place one on the timeline:
 
 1. **Sequential (default).** With no `at`/`after`, an animation begins when the
-   *previously declared* one ends — animations cascade in source order.
+   *previously declared* one ends — animations cascade in source order. (A
+   `repeat` does not push what follows: the end counted is that of the first
+   pass.)
 2. **`after` *place*** — begin when a specific named object's animation ends.
    This lets you branch instead of running one straight chain.
 3. **`at` *t*** — pin to an absolute second (run things in parallel, or line up
@@ -351,10 +354,10 @@ for the selected combination — copy it and render it yourself.
 
 Words only go so far — here is each family's `.out` curve, plotting input time
 (x, 0 → 1) against eased progress (y, 0 → 1). The dashed diagonal is the linear
-(no-ease) reference; `back`/`elastic`/`bounce` overshoot past the top of the
-cell on purpose. This whole figure is **itself drawn by rpic** — the source
+(no-ease) reference; `back` and `elastic` overshoot past the top of the
+cell on purpose; `bounce` reaches the top and rebounds below it. This whole figure is **itself drawn by rpic** — the source
 samples every ease formula in a `for` loop, so it's a working demo of the
-engine's own maths (`sin`/`exp`/`sqrt`/`^`, `if`/`else` for the piecewise
+engine's own maths (`sin`/`expe`/`sqrt`/`^`, `if`/`else` for the piecewise
 `bounce`). Copy it and plot the `.in` or `.inOut` variants to compare.
 
 <PicFigure src="examples/ease-gallery.pic" caption="The nine ease families' .out curves, each sampled and plotted by rpic — examples/ease-gallery.pic" />
@@ -391,7 +394,7 @@ And the same eases as **motion** — a live "ease visualiser" like
 Six dots cover an identical track in the same time, differing only in `ease`, so
 you compare them side by side (hit ▶ replay): `none` marches at a constant rate,
 `power2.out`/`expo.out` shoot ahead then coast in, `back`/`elastic` overshoot and
-spring back, `bounce.out` overshoots the end and settles — exactly the curves
+spring back, `bounce.out` reaches the end and rebounds, each time less — exactly the curves
 above, in motion. Each dot rides `move` along its track with `repeat -1 yoyo`,
 so they loop forever.
 
@@ -464,6 +467,7 @@ By default `draw` traces the whole stroke, `0 → 100%`. Two optional clauses �
 of the stroke (`60%`, or the bare fraction `0.6`):
 
 ```pic
+P: line right 2
 animate P with "draw"                 # unchanged: 0% → 100%
 animate P with "draw" to 60%          # trace only the first 60%
 animate P with "draw" from 40% to 60% # reveal just the 40%–60% window
@@ -641,8 +645,10 @@ warning (the single object still animates).
 
 `slide` enters an object by translating it in from a compass direction —
 `from up`, `down`, `left`, or `right` — offset by its own size so it clears its
-slot. The `out` modifier is orthogonal: it turns **any** effect into an exit,
-reversing the tween (fade away, pop out, retract a `draw`, slide off). Together
+slot. The `out` modifier is orthogonal: it turns an entrance into an exit,
+reversing the tween (fade away, pop out, retract a `draw`, slide off; `type`
+and `scramble` too). `move`, `highlight`, `morph` and `wiggle` play the same
+with or without it. Together
 they let a diagram tell a two-beat story — build up, then tear down.
 
 <AnimatedPic code={`.PS
@@ -669,7 +675,7 @@ animate S with "fade" out for 0.5 after S delay 0.6
 effect is ignored with a `from_without_slide` warning. `out` rides the manifest
 as `"out":true`, and `slide`'s direction as `"from":"left"` — both only when set.
 
-A control loop drawing itself, wires first:
+A control loop drawing itself, wire by wire:
 
 <AnimatedPic code={String.raw`.PS
 texlabels = 1; margin = 0.12
@@ -744,6 +750,7 @@ Because dragging is interaction, not an authored, play-on-load effect, it is its
 own directive rather than an `animate … with` effect.
 
 ```pic
+B: box wid 3 ht 2; N: dot at B
 draggable N                 # N can be dragged
 draggable N inertia         # …and thrown, with momentum
 draggable N bounds B        # constrain to another object's box

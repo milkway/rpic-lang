@@ -59,7 +59,9 @@ were rewritten with rpic's font attributes (`{\small …}` → `small`,
 
 - The **27 primitive figures** were checked one by one against `Figuras.pdf`
   and against the same source run through `m4 svg.m4 … | dpic -v`: same
-  geometry, without the colours.
+  geometry, without the colours. Six of them (`fig04`, `fig38`, `fig40`–`fig43`)
+  now carry rpic font words (`small`, `fontsize`, `mono`) that dpic rejects:
+  take those out to run the comparison again.
 - The **21 element figures** have the geometry dpic draws from the same
   expansion, compared side by side for every figure (#488). Labels differ
   from dpic's SVG on purpose: dpic shows the TeX source, rpic typesets it.

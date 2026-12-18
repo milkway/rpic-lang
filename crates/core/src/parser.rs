@@ -2279,7 +2279,20 @@ impl Parser {
             // (pic proper uses `#`). `%` is never valid at statement start, so
             // skip the line as a no-op.
             StmtForm::Comment => {
-                while !self.at(&Token::Newline) && !self.at(&Token::Eof) {
+                // to the end of the line as written: a `;` in it separates
+                // nothing (dpic copies the whole line out unread)
+                let here = (self.toks[self.idx].line, self.toks[self.idx].file.clone());
+                loop {
+                    while !self.at(&Token::Newline) && !self.at(&Token::Eof) {
+                        self.bump();
+                    }
+                    let same_line = self.toks.get(self.idx + 1).is_some_and(|n| {
+                        !matches!(n.tok, Token::Newline | Token::Eof)
+                            && (n.line, &n.file) == (here.0, &here.1)
+                    });
+                    if !self.at(&Token::Newline) || !same_line {
+                        break;
+                    }
                     self.bump();
                 }
                 Ok(Stmt::Group(Vec::new()))

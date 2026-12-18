@@ -30,7 +30,7 @@ Input:
 
 ```pic
 .PS
-copy "/private/tmp/dpic-2025.08.01/examples/sources/dpictools.pic"
+copy "dpictools.pic"
 circle shaded rgbstring(1,0.84,0) outlined "black"
 .PE
 ```
@@ -162,8 +162,8 @@ Left as they are, on purpose or for later:
 
 Ten Circuit_macros examples stopped in the parser or the evaluator
 (`Buttons`, `Consumption`, `EVplugs`, `Heathkit`, `Loglog`, `Mixer`,
-`Plate`, `ex09`, `rotatetext`, `worm`) and two drew differently (`Plate`,
-`Csource`). Agreement on the Circuit_macros examples went from 98 to 110 of
+`Plate`, `ex09`, `rotatetext`, `worm`) and others drew differently
+(`Csource`, and `Plate` once it compiled). Agreement on the Circuit_macros examples went from 98 to 110 of
 111 — `Btree` is the one left, see above; 115 of the examples compile, `csc`
 with `--allow-sh`, since it runs awk and sed. The rules, each read from
 `dpic -v`:
@@ -172,7 +172,8 @@ with `--allow-sh`, since it runs awk and sed. The rules, each read from
   drawn `invis` takes its room (`box invis wid 2 ht 2; circle at last box`
   is a 2 in page), and so does the size a block declares
   (`[ … ] wid 2 ht 2`). The `bbox` of an object in `--json` stays `null`
-  for one that is not drawn.
+  for an outline that is not drawn and has no fill; a `move` keeps the box
+  of its path.
 - The box of an arc is exact: its ends and the points where it crosses an
   axis direction. rpic sampled thirteen points and a block holding an arc
   came out up to 1.5 % short (`arcs.pic`).
@@ -204,28 +205,34 @@ with `--allow-sh`, since it runs awk and sed. The rules, each read from
 - A line that begins with a backslash and a letter (`\sf`, `{\Huge` — the
   braces still open a group) is TeX, not pic, to its end: a `;` or a `~` in
   it means nothing. dpic copies the line to its output; rpic draws nothing
-  for it. The same after a `;` on a pic line (`box; \it x`).
+  for it. The same after a `;` on a pic line: in `box; \it x; circle` only
+  the box is pic.
 - Ordinals inside a block: `B. 2nd box`, `B.last []`, counted among the
   objects the block itself drew. A named position (`A: (2,3)`) is not an
   object for an ordinal, inside a block or outside: `1st ""` is the first
   string.
 - `same` takes how the previous object of the kind was drawn, not only its
   size: colours, thickness, dashes, `invis`, the corner radius of a box and
-  the arrowheads of a line. It stands where it is written: what comes
-  before it is replaced (`box thick 3 same` has the previous thickness),
-  what comes after decides (`box same dashed` is drawn, dashed, even after
-  an `invis` box).
+  the arrowheads of a line or spline. It stands where it is written: what
+  comes before it is replaced (`box thick 3 same` has the previous
+  thickness; `line <- same` after `line ->` has its head at the end, and
+  after a plain `line` has none), what comes after decides (`box same
+  dashed` is drawn, dashed, even after an `invis` box; `line same <-`).
+  An arc takes no heads from `same`.
   `arc same` with nothing else said is the previous arc itself, moved to
   start at the current position, and it leaves in the direction that one
   left in. With a radius, a sense or a direction of its own it is drawn
   anew, entered in the direction the previous one was entered in.
-  (`spline same`: dpic's own output is broken there; rpic copies the path
-  and the style.)
+  (`spline same`: dpic's own output is broken there; rpic draws a spline
+  over the previous one's end-to-end displacement, in its style — the
+  points in between are not copied.)
 - `arrow` and `line` are kinds of their own, for `same` and for ordinals:
   `last line` passes over an `arrow`, `last arrow` over a `line`, and a
-  `line ->` is a line. Where that leaves nothing to name — dpic stops with
-  "Enumerated or previous object not found" — rpic counts the two together,
-  as it did before.
+  `line ->` is a line. Where an ordinal then has nothing to name — dpic
+  stops with "Enumerated or previous object not found" — rpic counts the
+  two together, as it did before (`arrow; print last line.len`). `same`
+  has no such fallback: `line same` with no line before it is a default
+  line (dpic stops there too).
 
 ## Follow-up Candidates
 

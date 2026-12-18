@@ -37,7 +37,8 @@ arrow from A.start up 1.1 dashed
 `aligned` (pikchr's spelling) rotates a label to the **host segment's angle**
 automatically, so edge labels ride their line. It works on linear objects
 (line/arrow/spline) and normalizes the angle to keep the text upright — a
-leftward or downward segment reads horizontally, never upside down.
+leftward segment reads like a rightward one, never upside down, and a
+vertical segment gives vertical text.
 
 <PicExample code={`.PS
 margin = 0.12
@@ -83,7 +84,7 @@ circle shaded (accent + 0x60) rad 0.35 at last box.e + (0.9,0) "expr" italic
 
 Any **unknown colour name** — a typo (`"crimsom"`), a malformed hex
 (`"#12g456"`) — is flagged with an `invalid_color` warning in the `--json`
-bundle (with a "did you mean" suggestion), instead of silently rendering blank.
+bundle (with a "did you mean" suggestion when a known name is close), instead of silently rendering blank.
 The colour is still passed through unchanged, so the warning is advisory and
 never blocks rendering. Valid forms — the [CSS named
 colours](https://developer.mozilla.org/en-US/docs/Web/CSS/named-color), `#hex`,

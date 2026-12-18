@@ -103,8 +103,8 @@ evaluation order.
 
 ```pic
 .PS
-A: box shaded 0.8
-box shaded 0.95 behind A at A
+A: box fill 0.8
+box fill 0.95 behind A at A
 .PE
 ```
 
@@ -243,7 +243,8 @@ Rules:
 
 `animate` is an rpic-only extension that declares how objects enter the drawing.
 It is **metadata only**: the static SVG is byte-for-byte unchanged except for the
-stable per-shape ids (`s0`, `s1`, …) rpic already emits, and PNG/PDF/plain-SVG
+stable per-shape ids (`s0`, `s1`, …) rpic already emits — and, for the `type`
+effect, the label split into addressable `<tspan>`s — and PNG/PDF/plain-SVG
 consumers ignore it entirely. A thin web player drives a GSAP timeline against
 those ids; the `compile_json` bundle carries the timeline as a separate
 `animations` array.
@@ -281,12 +282,14 @@ animate B2 with "fade" after 1st arrow delay 0.2
   character, or `by word`, at a time — a typewriter; see below), `scramble`
   (decode-style reveal; see below), `wiggle` (attention shake; see below). Any
   other string is accepted but flagged with an `unknown_animation_effect`
-  warning and renders nothing.
+  warning; the bundled player fades such an object in.
 - **Direction / exit**: `slide` enters from a compass direction (`from
   up`/`down`/`left`/`right` — required; `from` elsewhere warns
-  `from_without_slide`). The `out` modifier reverses **any** effect into an exit
-  (fade away, pop out, retract a `draw`, slide off), for two-beat build-up /
-  tear-down. Both ride the manifest (`"out":true`, `"from":"left"`) only when set.
+  `from_without_slide`). The `out` modifier reverses an entrance into an exit
+  (fade away, pop out, retract a `draw`, slide off; `type` and `scramble`
+  too), for two-beat build-up / tear-down. The compiler accepts it on every
+  effect, but the player does not act on it for `move`, `highlight`, `morph`
+  and `wiggle`. Both ride the manifest (`"out":true`, `"from":"left"`) only when set.
 - **Partial draw** (`draw`): `from <p>` / `to <p>` narrow the trace to a
   sub-segment of the stroke, given as a fraction (`60%` or the bare `0.6`);
   absent ends default to 0 and 1. Each rides the manifest only when set
@@ -499,8 +502,9 @@ arrow right 2 "gradient ascent" rotated 20 above
 segment's angle — the pikchr spelling, reusing the `rotated` machinery. Only
 linear objects have a segment (line/arrow/spline/move); elsewhere it is inert.
 The angle is `atan2(end − start)`, normalized to keep the text upright (a
-leftward or downward segment reads horizontally, never upside down; a nearly
-horizontal segment leaves the label unrotated, byte-identical to a plain one).
+leftward segment reads like a rightward one, never upside down; a vertical
+segment gives vertical text; a nearly horizontal segment leaves the label
+unrotated, byte-identical to a plain one).
 
 ```pic
 arrow from (0,0) to (2,1) "gradient ascent" aligned above
@@ -630,9 +634,10 @@ Rules:
 - If a formula fails to parse, the label falls back to the literal text and
   a `print`-style diagnostic is emitted — a bad formula never fails the
   picture.
-- The wasm build ships without the math renderer (size budget): labels fall
-  back to literal there, with a diagnostic. Browser playgrounds can typeset
-  via host-page KaTeX instead (the class-hooks delegation pattern).
+- The default (lean) and geo wasm builds ship without the math renderer
+  (size budget): labels fall back to literal there, with a diagnostic. The
+  math build has it — in JS, `await ready(undefined, { math: true })` on the
+  first call.
 
 For classic sources you do not want to edit (e.g. an existing dpic corpus),
 the activation can also come from the invocation as a convenience

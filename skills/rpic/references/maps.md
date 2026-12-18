@@ -12,7 +12,7 @@ engine's `docs/geopic.md`.
 | `geo_lon`, `geo_lat` | where the pic origin `(0,0)` is |
 | `geo_scale` | **metres per inch** of the drawing (default 100) |
 | `geo_bearing` | azimuth of the drawing's +y axis, degrees clockwise from north |
-| `geo_frame` | `"enu"` (local tangent plane, true distances; default) or `"mercator"` |
+| `geo_frame` | `0` = ENU (local tangent plane, true distances; default), `1` = Web Mercator (on the command line: `--geo-frame enu` / `mercator`) |
 
 Or **control points**: a place `A: (x,y)` with `A_lon`/`A_lat`. One anchors; two fix
 scale and bearing exactly; three or more are fitted (residual reported). Set `geo_*`
@@ -25,7 +25,7 @@ offer `text_scale` when labels come out small against a city).
 
 ## Recipes
 
-A callout pinned to a place (one anchor, annotation kept at screen size with `class "screen"`):
+A callout pinned to a place (one anchor; `class "screen"` marks the annotation as screen-placed for a consumer that honours it — the bundled MapLibre layers keep ground sizes):
 
 ```pic
 geo_lon = -34.8711; geo_lat = -8.0631; geo_scale = 400

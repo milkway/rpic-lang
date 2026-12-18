@@ -16,7 +16,7 @@ pays per diagram.
 
 <PerfBench />
 
-That **~140× difference** in the pipeline scenario is the gap between a site
+That **~80× difference** in the pipeline scenario is the gap between a site
 build you don't notice and one you schedule around.
 
 Point estimates hide the shape of the data, so here is the full
@@ -51,9 +51,9 @@ which is what makes it painful in a build.
 
 ## Why rpic is fast
 
-No system dependencies to shell out to, no VM, no browser: one static
-binary parses, evaluates and serializes SVG in a single pass, and the
+No system dependencies to shell out to, no VM, no browser: one native
+binary parses, evaluates and serializes SVG in one process, and the
 [`texlabels`](/docs/extensions/texlabels/) math renderer only engages when
 a `$…$` label exists. The same engine compiled to WebAssembly powers the
-[playground](https://rpic.dev/) and the [JS binding](/docs/bindings/), so
+[Studio](https://studio.rpic.dev/) and the [JS binding](/docs/bindings/), so
 in-browser rendering needs no server round-trip at all.

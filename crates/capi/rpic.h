@@ -1,7 +1,9 @@
 /* rpic — stable C ABI.
  *
  * String results are heap-allocated, NUL-terminated UTF-8 (free with
- * rpic_free_string) or NULL on error. Byte results write their length to
+ * rpic_free_string) or NULL on error. The rpic_compile_json* functions are
+ * the exception for a pic error: they return a JSON document with an
+ * "error" key (check for it, and free it like any other result). Byte results write their length to
  * out_len and return a heap buffer (free with rpic_free_bytes) or NULL.
  * `circuits` (0/1) prepends the native circuit-element library. */
 #ifndef RPIC_H

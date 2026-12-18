@@ -12,7 +12,7 @@ colors, text placement. They read left to right, and later attributes win.
 
 ## Dimensions
 
-`wid`/`ht` size boxes and ellipses; `rad`/`diam` size circles and round
+`wid`/`ht` size boxes and ellipses; `rad`/`diam` size circles, and `rad` rounds
 box corners; on paths, a direction word takes an optional distance.
 
 <PicExample code={`.PS
@@ -38,8 +38,9 @@ line right 1.1 dashed 0.04 "dashed 0.04" above from last line.start - (0, 0.42)
 `dashed` and `dotted` accept an optional pitch; `thick` sets the stroke
 width in points (`thick 0` draws no outline; a negative value is the default). `thin` (an rpic convenience, pikchr-flavoured) is a lighter
 stroke with no value — two-thirds of the current `linethick`, so it tracks
-your global line width. `invis` draws nothing but keeps the geometry — the
-object still occupies space and exposes anchors.
+your global line width. `invis` leaves the outline undrawn but keeps the geometry — the
+object still occupies space and exposes anchors; its text and a fill are
+still drawn, and a later `solid`, `dashed` or `dotted` brings the outline back.
 
 ## Colors and fills
 

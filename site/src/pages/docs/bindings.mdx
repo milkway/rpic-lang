@@ -93,7 +93,8 @@ animate(stage, animations, gsap);       // GSAP timeline on the stable s<N> ids
 The default WASM build ships without the math renderer (size budget) — with
 `texlabels`, `$…$` labels fall back to literal text plus a diagnostic. Since
 v0.6.0 the package also ships a **math-enabled build** as a second, lazily
-fetched artifact; opt in at init and math typesets exactly like the CLI:
+fetched artifact; opt in at init — in place of the plain `ready()` above, since
+a loaded module cannot switch builds — and math typesets exactly like the CLI:
 
 ```js
 await ready(undefined, { math: true });  // fetches pkg/rpic_wasm_math_bg.wasm
@@ -178,7 +179,7 @@ is an error with `kind: "invalid_options"`.
 ## R
 
 The [`rpic` R package](https://github.com/milkway/rpic-r) wraps the same
-core via extendr — aligned with the engine at 0.6.x, with its own
+core via extendr — it pins a published engine version, and has its own
 [pkgdown site and vignettes](https://milkway.github.io/rpic-r/):
 
 ```r
