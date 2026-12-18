@@ -10,6 +10,8 @@ resolves to the latest version.
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-18
+
 ### Fixed
 
 Read from `dpic -v` on the Circuit_macros examples (#509); 110 of the 111
@@ -1172,7 +1174,8 @@ live examples are at
   (#228).
 - First minted DOI via the GitHub ↔ Zenodo webhook.
 
-[Unreleased]: https://github.com/milkway/rpic-lang/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/milkway/rpic-lang/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/milkway/rpic-lang/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/milkway/rpic-lang/compare/v0.19.2...v0.20.0
 [0.19.2]: https://github.com/milkway/rpic-lang/compare/v0.19.1...v0.19.2
 [0.19.1]: https://github.com/milkway/rpic-lang/compare/v0.19.0...v0.19.1

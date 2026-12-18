@@ -354,7 +354,7 @@ dependencies = [
 
 [[package]]
 name = "geopic-core"
-version = "0.20.0"
+version = "0.21.0"
 dependencies = [
  "geographiclib-rs",
  "serde",
@@ -1010,14 +1010,14 @@ dependencies = [
 
 [[package]]
 name = "rpic-core"
-version = "0.20.0"
+version = "0.21.0"
 dependencies = [
  "rm4",
 ]
 
 [[package]]
 name = "rpic-python"
-version = "0.20.0"
+version = "0.21.0"
 dependencies = [
  "geopic-core",
  "pyo3",
@@ -1028,7 +1028,7 @@ dependencies = [
 
 [[package]]
 name = "rpic-render"
-version = "0.20.0"
+version = "0.21.0"
 dependencies = [
  "ratex-layout",
  "ratex-parser",
