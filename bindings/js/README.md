@@ -238,3 +238,12 @@ WASM core renders SVG; rasterization isn't bundled here).
 npm run build:wasm
 npm test
 ```
+
+## Philosophy
+
+rpic follows the Unix way of building software, as Brian Kernighan tells it
+in *UNIX: A History and a Memoir*: one program for one job, output that
+another program can read, plain text as the format. This package is an
+interface to the one rpic engine and adds nothing to the language: the same
+source gives the same picture here, on the command line and in every other
+binding. More at [rpic.dev/docs/philosophy](https://rpic.dev/docs/philosophy/).
