@@ -4878,6 +4878,10 @@ fn circuit_macros_constructs_follow_dpic() {
         printed("A:(0,0);B:(2,1)\nC: 0.5<A,B>\nD: 0.5<A,B> + (1,1)\nprint C.x, D.y"),
         "(1,1.5)"
     );
+    assert_eq!(
+        printed("A:(0,0); B:(1,2)\nC:0.5<A,B> + B\nprint C"),
+        "(1.5,3)"
+    );
     // a parenthesised position gives a coordinate inside a pair
     assert_eq!(
         printed("A:(0,0);B:(2,1)\nF: ((1/2 between A and B).x, 1)\nprint F"),

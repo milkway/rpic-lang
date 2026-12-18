@@ -3352,6 +3352,18 @@ impl Parser {
 
     fn parse_label_position(&mut self) -> PResult<Position> {
         let save = self.idx;
+        // `f<A,B>` first: read as scalars it is `f < A` and a comma, which
+        // may even parse (`0.5<A,B> + B`) and then fail on the name `A`.
+        // dpic takes `<` after the leading scalar as the interpolation.
+        if self.parse_add().is_ok() && self.at(&Token::Lt) {
+            self.idx = save;
+            if let Ok(p) = self.parse_position()
+                && at_stmt_end(self.cur())
+            {
+                return Ok(p);
+            }
+        }
+        self.idx = save;
         if let Ok(x) = self.parse_expr()
             && self.eat(&Token::Comma)
         {
