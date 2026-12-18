@@ -216,8 +216,8 @@ behind a feature and register it once at module init.
 math = ["dep:rpic-render"]
 
 [dependencies]
-rpic-core = "0.20"
-rpic-render = { version = "0.20", default-features = false, features = ["math"], optional = true }
+rpic-core = "0.21"
+rpic-render = { version = "0.21", default-features = false, features = ["math"], optional = true }
 ```
 
 ```rust

@@ -14,6 +14,9 @@ rpic ships as a single binary plus bindings for Python, JavaScript and R.
 # from crates.io (any platform with Rust)
 cargo install rpic-cli
 
+# Homebrew (macOS / Linux)
+brew install milkway/rpic/rpic
+
 # macOS / Linux binaries, Windows MSI and .deb packages:
 # https://github.com/milkway/rpic-lang/releases
 ```
@@ -27,6 +30,7 @@ rpic --pdf -o out.pdf diagram.pic
 rpic -c circuit.pic                  # load the circuit-element library
 rpic -t paper.pic                    # typeset $…$ labels as TeX math
 m4 svg.m4 fig.m4 | rpic > fig.svg    # reads standard input when no file is given (or the file is `-`)
+rpic -I "$CM" svg.m4 fig.m4 > fig.svg  # the same with the built-in m4: a source named *.m4 is expanded first
 rpic --version                       # `rpic X.Y.Z` (also -V); --help lists every flag
 ```
 
