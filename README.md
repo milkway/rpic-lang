@@ -252,9 +252,13 @@ brew install milkway/rpic/rpic
 # Scoop (Windows)
 scoop install https://raw.githubusercontent.com/milkway/rpic-lang/main/packaging/scoop/rpic.json
 
-# Debian/Ubuntu — download the .deb from the Releases page, then:
-sudo dpkg -i rpic_*.deb
+# Debian/Ubuntu (x86_64) — download the .deb from the Releases page, then:
+sudo dpkg -i rpic-cli_*_amd64.deb
 ```
+
+The [latest release](https://github.com/milkway/rpic-lang/releases/latest)
+also has `rpic` as a single file: Linux (x86_64, static), macOS (arm64 and
+x86_64) and Windows (x86_64, `rpic.exe` in a `.zip`).
 
 Prebuilt binaries for macOS / Linux / Windows are attached to each
 [release](https://github.com/milkway/rpic-lang/releases). See

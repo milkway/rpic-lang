@@ -7,11 +7,16 @@ Distribution config for `rpic`. Tracks issue
 
 A git tag `vX.Y.Z` triggers `.github/workflows/release.yml`, which:
 
-1. **Binaries** — builds `rpic` for macOS (arm64/x86_64), Linux (x86_64) and
-   Windows (x86_64), and uploads `.tar.gz`/`.zip` archives to the GitHub Release.
-2. **Debian** — `cargo deb -p rpic-cli` produces a `.deb` (config lives in
-   `crates/cli/Cargo.toml` under `[package.metadata.deb]`) and uploads it.
-3. **Windows MSI** — `cargo wix` produces an installer (best-effort).
+1. **Binaries** — builds `rpic` for macOS (arm64/x86_64), Linux (x86_64,
+   static musl) and Windows (x86_64), and uploads `.tar.gz`/`.zip` archives to
+   the GitHub Release.
+2. **Debian** — `cargo deb -p rpic-cli --target x86_64-unknown-linux-musl`
+   produces a `.deb` of the same static binary (config lives in
+   `crates/cli/Cargo.toml` under `[package.metadata.deb]`), installs it, runs
+   it and uploads it.
+
+There is no MSI: the `cargo wix` job that was here never had a WiX source and
+never produced one. On Windows the ways in are the `.zip` and Scoop.
 
 After a release, regenerate the SHAs and refresh the manifests:
 
@@ -35,7 +40,7 @@ DIST_DIR=/tmp/rpic-packaging ./packaging/update-hashes.sh --dry-run 9.9.9
 | **Scoop** | `scoop install https://raw.githubusercontent.com/milkway/rpic-lang/main/packaging/scoop/rpic.json` | ✅ manifest filled (`scoop/rpic.json`) |
 | **Debian** | download `.deb` from Releases, `sudo dpkg -i` | ✅ built per release |
 | **winget** | `winget install milkway.rpic` | ⏳ manifests ready (`winget/`); needs a PR to `microsoft/winget-pkgs` |
-| GitHub Releases | tarballs/zip/.deb/MSI | ✅ per tag |
+| GitHub Releases | tarballs/zip/.deb | ✅ per tag |
 
 Updating Homebrew on a new release: run `update-hashes.sh <ver>`, copy
 `packaging/dist/rpic.rb` to `Formula/rpic.rb` in the tap repo, and push.
@@ -76,11 +81,10 @@ The `winget/` manifests here are a hand-written reference/fallback.
 
 ```sh
 cargo install cargo-deb && cargo deb -p rpic-cli      # → target/debian/*.deb
-cargo install cargo-wix && cargo wix -p rpic-cli      # → target/wix/*.msi (Windows)
 ```
 
 ## Alternative: cargo-dist
 
 [`cargo-dist`](https://opensource.axo.dev/cargo-dist/) can generate the whole
-release workflow plus shell/PowerShell/Homebrew/MSI installers from one config
+release workflow plus shell/PowerShell/Homebrew installers from one config
 (`dist init`). Considered as a follow-up to replace the hand-rolled workflow.

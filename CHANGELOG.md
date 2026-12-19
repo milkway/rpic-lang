@@ -17,6 +17,11 @@ resolves to the latest version.
   0.51): an older toolchain is told so by cargo before it compiles
   anything. A CI job builds with 1.89.
 - The Scoop manifest installs 0.21.0 (it had stayed at 0.0.2).
+- The `.deb` carries the static binary (it linked the glibc of Ubuntu 24.04
+  and asked for 2.39): it installs on any x86_64 Debian or Ubuntu. The
+  release job installs the package and runs it.
+- The documentation no longer promises a Windows MSI: none was ever built.
+  On Windows there is the `.zip` and Scoop.
 
 ## [0.21.0] - 2026-12-18
 
