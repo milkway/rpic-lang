@@ -84,6 +84,21 @@ jobs:
       - name: Build release binary
         run: cargo build --release -p rpic-cli
 
+  # The oldest Rust the manifests promise (`rust-version`). A dependency that
+  # raises its own floor fails here, so the declaration moves with it.
+  msrv:
+    name: msrv (Rust 1.89)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@1.89
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo check --workspace --all-targets --locked
+      - name: Standalone Python binding
+        run: cargo check --manifest-path bindings/python/Cargo.toml --locked
+      - name: Standalone WASM crate
+        run: cargo check --manifest-path crates/wasm/Cargo.toml --locked
+
   lint:
     runs-on: ubuntu-latest
     steps:

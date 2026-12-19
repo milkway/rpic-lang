@@ -243,7 +243,7 @@ annotations. See [`crates/core/src/std/circuits.pic`](crates/core/src/std/circui
 ## Install
 
 ```sh
-# from source (any platform)
+# from source (any platform; Rust 1.89 or newer)
 cargo install --git https://github.com/milkway/rpic-lang rpic-cli
 
 # Homebrew (macOS / Linux)

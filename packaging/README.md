@@ -38,8 +38,13 @@ DIST_DIR=/tmp/rpic-packaging ./packaging/update-hashes.sh --dry-run 9.9.9
 | GitHub Releases | tarballs/zip/.deb/MSI | ✅ per tag |
 
 Updating Homebrew on a new release: run `update-hashes.sh <ver>`, copy
-`packaging/dist/rpic.rb` to `Formula/rpic.rb` in the tap repo, and push. The
-Scoop manifest auto-updates via its `checkver`/`autoupdate` block.
+`packaging/dist/rpic.rb` to `Formula/rpic.rb` in the tap repo, and push.
+
+Updating Scoop on a new release: the same run writes `packaging/dist/rpic.json`;
+copy it over `packaging/scoop/rpic.json` and commit. The install line reads the
+manifest from `main`, and there is no bucket, so nothing fills the version and
+hash in by itself — the `checkver`/`autoupdate` block is there for a bucket
+that runs Scoop's updater.
 
 ### winget (no Windows required)
 

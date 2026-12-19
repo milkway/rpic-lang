@@ -10,6 +10,14 @@ resolves to the latest version.
 
 ## [Unreleased]
 
+### Changed
+
+- The manifests declare the oldest Rust that builds rpic,
+  `rust-version = "1.89"` (it has been the floor since 0.20.0, by resvg
+  0.51): an older toolchain is told so by cargo before it compiles
+  anything. A CI job builds with 1.89.
+- The Scoop manifest installs 0.21.0 (it had stayed at 0.0.2).
+
 ## [0.21.0] - 2026-12-18
 
 ### Fixed

@@ -4,6 +4,7 @@
 name = "rpic-python"
 version = "0.21.0"
 edition = "2024"
+rust-version = "1.89"
 license = "BSD-2-Clause"
 authors = ["André Leite <leite@de.ufpe.br>"]
 

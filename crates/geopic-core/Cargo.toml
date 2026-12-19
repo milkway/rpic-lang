@@ -3,6 +3,7 @@ name = "geopic-core"
 description = "Georeference rpic scenes: pic drawings as GeoJSON (WGS84) through a local ENU or Web Mercator similarity."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
