@@ -88,3 +88,46 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           files: target/x86_64-unknown-linux-musl/debian/*.deb
+
+  # `scoop install <raw URL of packaging/scoop/rpic.json on main>` reads the
+  # manifest from main, and there is no bucket whose updater would fill it in:
+  # once the archives are up, write the version and the hash of the Windows
+  # zip into the manifest and commit it. (A push by GITHUB_TOKEN starts no
+  # workflow, so this does not loop.) Without a tag it rehearses the rewrite
+  # and commits nothing.
+  scoop:
+    name: scoop manifest
+    needs: binaries
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Rehearse the rewrite
+        if: github.event_name != 'push'
+        run: |
+          DIST_DIR="$RUNNER_TEMP/dist" ./packaging/update-hashes.sh --dry-run 9.9.9
+          cat "$RUNNER_TEMP/dist/rpic.json"
+      - name: Write the manifest of this release and commit it
+        # a pre-release (v1.2.3-rc.1) leaves the manifest alone
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          DIST_DIR="$RUNNER_TEMP/dist" ./packaging/update-hashes.sh "$version"
+          cp "$RUNNER_TEMP/dist/rpic.json" packaging/scoop/rpic.json
+          if git diff --quiet -- packaging/scoop/rpic.json; then
+            echo "the manifest is already at $version"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add packaging/scoop/rpic.json
+          git commit -m "Scoop manifest: $version"
+          # main may have moved while the release built
+          for attempt in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1

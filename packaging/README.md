@@ -50,11 +50,11 @@ DIST_DIR=/tmp/rpic-packaging ./packaging/update-hashes.sh --dry-run 9.9.9
 Updating Homebrew on a new release: run `update-hashes.sh <ver>`, copy
 `packaging/dist/rpic.rb` to `Formula/rpic.rb` in the tap repo, and push.
 
-Updating Scoop on a new release: the same run writes `packaging/dist/rpic.json`;
-copy it over `packaging/scoop/rpic.json` and commit. The install line reads the
-manifest from `main`, and there is no bucket, so nothing fills the version and
-hash in by itself — the `checkver`/`autoupdate` block is there for a bucket
-that runs Scoop's updater.
+Scoop needs nothing by hand: the `scoop` job of `release.yml` runs the same
+script once the archives of a tag are up and commits `packaging/scoop/rpic.json`
+to `main` with the new version and the hash of the Windows zip (a pre-release
+tag leaves it alone). The install line reads the manifest from `main`; the
+`checkver`/`autoupdate` block is there for a bucket that runs Scoop's updater.
 
 ### winget (no Windows required)
 
