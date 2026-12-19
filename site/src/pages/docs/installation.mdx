@@ -17,9 +17,17 @@ cargo install rpic-cli
 # Homebrew (macOS / Linux)
 brew install milkway/rpic/rpic
 
-# macOS / Linux binaries, Windows MSI and .deb packages:
-# https://github.com/milkway/rpic-lang/releases
+# Debian / Ubuntu (x86_64): the .deb of the latest release
+sudo dpkg -i rpic-cli_*_amd64.deb
+
+# Scoop (Windows)
+scoop install https://raw.githubusercontent.com/milkway/rpic-lang/main/packaging/scoop/rpic.json
 ```
+
+The [latest release](https://github.com/milkway/rpic-lang/releases/latest)
+also has `rpic` as a single file, with nothing to install beside it: Linux
+(x86_64, static — it runs on any distribution), macOS (arm64 and x86_64) and
+Windows (x86_64, `rpic.exe` in a `.zip`).
 
 ## Render your first file
 
