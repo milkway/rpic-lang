@@ -10,6 +10,21 @@ resolves to the latest version.
 
 ## [Unreleased]
 
+## [0.21.2] - 2026-12-19
+
+### Changed
+
+- `rpic-core` and `geopic-core` declare `rust-version = "1.88"`, the Rust
+  they really need; 0.21.1 put 1.89 on every crate, which is the floor of
+  the rasterizer in `rpic-render` only. A CI job builds the two with 1.88.
+- The release points the Homebrew formula at itself (version, URLs,
+  hashes), given a token for the tap.
+
+### Fixed
+
+- The table of WebAssembly sizes in the JavaScript README and in
+  `docs/tex-labels.md` was that of 0.16.1.
+
 ## [0.21.1] - 2026-12-19
 
 No change to what rpic draws: packaging and declarations.
@@ -72,7 +87,6 @@ that dpic renders now agree with it (98 in 0.20.0), and 115 compile.
   and `-D`, and says what `--allow-sh` covers.
 - In a string a backslash escapes only the quote: `"a\\"b"` is `a\"b`.
   A string that ends in `\\"` is no longer closed there.
-
 - `same` copies how the previous object of the kind was drawn — colours,
   thickness, dashes, `invis`, a box's corner radius, a line's arrowheads —
   and not only its size — where it is written: attributes before it are
@@ -1197,7 +1211,8 @@ live examples are at
   (#228).
 - First minted DOI via the GitHub ↔ Zenodo webhook.
 
-[Unreleased]: https://github.com/milkway/rpic-lang/compare/v0.21.1...HEAD
+[Unreleased]: https://github.com/milkway/rpic-lang/compare/v0.21.2...HEAD
+[0.21.2]: https://github.com/milkway/rpic-lang/compare/v0.21.1...v0.21.2
 [0.21.1]: https://github.com/milkway/rpic-lang/compare/v0.21.0...v0.21.1
 [0.21.0]: https://github.com/milkway/rpic-lang/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/milkway/rpic-lang/compare/v0.19.2...v0.20.0

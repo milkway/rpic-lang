@@ -43,7 +43,7 @@ never touches the wasm):
 <div id="stage"></div>
 <script type="module">
   import { ready, compile, animate } from
-    'https://cdn.jsdelivr.net/npm/@strategicprojects/rpic@0.21.1/index.js';
+    'https://cdn.jsdelivr.net/npm/@strategicprojects/rpic@0.21.2/index.js';
   import { gsap } from 'https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm';
   await ready();                    // the .wasm is fetched from the CDN
   const { svg, animations } = compile('box "A"; arrow; box "B"\nanimate last box with "pop"');
@@ -81,11 +81,11 @@ rpic.renderSvg('box "$-\\frac{T}{2}$" fit', { texlabels: true });
 
 | Build | `.wasm` | raw | gzip -9 |
 | --- | --- | --- | --- |
-| lean (default) | `pkg/rpic_wasm_bg.wasm` | 495 KB | 200 KB |
-| math | `pkg/rpic_wasm_math_bg.wasm` | 3.05 MB | 1.15 MB |
-| geo | `pkg/rpic_wasm_geo_bg.wasm` | 716 KB | 296 KB |
+| lean (default) | `pkg/rpic_wasm_bg.wasm` | 543 KB | 223 KB |
+| math | `pkg/rpic_wasm_math_bg.wasm` | 3.10 MB | 1.17 MB |
+| geo | `pkg/rpic_wasm_geo_bg.wasm` | 760 KB | 312 KB |
 
-(v0.16.1; the math build is +2.55 MB raw, +0.95 MB gzipped, almost all of it
+(v0.21.1; the math build is +2.55 MB raw, +0.95 MB gzipped, almost all of it
 RaTeX and the KaTeX glyph outlines.)
 
 **One build per module instance.** The first `ready()` call fixes the build.

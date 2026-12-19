@@ -144,7 +144,7 @@ dependencies = [
 
 [[package]]
 name = "geopic-core"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "geographiclib-rs",
  "serde",
@@ -430,11 +430,11 @@ dependencies = [
 
 [[package]]
 name = "rpic-core"
-version = "0.21.1"
+version = "0.21.2"
 
 [[package]]
 name = "rpic-render"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "ratex-layout",
  "ratex-parser",
@@ -445,7 +445,7 @@ dependencies = [
 
 [[package]]
 name = "rpic-wasm"
-version = "0.21.1"
+version = "0.21.2"
 dependencies = [
  "geopic-core",
  "rpic-core",

@@ -3,7 +3,9 @@ name = "rpic-core"
 description = "Core engine for rpic: lexer, parser, geometry, and SVG/PNG/PDF backends for the pic graphics language. Grammar and SVG semantics follow dpic (J. D. Aplevich)."
 version.workspace = true
 edition.workspace = true
-rust-version.workspace = true
+# Lower than the workspace: this crate has none of the dependencies that
+# need 1.89 (they come with rpic-render's rasterizer).
+rust-version = "1.88"
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
