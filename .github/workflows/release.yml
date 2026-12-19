@@ -131,3 +131,45 @@ jobs:
             sleep 5
           done
           exit 1
+
+  # The Homebrew formula lives in another repository (milkway/homebrew-rpic): once the
+  # archives are up, point it at this release (version, URLs, hashes) and
+  # push. It needs the secret HOMEBREW_TAP_TOKEN, a token that may write to
+  # that repository; without it the job says so and leaves the formula alone.
+  homebrew:
+    name: homebrew formula
+    needs: binaries
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
+    runs-on: ubuntu-latest
+    env:
+      TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+      RELEASE_TAG: ${{ github.ref_name }}
+    steps:
+      - name: No token
+        if: env.TAP_TOKEN == ''
+        run: echo "::warning::HOMEBREW_TAP_TOKEN is not set - Formula/rpic.rb in milkway/homebrew-rpic was not updated"
+      - uses: actions/checkout@v7
+        if: env.TAP_TOKEN != ''
+      - uses: actions/checkout@v7
+        if: env.TAP_TOKEN != ''
+        with:
+          repository: milkway/homebrew-rpic
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: tap
+      - name: Point the formula at this release and push
+        if: env.TAP_TOKEN != ''
+        run: |
+          python3 .github/scripts/bump-formula.py "tap/Formula/rpic.rb" "$RELEASE_TAG"
+          cd tap
+          if git diff --quiet; then
+            echo "the formula is already at $RELEASE_TAG"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "rpic ${RELEASE_TAG#v}"
+          for _ in 1 2 3; do
+            git pull --rebase && git push && exit 0
+            sleep 5
+          done
+          exit 1
