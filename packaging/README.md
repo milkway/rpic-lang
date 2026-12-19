@@ -47,8 +47,12 @@ DIST_DIR=/tmp/rpic-packaging ./packaging/update-hashes.sh --dry-run 9.9.9
 | **winget** | `winget install milkway.rpic` | ⏳ manifests ready (`winget/`); needs a PR to `microsoft/winget-pkgs` |
 | GitHub Releases | tarballs/zip/.deb | ✅ per tag |
 
-Updating Homebrew on a new release: run `update-hashes.sh <ver>`, copy
-`packaging/dist/rpic.rb` to `Formula/rpic.rb` in the tap repo, and push.
+Homebrew needs nothing by hand either, once the repository has the secret
+`HOMEBREW_TAP_TOKEN` (a token that may write to `milkway/homebrew-rpic`): the
+`homebrew` job of `release.yml` runs `.github/scripts/bump-formula.py`, which
+sets the version, the URLs and the hash of each archive in `Formula/rpic.rb`,
+and pushes. Without the secret the job warns and leaves the formula alone; by
+hand it is `python3 .github/scripts/bump-formula.py <tap>/Formula/rpic.rb X.Y.Z`.
 
 Scoop needs nothing by hand: the `scoop` job of `release.yml` runs the same
 script once the archives of a tag are up and commits `packaging/scoop/rpic.json`
