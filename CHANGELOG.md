@@ -20,6 +20,11 @@ resolves to the latest version.
 - The `.deb` carries the static binary (it linked the glibc of Ubuntu 24.04
   and asked for 2.39): it installs on any x86_64 Debian or Ubuntu. The
   release job installs the package and runs it.
+- Every release archive and the `.deb` carry the licences next to the
+  binary: rpic's, the acknowledgments, and those of the embedded Go and
+  KaTeX fonts. The archives held the binary alone.
+- `rpic.exe` links the C runtime statically: it starts on a Windows with no
+  Visual C++ Redistributable.
 - The documentation no longer promises a Windows MSI: none was ever built.
   On Windows there is the `.zip` and Scoop.
 

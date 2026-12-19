@@ -34,4 +34,8 @@ priority = "optional"
 assets = [
     ["target/release/rpic", "usr/bin/", "755"],
     ["../../README.md", "usr/share/doc/rpic/README.md", "644"],
+    ["../../ACKNOWLEDGMENTS.md", "usr/share/doc/rpic/ACKNOWLEDGMENTS.md", "644"],
+    ["../../packaging/licenses/Go-fonts-LICENSE.txt", "usr/share/doc/rpic/Go-fonts-LICENSE.txt", "644"],
+    ["../../packaging/licenses/KaTeX-fonts-OFL.txt", "usr/share/doc/rpic/KaTeX-fonts-OFL.txt", "644"],
+    ["../../packaging/licenses/KaTeX-fonts-NOTICE.txt", "usr/share/doc/rpic/KaTeX-fonts-NOTICE.txt", "644"],
 ]

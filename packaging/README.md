@@ -15,6 +15,11 @@ A git tag `vX.Y.Z` triggers `.github/workflows/release.yml`, which:
    `crates/cli/Cargo.toml` under `[package.metadata.deb]`), installs it, runs
    it and uploads it.
 
+`packaging/licenses/` holds the licences of the fonts the binary embeds (a
+copy of `crates/render/fonts/LICENSE` and the two files of the
+`ratex-katex-fonts` crate); every archive and the `.deb` ship them with
+`LICENSE` and `ACKNOWLEDGMENTS.md`. Refresh them when those fonts change.
+
 There is no MSI: the `cargo wix` job that was here never had a WiX source and
 never produced one. On Windows the ways in are the `.zip` and Scoop.
 

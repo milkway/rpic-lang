@@ -33,13 +33,28 @@ jobs:
         if: contains(matrix.target, 'musl')
         run: sudo apt-get update && sudo apt-get install -y musl-tools
       - name: Build
+        # Windows: the C runtime is linked in, so rpic.exe starts on a
+        # machine with no Visual C++ Redistributable.
+        env:
+          RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}
         run: cargo build --release -p rpic-cli --target ${{ matrix.target }}
-      - name: Archive (unix)
-        if: runner.os != 'Windows'
-        run: tar -czf "rpic-${{ matrix.target }}.tar.gz" -C "target/${{ matrix.target }}/release" rpic
-      - name: Archive (windows)
-        if: runner.os == 'Windows'
-        run: Compress-Archive "target/${{ matrix.target }}/release/rpic.exe" "rpic-${{ matrix.target }}.zip"
+      # Every archive carries the licences next to the binary: rpic's own,
+      # the acknowledgments, and those of the fonts the binary embeds (the Go
+      # fonts for PNG/PDF, the KaTeX fonts for `$…$` labels).
+      - name: Archive
+        shell: bash
+        run: |
+          exe=rpic; [ "$RUNNER_OS" = Windows ] && exe=rpic.exe
+          mkdir pkg
+          cp "target/${{ matrix.target }}/release/$exe" LICENSE ACKNOWLEDGMENTS.md packaging/licenses/*.txt pkg/
+          "pkg/$exe" --version
+          if [ "$RUNNER_OS" = Windows ]; then
+            (cd pkg && 7z a "../rpic-${{ matrix.target }}.zip" .)
+            7z l "rpic-${{ matrix.target }}.zip"
+          else
+            tar -czf "rpic-${{ matrix.target }}.tar.gz" -C pkg $(ls pkg)
+            tar -tzf "rpic-${{ matrix.target }}.tar.gz"
+          fi
       - name: Upload to release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v3
