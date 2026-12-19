@@ -99,6 +99,19 @@ jobs:
       - name: Standalone WASM crate
         run: cargo check --manifest-path crates/wasm/Cargo.toml --locked
 
+  # rpic-core and geopic-core promise an older Rust than the rest: an
+  # embedder that takes only them (dune's engine side, a wasm build) is not
+  # held to the rasterizer's floor.
+  msrv-core:
+    name: msrv (Rust 1.88, rpic-core and geopic-core)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@1.88
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo check -p rpic-core --all-features --locked
+      - run: cargo check -p geopic-core --locked
+
   lint:
     runs-on: ubuntu-latest
     steps:

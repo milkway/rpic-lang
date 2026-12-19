@@ -3,7 +3,9 @@ name = "geopic-core"
 description = "Georeference rpic scenes: pic drawings as GeoJSON (WGS84) through a local ENU or Web Mercator similarity."
 version.workspace = true
 edition.workspace = true
-rust-version.workspace = true
+# Lower than the workspace: this crate has none of the dependencies that
+# need 1.89 (they come with rpic-render's rasterizer).
+rust-version = "1.88"
 license.workspace = true
 authors.workspace = true
 repository.workspace = true

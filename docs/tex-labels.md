@@ -146,11 +146,11 @@ you ask for is fetched:
 
 | Build | Files | Cargo feature | `.wasm` raw | gzip -9 |
 | --- | --- | --- | --- | --- |
-| lean (default) | `pkg/rpic_wasm.js`, `pkg/rpic_wasm_bg.wasm` | none | 495 KB (495,298 B) | 200 KB (199,804 B) |
-| math | `pkg/rpic_wasm_math.js`, `pkg/rpic_wasm_math_bg.wasm` | `math` | 3.05 MB (3,048,333 B) | 1.15 MB (1,149,804 B) |
-| geo | `pkg/rpic_wasm_geo.js`, `pkg/rpic_wasm_geo_bg.wasm` | `geo` | 716 KB (716,372 B) | 296 KB (295,851 B) |
+| lean (default) | `pkg/rpic_wasm.js`, `pkg/rpic_wasm_bg.wasm` | none | 543 KB (543,162 B) | 223 KB (222,784 B) |
+| math | `pkg/rpic_wasm_math.js`, `pkg/rpic_wasm_math_bg.wasm` | `math` | 3.10 MB (3,096,438 B) | 1.17 MB (1,174,628 B) |
+| geo | `pkg/rpic_wasm_geo.js`, `pkg/rpic_wasm_geo_bg.wasm` | `geo` | 760 KB (760,377 B) | 312 KB (311,693 B) |
 
-Measured on v0.16.1 (`npm run build:wasm` in `bindings/js`: wasm-pack,
+Measured on v0.21.1, the published package (`npm run build:wasm` in `bindings/js`: wasm-pack,
 `opt-level = "z"`, LTO, `wasm-opt -Oz`). The math build costs about
 +2.55 MB over lean (+0.95 MB gzipped). Nearly all of that is
 RaTeX's layout tables and the embedded KaTeX glyph outlines. The rasterizer is
