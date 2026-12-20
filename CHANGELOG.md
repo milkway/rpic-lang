@@ -19,6 +19,8 @@ resolves to the latest version.
   to install it elsewhere.
 - CI renders every example of the skill with the engine of the commit
   (step "Skill snippets render").
+- The marketplace also lists the skills kept in the dune and rm4
+  repositories: `/plugin install dune@milkway`, `/plugin install rm4@milkway`.
 
 ### Changed
 

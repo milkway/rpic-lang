@@ -326,6 +326,11 @@ cp -r rpic-lang/skills/rpic ~/.claude/skills/rpic
 (cd rpic-lang/skills && zip -r rpic.zip rpic)
 ```
 
+The same marketplace lists the skills of the two tools beside rpic:
+`/plugin install dune@milkway` ([dune](https://github.com/milkway/dune),
+circuit simulation) and `/plugin install rm4@milkway`
+([rm4](https://github.com/milkway/rm4), m4).
+
 The skill needs the `rpic` binary on the `PATH` (see [Install](#install)).
 CI renders every example in it with the engine of the same commit.
 

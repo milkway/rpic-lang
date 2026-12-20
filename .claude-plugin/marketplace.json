@@ -5,7 +5,7 @@
     "url": "https://github.com/milkway"
   },
   "metadata": {
-    "description": "Agent Skills for rpic (pictures as text) and the tools around it."
+    "description": "Agent Skills for rpic (pictures as text), dune (circuit simulation) and rm4 (m4)."
   },
   "plugins": [
     {
@@ -15,8 +15,52 @@
       "homepage": "https://rpic.dev",
       "repository": "https://github.com/milkway/rpic-lang",
       "license": "BSD-2-Clause",
-      "keywords": ["diagrams", "pic", "circuits", "maps", "svg"],
+      "keywords": [
+        "diagrams",
+        "pic",
+        "circuits",
+        "maps",
+        "svg"
+      ],
       "category": "design"
+    },
+    {
+      "name": "dune",
+      "source": {
+        "source": "git-subdir",
+        "url": "milkway/dune",
+        "path": "skills/dune"
+      },
+      "description": "Simulate electronic circuits with dune, a SPICE3 simulator in Rust: decks, schematics that simulate, measurements checked against a hand estimate.",
+      "homepage": "https://milkway.github.io/dune/",
+      "repository": "https://github.com/milkway/dune",
+      "license": "BSD-3-Clause",
+      "keywords": [
+        "spice",
+        "circuits",
+        "simulation",
+        "electronics"
+      ],
+      "category": "development"
+    },
+    {
+      "name": "rm4",
+      "source": {
+        "source": "git-subdir",
+        "url": "milkway/rm4",
+        "path": "skills/rm4"
+      },
+      "description": "Write, run and debug m4 macros with rm4, an m4 compatible with GNU m4 1.4: the rules behind m4's surprises, Circuit_macros, m4 embedded in a program.",
+      "homepage": "https://milkway.github.io/rm4/",
+      "repository": "https://github.com/milkway/rm4",
+      "license": "BSD-2-Clause",
+      "keywords": [
+        "m4",
+        "macros",
+        "circuit-macros",
+        "text"
+      ],
+      "category": "development"
     }
   ]
 }
