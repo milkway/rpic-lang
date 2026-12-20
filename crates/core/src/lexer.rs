@@ -147,8 +147,8 @@ impl Spanned {
         self
     }
 
-    pub fn with_macro_frame(mut self, macros: &HashMap<String, Vec<Spanned>>) -> Self {
-        self.macro_frame = Some(Arc::new(macros.clone()));
+    pub fn with_macro_frame(mut self, macros: &Arc<HashMap<String, Vec<Spanned>>>) -> Self {
+        self.macro_frame = Some(Arc::clone(macros));
         self
     }
 }
@@ -305,11 +305,18 @@ impl Lexer {
                         }
                     }
                     Some('\\') => {
-                        // continuation: `\` [spaces] newline
+                        // continuation: `\` [spaces] [`#` comment] newline
+                        // (dpic drops the comment first, so `… \# note` still
+                        // continues: CountingDPV.m4 of Circuit_macros)
                         let save = (self.pos, self.line, self.col);
                         self.bump();
                         while matches!(self.peek(), Some(' ') | Some('\t') | Some('\r')) {
                             self.bump();
+                        }
+                        if self.peek() == Some('#') {
+                            while self.peek().is_some_and(|c| c != '\n') {
+                                self.bump();
+                            }
                         }
                         if self.peek() == Some('\n') {
                             self.bump();
@@ -496,7 +503,7 @@ impl Lexer {
                         self.bump();
                     }
                 }
-                '"' if self.raw_quote_is_followed_by(&['\n', ';', '}', ']']) => break,
+                '"' if self.raw_quote_is_followed_by(&['\n', ';', '}', ']', '#']) => break,
                 _ => {}
             }
         }
@@ -528,7 +535,7 @@ impl Lexer {
                         self.bump();
                     }
                 }
-                '"' if self.raw_quote_is_followed_by(&['\n', ';', '}', ',', ')']) => break,
+                '"' if self.raw_quote_is_followed_by(&['\n', ';', '}', ',', ')', '#']) => break,
                 _ => {}
             }
         }

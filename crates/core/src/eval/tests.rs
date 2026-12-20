@@ -5032,3 +5032,125 @@ fn same_copies_how_the_previous_object_was_drawn() {
     // where dpic finds nothing, the two still count together
     assert_eq!(printed("arrow right 2\nprint last line.len"), "2");
 }
+
+// ---- the examples/dpv round (Circuit_macros' *DPV.m4, dpic -v as oracle) ----
+
+#[test]
+fn a_comment_may_follow_a_raw_string_or_a_continuation() {
+    // `command "…" # note` swallowed the rest of the file (ArrowFnDPV,
+    // GrayCodeDPV, BtreeDPV)
+    let d = draw("command \"<g>\" # open\nbox\ncommand \"</g>\" # close\nbox");
+    assert_eq!(d.shapes.len(), 2);
+    // `\# note` still continues the line (CountingDPV)
+    assert_eq!(
+        printed("line right 1 \\# note\n up 1\nprint last line.end"),
+        ["(1,1)"]
+    );
+}
+
+#[test]
+fn the_last_from_and_the_last_to_decide() {
+    assert_eq!(
+        printed("line from (3,3) from (0,0) to (1,0)\nprint last line.start"),
+        ["(0,0)"]
+    );
+    // sfgDPV: `arc to N -> ccw from A to B with .c at C`
+    let out = printed(
+        "arc to (2,2) ccw from (0,0) to (1,0) with .c at (0.5,0)\n\
+         print last arc.end.x\nprint last arc.start.x",
+    );
+    assert_eq!(out, ["1", "0"]);
+}
+
+#[test]
+fn a_bare_length_yields_to_a_direction_in_its_segment() {
+    // AdderDPV: `arrow e left d` goes d to the left, and nothing along the
+    // direction in force
+    let end = |s: &str| printed(&format!("down\n{s} from (0,0)\nprint last line.end"));
+    assert_eq!(end("line 0.3"), ["(0,-0.3)"]);
+    assert_eq!(end("line 0.3 left 0.5"), ["(-0.5,0)"]);
+    assert_eq!(end("line 0.3 left"), ["(-0.5,0)"]);
+    assert_eq!(end("line 0.3 up 0.2 left 0.5"), ["(-0.5,0.2)"]);
+    assert_eq!(end("line 0.3 then left 0.5"), ["(-0.5,-0.3)"]);
+    assert_eq!(end("line 0.3 to (1,1)"), ["(1,1)"]);
+}
+
+#[test]
+fn invis_and_solid_take_no_operand() {
+    // MoreTableDPV: `line invis linewid/10*2` is a short line
+    let end = |s: &str| printed(&format!("{s}\nprint last line.end"));
+    assert_eq!(end("line invis 0.1"), ["(0.1,0)"]);
+    assert_eq!(end("line solid 0.1"), ["(0.1,0)"]);
+    assert_eq!(end("line invis linewid/10*2"), ["(0.1,0)"]);
+    // the two that take a length keep it
+    assert_eq!(end("line dashed 0.1"), ["(0.5,0)"]);
+    assert_eq!(end("line dotted 0.1"), ["(0.5,0)"]);
+}
+
+#[test]
+fn a_body_that_redefines_a_macro_is_read_as_it_runs() {
+    // EmarrowsDPV: the macro set by the `if` names the turn of the arc
+    // that follows it in the same loop body
+    assert_eq!(
+        printed(
+            "for i=1 to 4 do { if i%2 then {define w {up}} else {define w {down}}\n \
+             line w 0.1 right 0.1 }\nprint last line.end"
+        ),
+        ["(0.4,0)"]
+    );
+    assert_eq!(
+        printed(
+            "for i=1 to 3 do { if i==2 then { define w {up 0.2}\n line w } \
+             else { line right 0.1 } }\nprint last line.end"
+        ),
+        ["(0.2,0.2)"]
+    );
+    // what one turn defines, the next one reads
+    assert_eq!(
+        printed(
+            "define w {right}\nfor i=1 to 2 do {\n A: line w 0.1\n undef w\n \
+             define w {up}\n}\nprint A.end"
+        ),
+        ["(0.1,0.1)"]
+    );
+    // a body that defines nothing is still parsed once
+    assert_eq!(
+        printed("define q { box }\nfor i=1 to 2 do { [ q ] }\nprint last [].wid"),
+        ["0.75"]
+    );
+}
+
+#[test]
+fn raw_text_with_xlink_gets_the_prefix_declared() {
+    let opts = crate::CompileOptions {
+        trust: crate::Trust {
+            raw_output: true,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let svg = |src: &str| crate::svg::to_svg(&crate::compile_with_options(src, &opts).unwrap());
+    let with = svg("command \"<a xlink:href=\\\"https://rpic.dev\\\">\"\nbox\ncommand \"</a>\"");
+    assert!(with.contains("xmlns:xlink=\"http://www.w3.org/1999/xlink\""));
+    let without = svg("command \"<g>\"\nbox\ncommand \"</g>\"");
+    assert!(!without.contains("xmlns:xlink"));
+}
+
+#[test]
+fn the_strings_of_a_text_object_share_one_x() {
+    // dpic: every string is written at the x the first one's justification
+    // gives — the object's centre moved by the last `ljust`/`rjust`, less
+    // or plus half the declared width
+    let d = draw("\"ab\" ljust \"cdef\" wid 1 at (0,0)");
+    let svg = crate::svg::to_svg(&d);
+    let xs: Vec<&str> = svg
+        .match_indices("<text")
+        .map(|(i, _)| {
+            let rest = &svg[i..];
+            let a = rest.find(" x=\"").unwrap() + 4;
+            &rest[a..a + rest[a..].find('"').unwrap()]
+        })
+        .collect();
+    assert_eq!(xs.len(), 2, "{svg}");
+    assert_eq!(xs[0], xs[1], "{svg}");
+}

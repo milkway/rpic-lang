@@ -234,6 +234,69 @@ with `--allow-sh`, since it runs awk and sed. The rules, each read from
   has no such fallback: `line same` with no line before it is a default
   line (dpic stops there too).
 
+### The third round: `examples/dpv` (2026-12-20)
+
+Circuit_macros ships a second set of examples, `examples/dpv` — 136 files
+`*DPV.m4` written for `dpic -v`, built as `m4 svg.m4 X.m4 | sed '/^%/d' |
+dpic -v`. Dwight Aplevich tests rpic with it; it had never been in this
+audit. With Circuit_macros 10.8, dpic compiles 130 of them (`Connectors`,
+`csc`, `Incleps`, `Lgate`, `Loglog` and `Smithchart` stop in dpic too).
+rpic 0.21.2 compiled 124; it now compiles the 130. Of the 126 compared
+(ink, text left out, 4 px at 192 dpi), 0.21.2 agreed with dpic in 81 with
+the same page and in 31 more with a page of another size. It now agrees
+in 107 and 18 — measured with `--raw-output`, so that the `<g fill=…>`
+that `command` writes takes effect as in dpic, and counting the three
+whose only difference is dpic's grey names (below). The one left,
+`randomDPV`, draws with unseeded `rand()`. The rules, each read from `dpic -v`:
+
+- A comment may follow the string of `command "…"` (`command "</g>" #
+  end`): rpic went on reading the raw text to the end of the file
+  (`ArrowFnDPV`, `GrayCodeDPV`, `BtreeDPV`). And `\#` at the end of a line
+  still continues it — the comment goes first (`CountingDPV`).
+- The strings of a text object are all written at one x: the object's
+  centre, moved by its last `ljust`/`rjust`, less or plus half its
+  declared `wid` as the first string is `ljust` or `rjust`. A declared
+  `wid` counts in the page, as dpic's does (`"height" wid 0.8 rjust at
+  last line` in the manual's `man06.pic`, whose page is now dpic's).
+- The last `from` written is the one that counts, and for an arc the last
+  `to` (`arc to N ccw from A to B with .c at C` in `sfgDPV` ends at B).
+- A bare length (`line 0.3`) is the length of the default move only. A
+  direction word, a `to` or a `by` in the same segment replaces it:
+  `line 0.3 left 0.5` goes 0.5 to the left and `line 0.3 left` goes
+  `linewid` to the left (`AdderDPV`: `arrow e left d`). `line 0.3 then
+  left 0.5` keeps both, each in its segment.
+- `solid` and `invis` take no operand: `line invis 0.1` is a line of 0.1.
+  `dashed` and `dotted` keep theirs (`MoreTableDPV`, where the elements
+  drawn without leads had leads).
+- The body of a `for` or of an `if` that defines or undefines a macro is
+  read one statement at a time, each after the one before it has run, and
+  again on every turn of a loop — dpic reads as it executes
+  (`EmarrowsDPV`: `if i%2 then {define m4cw {cw}} else {define m4cw
+  {ccw}}; arc m4cw to …`). A body that defines nothing is parsed once, as
+  before. Not covered: a macro a loop body defines is not seen by the
+  statements written AFTER the loop at the top level, which rpic expanded
+  before the loop ran.
+- With `--raw-output`, text that uses `xlink:href` (Circuit_macros'
+  hyperlinks) gets the prefix declared on the root element; without it
+  the SVG was not XML (`NportDPV`, `ResistorsDPV`, `quickDPV`).
+- Time: the macro table is shared, not copied, each time a deferred body
+  is parsed, and a parser is told only the variables that are extension
+  words. `CrullerDPV` went from 96 s to 15 s and `DiniDPV` from 54 s to
+  3 s (dpic: 5 s and 1 s); what is left is the copy of the variables each
+  block makes.
+
+What still differs, and is not a rule to copy:
+
+- dpic writes `fill 0.25`, `0.5` and `0.75` as the SVG names `darkgray`,
+  `gray` and `lightgray`, which are (169,169,169), (128,128,128) and
+  (211,211,211): its "dark" grey is lighter than its grey. rpic writes
+  the grey asked for (`EEPDPV`, `EVplugsDPV`, `slddiagsDPV` show it).
+- The 18 with a page of another size have the same ink: rpic makes room
+  for a text by an estimate of its width where dpic counts nothing for a
+  text with no declared `wid` (in `cbresistorDPV` it is dpic's page that
+  is the wider one, by the label `100&#937;`).
+- `with .w at P` on an `ljust` text object: dpic adds `textoffset`.
+
 ## Follow-up Candidates
 
 | Candidate | Priority | Notes |

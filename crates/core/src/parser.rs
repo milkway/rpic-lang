@@ -11,6 +11,7 @@ use crate::diagnostic::{Diagnostic, Span};
 use crate::ir::PassLine;
 use crate::lexer::{LexError, Spanned, lex, lex_in, lex_named};
 use crate::token::*;
+use std::sync::Arc;
 
 /// A parse error with source location. `file` (via [`ParseError::span`]) is
 /// `None` for the user's own input, or the `copy` include / library name the
@@ -226,33 +227,104 @@ pub fn parse_body_tokens(
     includes: &IncludeCtx,
     vars: &std::collections::HashMap<String, f64>,
 ) -> Result<Vec<Stmt>, ParseError> {
+    // Both are pointer copies; `expand` writes to its own map only when the
+    // body defines or undefines a macro.
     let before = body_macro_frame(toks).unwrap_or_else(|| macros.clone());
     let mut m = before.clone();
     let mut input = toks.to_vec();
     input.push(Spanned::new(Token::Eof, 0, 0));
     let expanded = expand(&input, &mut m, 0, includes)?;
-    propagate_macro_changes(macros, &before, &m);
+    if !Arc::ptr_eq(&before, &m) {
+        propagate_macro_changes(macros, &before, &m);
+    }
     let mut p = Parser::new(expanded);
-    // The variables live at this point in the evaluation are the names dpic
-    // would read as an optional attribute operand (see `Parser::assigned`).
-    p.assigned.extend(vars.keys().cloned());
+    p.seed_assigned(vars);
     p.parse_elementlist(&[])
 }
 
-fn body_macro_frame(toks: &[Spanned]) -> Option<Macros> {
+/// Does this deferred body define or undefine a macro somewhere inside,
+/// at any depth? Then what follows in the body must be read after that
+/// statement has run (dpic reads as it executes), not expanded with it:
+/// Circuit_macros writes `if i%2 then {define m4cw {cw}} else {define m4cw
+/// {ccw}}; arc m4cw to …` in a loop.
+pub(crate) fn body_redefines(toks: &[Spanned]) -> bool {
     toks.iter()
-        .find_map(|s| s.macro_frame.as_ref().map(|m| m.as_ref().clone()))
+        .any(|s| matches!(s.tok, Token::Kw(Kw::Define | Kw::Undef)))
 }
 
-fn propagate_macro_changes(macros: &mut Macros, before: &Macros, after: &Macros) {
-    for name in before.keys() {
-        if !after.contains_key(name) {
-            macros.remove(name);
+/// The statements of a deferred body, as token ranges: cut at each newline
+/// outside braces, brackets and parentheses. A label keeps the object on
+/// the next line, and an `else` stays with its `if`.
+pub(crate) fn split_body_statements(toks: &[Spanned]) -> Vec<std::ops::Range<usize>> {
+    let mut out = Vec::new();
+    let mut depth = 0i32;
+    let mut start = 0usize;
+    let mut last_sig: Option<&Token> = None;
+    for (i, s) in toks.iter().enumerate() {
+        match &s.tok {
+            Token::LeftBrace | Token::LeftBrack | Token::Lparen | Token::CallOpen => depth += 1,
+            Token::RightBrace | Token::RightBrack | Token::Rparen | Token::CallClose => depth -= 1,
+            Token::Newline if depth <= 0 => {
+                let next_is_else = toks[i + 1..]
+                    .iter()
+                    .find(|n| n.tok != Token::Newline)
+                    .is_some_and(|n| n.tok == Token::Kw(Kw::Else));
+                let open_label = matches!(last_sig, Some(Token::Colon));
+                if last_sig.is_some() && !next_is_else && !open_label {
+                    out.push(start..i + 1);
+                    start = i + 1;
+                    last_sig = None;
+                }
+                continue;
+            }
+            _ => {}
+        }
+        if s.tok != Token::Newline {
+            last_sig = Some(&s.tok);
         }
     }
-    for (name, body) in after {
+    if last_sig.is_some() {
+        out.push(start..toks.len());
+    }
+    out
+}
+
+/// One statement of a body that redefines macros (see `body_redefines`):
+/// expanded against `table`, the macro table as the body has left it so
+/// far, with what it defines written to `table` and to the live table.
+pub(crate) fn parse_body_chunk(
+    toks: &[Spanned],
+    table: &mut Macros,
+    macros: &mut Macros,
+    includes: &IncludeCtx,
+    vars: &std::collections::HashMap<String, f64>,
+) -> Result<Vec<Stmt>, ParseError> {
+    let before = table.clone();
+    let mut input = toks.to_vec();
+    input.push(Spanned::new(Token::Eof, 0, 0));
+    let expanded = expand(&input, table, 0, includes)?;
+    if !Arc::ptr_eq(&before, table) {
+        propagate_macro_changes(macros, &before, table);
+    }
+    let mut p = Parser::new(expanded);
+    p.seed_assigned(vars);
+    p.parse_elementlist(&[])
+}
+
+pub(crate) fn body_macro_frame(toks: &[Spanned]) -> Option<Macros> {
+    toks.iter().find_map(|s| s.macro_frame.clone())
+}
+
+pub(crate) fn propagate_macro_changes(macros: &mut Macros, before: &Macros, after: &Macros) {
+    let live = Arc::make_mut(macros);
+    for name in before.keys() {
+        if !after.contains_key(name) {
+            live.remove(name);
+        }
+    }
+    for (name, body) in after.iter() {
         if before.get(name) != Some(body) {
-            macros.insert(name.clone(), body.clone());
+            live.insert(name.clone(), body.clone());
         }
     }
 }
@@ -279,7 +351,7 @@ pub(crate) fn parse_exec_source(
     // suite's `DefineRGBColor` registers colour macros through `case`/`exec`.
     let expanded = expand(&toks, macros, 0, includes)?;
     let mut p = Parser::new(expanded);
-    p.assigned.extend(vars.keys().cloned());
+    p.seed_assigned(vars);
     p.parse_elementlist(&[])
 }
 
@@ -520,7 +592,6 @@ fn starts_word(s: &str, word: &str) -> bool {
 // bare `name`) are replaced by the body with arguments spliced in; the result is
 // re-expanded so macros may call macros. `undef name` removes a definition.
 
-use std::collections::HashMap;
 use std::path::Path;
 
 fn preprocess(
@@ -545,7 +616,7 @@ fn builtin_unit_macros() -> Macros {
         ("mm__", "*(scale/25.4)"),     // millimetre
         ("px__", "*(scale/96)"),       // pixel (96 dpi)
     ];
-    let mut m = Macros::new();
+    let mut m = MacroMap::new();
     for (name, body) in defs {
         if let Ok(toks) = lex(body) {
             let body_toks: Vec<Spanned> =
@@ -553,7 +624,7 @@ fn builtin_unit_macros() -> Macros {
             m.insert(name.to_string(), body_toks);
         }
     }
-    m
+    Arc::new(m)
 }
 
 fn loc(toks: &[Spanned], i: usize) -> Span {
@@ -564,7 +635,7 @@ fn loc(toks: &[Spanned], i: usize) -> Span {
 
 fn expand(
     toks: &[Spanned],
-    macros: &mut HashMap<String, Vec<Spanned>>,
+    macros: &mut Macros,
     depth: usize,
     includes: &IncludeCtx,
 ) -> Result<Vec<Spanned>, ParseError> {
@@ -650,12 +721,14 @@ fn expand(
                     i += 1; // past closing delimiter
                     body
                 };
-                macros.insert(name, body);
+                Arc::make_mut(macros).insert(name, body);
             }
             Token::Kw(Kw::Undef) => {
                 i += 1;
-                if let Some(Token::Name(n)) | Some(Token::Label(n)) = toks.get(i).map(|s| &s.tok) {
-                    macros.remove(n);
+                if let Some(Token::Name(n)) | Some(Token::Label(n)) = toks.get(i).map(|s| &s.tok)
+                    && macros.contains_key(n)
+                {
+                    Arc::make_mut(macros).remove(n);
                 }
                 i += 1;
             }
@@ -1676,14 +1749,14 @@ pub(crate) fn parse_copy_now(
     let mut toks = include_file(includes, fname, macros, 0, span)?;
     toks.push(Spanned::new(Token::Eof, 0, 0));
     let mut p = Parser::new(toks);
-    p.assigned.extend(vars.keys().cloned());
+    p.seed_assigned(vars);
     p.parse_elementlist(&[])
 }
 
 fn include_file(
     includes: &IncludeCtx,
     fname: &str,
-    macros: &mut HashMap<String, Vec<Spanned>>,
+    macros: &mut Macros,
     depth: usize,
     span: Span,
 ) -> Result<Vec<Spanned>, ParseError> {
@@ -1793,7 +1866,7 @@ fn copy_braced(
     toks: &[Spanned],
     mut i: usize,
     out: &mut Vec<Spanned>,
-    macros: &HashMap<String, Vec<Spanned>>,
+    macros: &Macros,
 ) -> Result<usize, ParseError> {
     while matches!(toks.get(i).map(|s| &s.tok), Some(Token::Newline)) {
         out.push(toks[i].clone());
@@ -2022,7 +2095,40 @@ const MAX_PARSE_DEPTH: u32 = 128;
 /// `descend`, so cap them explicitly as well (#306).
 const MAX_EXPR_CHAIN_OPS: u32 = MAX_PARSE_DEPTH;
 
+/// The extension words `at_ext_attr_word` reads as an attribute unless the
+/// source assigned a variable of that name.
+const EXT_ATTR_WORDS: [&str; 16] = [
+    "fit",
+    "hatch",
+    "crosshatch",
+    "hatchangle",
+    "hatchsep",
+    "hatchwid",
+    "hatchwidth",
+    "hatchcolor",
+    "gradient",
+    "gradientangle",
+    "opacity",
+    "bracepos",
+    "labeloffset",
+    "behind",
+    "class",
+    "link",
+];
+
 impl Parser {
+    /// Tell a parser started mid-evaluation which of the words it would read
+    /// as an rpic attribute are live variables (the only names `assigned` is
+    /// asked about). A loop body is parsed on every turn: copying every
+    /// variable name here cost more than the loop itself.
+    fn seed_assigned(&mut self, vars: &std::collections::HashMap<String, f64>) {
+        for w in EXT_ATTR_WORDS.iter().chain(std::iter::once(&"close")) {
+            if vars.contains_key(*w) {
+                self.assigned.insert((*w).to_string());
+            }
+        }
+    }
+
     fn new(toks: Vec<Spanned>) -> Self {
         Parser {
             toks,
@@ -2191,7 +2297,7 @@ impl Parser {
             width,
             height,
             stmts,
-            macros: HashMap::new(),
+            macros: Macros::default(),
             includes: IncludeCtx::default(),
             passthrough: Vec::new(),
             skipped_preamble: None,
@@ -3109,10 +3215,14 @@ impl Parser {
             }
             Token::LineType(lt) => {
                 self.bump();
-                Attr::LineStyle(
-                    lt,
-                    self.opt_attr_expr(allow_fit, allow_brace, allow_hatch, allow_close)?,
-                )
+                // `dashed` and `dotted` take a length; `solid` and `invis`
+                // take nothing (dpic), so `line invis 0.1` is a line of 0.1
+                let operand = if matches!(lt, LineType::Solid | LineType::Invis) {
+                    None
+                } else {
+                    self.opt_attr_expr(allow_fit, allow_brace, allow_hatch, allow_close)?
+                };
+                Attr::LineStyle(lt, operand)
             }
             Token::Kw(Kw::Chop) => {
                 self.bump();
@@ -4758,7 +4868,7 @@ box
         let ctx = IncludeCtx::default();
         let marks = |src: &str| {
             let toks = lex_in(src, None, &ctx.sources).unwrap();
-            let out = expand(&toks, &mut HashMap::new(), 0, &ctx).unwrap();
+            let out = expand(&toks, &mut Macros::default(), 0, &ctx).unwrap();
             out.iter()
                 .filter(|t| matches!(t.tok, Token::CallOpen | Token::CallClose))
                 .count()
@@ -4807,7 +4917,7 @@ box
         let ctx = IncludeCtx::default();
         let src = "define m { [ box ] }\nm( 1e-9 )\n";
         let toks = lex_in(src, Some("circuits"), &ctx.sources).unwrap();
-        let mut macros = HashMap::new();
+        let mut macros = Macros::default();
         let out = expand(&toks, &mut macros, 0, &ctx).unwrap();
         let site = out.iter().find_map(|t| t.call_site.clone()).unwrap();
         let a = &site.call.raw_args[0];
@@ -4835,7 +4945,7 @@ box
             lex_in(crate::CIRCUITS, Some("circuits"), &ctx.sources).unwrap(),
         );
         toks.extend(lex_in("A: (0,0); B: (2,0)\nresistor( A ,B)", None, &ctx.sources).unwrap());
-        let mut macros = HashMap::new();
+        let mut macros = Macros::default();
         let out = expand(&toks, &mut macros, 0, &ctx).unwrap();
         let sites: Vec<_> = out.iter().filter_map(|t| t.call_site.clone()).collect();
         assert!(!sites.is_empty());

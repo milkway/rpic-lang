@@ -1577,3 +1577,21 @@ pub(super) fn suggest_attribute(word: &str) -> Option<&'static str> {
     ];
     crate::diagnostic::closest(word, WORDS)
 }
+
+/// Does the bare length at `attrs[i]` (`line 0.3 …`) count? dpic takes it as
+/// the length of the default move only: a direction word, a `to` or a `by`
+/// in the same segment replaces it (`line 0.3 left 0.5` goes 0.5 left,
+/// `line 0.3 left` goes `linewid` left).
+pub(super) fn bare_dist_counts(attrs: &[Attr], i: usize) -> bool {
+    let named = |a: &Attr| matches!(a, Attr::Direction(..) | Attr::To(_) | Attr::By(_));
+    let before = attrs[..i]
+        .iter()
+        .rev()
+        .take_while(|a| !matches!(a, Attr::Then))
+        .any(named);
+    let after = attrs[i + 1..]
+        .iter()
+        .take_while(|a| !matches!(a, Attr::Then))
+        .any(named);
+    !before && !after
+}

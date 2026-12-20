@@ -45,6 +45,32 @@ resolves to the latest version.
   the polarity signs `"$+$"` and `"$-$"`, `texlabels = 1`); the circuit
   examples are written that way.
 
+- Closer to dpic, found with `examples/dpv` of Circuit_macros, the set
+  Dwight Aplevich tests with (`docs/dpic-compat-audit.md`, the third
+  round). Four of these move a drawing that relied on the old reading:
+  - the strings of a text object are written at one x, set by the first
+    string's justification and the declared `wid`, and that `wid` counts
+    in the page;
+  - the last `from` written counts and, for an arc, the last `to`;
+  - a bare length gives way to a direction word, a `to` or a `by` in its
+    segment (`line 0.3 left 0.5` goes 0.5 to the left);
+  - `solid` and `invis` take no operand (`line invis 0.1` is a line of
+    0.1).
+- The body of a `for` or an `if` that defines or undefines a macro is read
+  one statement at a time, as it runs, and again on each turn of a loop.
+- `rpic_core::ast::Macros` is a shared (`Arc`) table and
+  `Spanned::with_macro_frame` takes it by reference: a deferred body no
+  longer copies the macro table. Two of the `dpv` examples compile six and
+  eighteen times faster.
+
+### Fixed
+
+- A comment after the string of `command "…"` or `sh "…"` no longer makes
+  rpic read raw text to the end of the file, and `\#` at the end of a line
+  continues it.
+- With `--raw-output`, raw text that uses `xlink:href` gets the `xlink`
+  prefix declared on the root element.
+
 ## [0.21.2] - 2026-12-19
 
 ### Changed

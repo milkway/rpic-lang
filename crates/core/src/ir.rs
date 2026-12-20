@@ -434,6 +434,21 @@ pub(crate) const TEXT_CHAR_W_RATIO: f64 = 0.6;
 /// Line height, as a fraction of the em.
 pub(crate) const TEXT_LINE_H_RATIO: f64 = 1.2;
 
+/// The x every line of a text OBJECT is written at (dpic): one x for all its
+/// strings, each keeping its own anchor. The object's box is centred on
+/// `at.x + shift_x` (justification moves it, see `text_obj`); the first
+/// string decides where in that box the lines hang: left edge for `ljust`,
+/// right edge for `rjust`, the centre otherwise. With no `wid` the three
+/// are one point.
+pub(crate) fn standalone_text_x(at_x: f64, shift_x: f64, w: f64, lines: &[TextLine]) -> f64 {
+    let k = match lines.first().map(|l| l.halign) {
+        Some(-1) => -1.0,
+        Some(1) => 1.0,
+        _ => 0.0,
+    };
+    at_x + shift_x + k * w.abs() / 2.0
+}
+
 /// Divisor that turns a text stack's height into its line skip
 /// (`lineskip = h / v`): the first line counts its x-height share
 /// (`DP_TEXT_RATIO`), every further line its full em scaled by that line's
