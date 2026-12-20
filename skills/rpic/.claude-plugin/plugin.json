@@ -1,0 +1,26 @@
+{
+  "name": "rpic",
+  "displayName": "rpic",
+  "version": "0.2.0",
+  "description": "Draw diagrams, circuit schematics and map annotations as text with rpic, the pic language: SVG, PNG, PDF and GeoJSON.",
+  "author": {
+    "name": "André Leite",
+    "url": "https://github.com/milkway"
+  },
+  "homepage": "https://rpic.dev",
+  "repository": "https://github.com/milkway/rpic-lang",
+  "license": "BSD-2-Clause",
+  "keywords": [
+    "diagrams",
+    "pic",
+    "circuits",
+    "maps",
+    "svg"
+  ],
+  "icon": "./icon.svg",
+  "documentationUrl": "https://rpic.dev",
+  "supportUrl": "https://github.com/milkway/rpic-lang/issues",
+  "skills": [
+    "./"
+  ]
+}

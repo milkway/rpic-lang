@@ -12,6 +12,10 @@ resolves to the latest version.
 
 ### Added
 
+- `skills/rpic` is a plugin of its own: `.claude-plugin/plugin.json`, a `README.md` and an
+  icon, as Anthropic's directory asks of a submission. Installing it from the `milkway`
+  marketplace is unchanged.
+
 - The repository is a Claude Code plugin marketplace
   (`.claude-plugin/marketplace.json`): `/plugin marketplace add
   milkway/rpic-lang`, then `/plugin install rpic@milkway`, installs the
