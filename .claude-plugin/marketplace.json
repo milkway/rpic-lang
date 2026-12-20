@@ -25,7 +25,7 @@
       "category": "design"
     },
     {
-      "name": "dune",
+      "name": "dune-spice",
       "source": {
         "source": "git-subdir",
         "url": "milkway/dune",
@@ -44,7 +44,7 @@
       "category": "development"
     },
     {
-      "name": "rm4",
+      "name": "rm4-macros",
       "source": {
         "source": "git-subdir",
         "url": "milkway/rm4",

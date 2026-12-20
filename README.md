@@ -327,8 +327,8 @@ cp -r rpic-lang/skills/rpic ~/.claude/skills/rpic
 ```
 
 The same marketplace lists the skills of the two tools beside rpic:
-`/plugin install dune@milkway` ([dune](https://github.com/milkway/dune),
-circuit simulation) and `/plugin install rm4@milkway`
+`/plugin install dune-spice@milkway` ([dune](https://github.com/milkway/dune),
+circuit simulation) and `/plugin install rm4-macros@milkway`
 ([rm4](https://github.com/milkway/rm4), m4).
 
 The skill needs the `rpic` binary on the `PATH` (see [Install](#install)).
