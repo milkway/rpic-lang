@@ -10,6 +10,14 @@ resolves to the latest version.
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-20
+
+The second set of Circuit_macros examples, `examples/dpv` — the one Dwight
+Aplevich tests rpic with. With Circuit_macros 11.2, rpic compiles every
+file of it that dpic compiles (six with `--allow-sh`), and the ink differs
+from dpic's in one only, which draws with unseeded `rand()`. The rules
+are in `docs/dpic-compat-audit.md`, the third round.
+
 ### Added
 
 - `skills/rpic` is a plugin of its own: `.claude-plugin/plugin.json`, a `README.md` and an
@@ -1289,7 +1297,8 @@ live examples are at
   (#228).
 - First minted DOI via the GitHub ↔ Zenodo webhook.
 
-[Unreleased]: https://github.com/milkway/rpic-lang/compare/v0.21.2...HEAD
+[Unreleased]: https://github.com/milkway/rpic-lang/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/milkway/rpic-lang/compare/v0.21.2...v0.22.0
 [0.21.2]: https://github.com/milkway/rpic-lang/compare/v0.21.1...v0.21.2
 [0.21.1]: https://github.com/milkway/rpic-lang/compare/v0.21.0...v0.21.1
 [0.21.0]: https://github.com/milkway/rpic-lang/compare/v0.20.0...v0.21.0

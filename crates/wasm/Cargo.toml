@@ -3,7 +3,7 @@
 [package]
 name = "rpic-wasm"
 description = "WASM bindings for rpic: compile pic source to an SVG + animation-manifest JSON bundle in the browser."
-version = "0.21.2"
+version = "0.22.0"
 edition = "2024"
 rust-version = "1.89"
 license = "BSD-2-Clause"
