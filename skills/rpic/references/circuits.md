@@ -5,8 +5,18 @@ first line INSIDE the picture (after `.PS` when the source has one: nothing abov
 browser). It is the circuit_macros vocabulary (Aplevich) drawn natively: two-terminal
 elements take two points and draw the wiring, multi-terminal devices take a centre.
 
-Render: `rpic -c --svg fig.pic` (add `-t` for `$R_1$` math labels). Studio:
-https://studio.rpic.dev detects the library from the source.
+Render: `rpic -c --svg fig.pic`. Studio: https://studio.rpic.dev detects the library
+from the source.
+
+## Labels are LaTeX, always
+
+Every label of a schematic is written as TeX math, between dollars, and the figure
+says `texlabels = 1` (or is rendered with `-t`): part names (`"$R_1$"`), values with
+their units (`"$4.7\,\mathrm{k}\Omega$"`, `"$100\,\mathrm{nF}$"`), node and signal
+names (`"$v_o$"`, `"$V_{CC}$"`), and **the polarity signs, `"$+$"` and `"$-$"`** — a
+typed `-` is a hyphen, shorter and lower than the minus that pairs with a plus. One
+backslash per command in the pic source. Look at the PNG: a label that shows its
+dollars means `texlabels = 1` is missing.
 
 ## Two-terminal elements — `element(P, Q)`
 
@@ -19,11 +29,14 @@ Three take other arguments: `spdt(Common, Closed, Open)`, `meter(P, Q, "V")` (th
 letter in the circle) and `antenna(P)`.
 
 ```pic -c
+texlabels = 1
 A: (0,0); B: (1.4,0); C: (2.8,0); D: (2.8,-1.2); E: (0,-1.2)
-resistor(A, B);      "R1" above at (0.5 between A and B) + (0, 0.26)
-capacitor(B, C);     "C1" above at (0.5 between B and C) + (0, 0.26)
+resistor(A, B);      "$R_1$" above at (0.5 between A and B) + (0, 0.26)
+capacitor(B, C);     "$C_1$" above at (0.5 between B and C) + (0, 0.26)
 wire(C, D)
-battery(D, E);       "V1" below at (0.5 between D and E) + (0, -0.3)
+battery(D, E);       "$V_1$" below at (0.5 between D and E) + (0, -0.3)
+"$+$" above at (0.5 between D and E) + (0.2, 0.05)     # the long plate, toward the first point
+"$-$" above at (0.5 between D and E) + (-0.2, 0.05)
 wire(E, A)
 dot at B
 ground(E)
@@ -51,12 +64,13 @@ gS1_* gS2_*` (transformer), `gW_*` (potentiometer wiper). Wire from them:
 
 ```pic -c
 margin = 0.1
+texlabels = 1
 Q1: npn((0,0))
-line left 0.4 from (gBase_x, gBase_y); B: last line.end; "B" above at B + (0, 0.08)
-line up 0.4 from (gColl_x, gColl_y);   "C" above at last line.end
+line left 0.4 from (gBase_x, gBase_y); B: last line.end; "$B$" above at B + (0, 0.08)
+line up 0.4 from (gColl_x, gColl_y);   "$C$" above at last line.end
 line down 0.4 from (gEmit_x, gEmit_y); ground(last line.end)
 Bin: B - (1.2, 0)                       # name the far end: macro arguments are places, not expressions
-resistor(B, Bin); "Rb" above at (0.5 between B and Bin) + (0, 0.18)
+resistor(B, Bin); "$R_b$" above at (0.5 between B and Bin) + (0, 0.18)
 ```
 
 For pins as **labels** (`Q1.B`, `Q1.C`) wrap the device in a block (`Q1: [ npn(...); B: ...; C: ... ]`).
@@ -93,7 +107,8 @@ Docs: https://rpic.dev/docs/circuit-macros.
   between them; the wiring follows for free.
 - **Parallel branch**: two nodes, several elements between offset points joined by `wire`.
 - **Loops/arrays**: `for i = 0 to 3 do { resistor((i*1.5, 0), (i*1.5 + 1.5, 0)) }`.
-- **Value labels**: `"4.7 kΩ" mono small` beside the name, or `-t` with `"$4.7\,\mathrm{k}\Omega$"`.
+- **Value labels**: `"$R_1 = 4.7\,\mathrm{k}\Omega$"`, or the value on a second line under
+  the name.
 - **Highlighting**: one `thick 1.6 outlined accent` path (a current loop, the feedback
   path), everything else default — same focal rule as the diagrams.
 
@@ -121,11 +136,12 @@ touching a lead is a connection, so draw honest topology.
 
 ```pic skip
 spice = 1
+texlabels = 1
 .tran 10u 5m
 In: (0,0); Out: (1.5,0)
-V1: vsource(In, (0,-1.2), SIN(0 1 1k))
-R1: resistor(In, Out, 1k)
-C1: capacitor(Out, (1.5,-1.2), 1u)
+V1: vsource(In, (0,-1.2), SIN(0 1 1k), "$v_i$")
+R1: resistor(In, Out, 1k, "$R_1 = 1\,\mathrm{k}\Omega$")
+C1: capacitor(Out, (1.5,-1.2), 1u, "$C_1 = 1\,\mu\mathrm{F}$")
 line from V1.N to C1.N
 ground((0.75,-1.2))
 ```

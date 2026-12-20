@@ -28,6 +28,9 @@ resolves to the latest version.
   m4, where the macros are found, a macro name inside a pic string), `sh`
   and `command` skipped unless allowed, Scoop and the `.deb` in the install
   table (the MSI is gone), figures in m4 that simulate.
+- `skills/rpic`: every label of a circuit schematic is LaTeX (`"$R_1$"`,
+  the polarity signs `"$+$"` and `"$-$"`, `texlabels = 1`); the circuit
+  examples are written that way.
 
 ## [0.21.2] - 2026-12-19
 
