@@ -325,6 +325,16 @@ pub enum Stmt {
     },
     /// `print …` (evaluated for diagnostics; no drawing effect).
     Print(PrintItem),
+    /// `print "text" > "file"` (`>>` appends): the line goes to a file
+    /// instead of the `print` stream. Written only for a source trusted to
+    /// run commands ([`Trust::shell`]), as in dpic, whose safe mode refuses
+    /// it.
+    PrintTo {
+        text: StringExpr,
+        file: StringExpr,
+        append: bool,
+        span: Option<Span>,
+    },
     /// `exec <string>` — evaluate generated pic source in the current state.
     Exec {
         command: StringExpr,

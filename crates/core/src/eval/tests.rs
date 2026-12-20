@@ -5154,3 +5154,51 @@ fn the_strings_of_a_text_object_share_one_x() {
     assert_eq!(xs.len(), 2, "{svg}");
     assert_eq!(xs[0], xs[1], "{svg}");
 }
+
+#[test]
+fn continue_to_a_point_adds_it_once() {
+    // WindingsDPV (Circuit_macros 11.2): `continue to A then to B` in a
+    // loop put A twice, a corner in the spline
+    let d = draw("line from (0,0) to (0,1)\ncontinue to (1,1) then to (1,0)");
+    let Shape::Path { pts, .. } = &d.shapes[0] else {
+        panic!()
+    };
+    assert_eq!(pts.len(), 4, "{pts:?}");
+    let d = draw("line from (0,0) to (0,1)\ncontinue right 1 then down 1 then to (2,2)");
+    let Shape::Path { pts, .. } = &d.shapes[0] else {
+        panic!()
+    };
+    assert_eq!(pts.len(), 5, "{pts:?}");
+}
+
+#[test]
+fn print_to_a_file_needs_the_shell_trust() {
+    // InclepsDPV: `print sprintf(…) > "file"`. Not trusted: nothing is
+    // written, nothing is printed, a note says so.
+    let dir = std::env::temp_dir().join(format!("rpic-print-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("out.txt");
+    let src = format!(
+        "box\nprint sprintf(\"w=%g\", last box.wid) > \"{0}\"\nprint \"again\" >> \"{0}\"",
+        file.display().to_string().replace('\\', "/")
+    );
+    let d = crate::compile_with_options(&src, &crate::CompileOptions::default()).unwrap();
+    assert!(d.diagnostics.is_empty(), "{:?}", d.diagnostics);
+    assert!(!file.exists());
+    assert!(
+        d.notes
+            .iter()
+            .any(|n| n.message.contains("`print` to a file"))
+    );
+
+    let opts = crate::CompileOptions {
+        trust: crate::Trust {
+            shell: true,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    crate::compile_with_options(&src, &opts).unwrap();
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "w=0.75\nagain\n");
+    std::fs::remove_dir_all(&dir).unwrap();
+}

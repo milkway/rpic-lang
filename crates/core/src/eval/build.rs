@@ -32,6 +32,7 @@ impl State {
         let mut pts = vec![start];
         let mut pend = Point::ZERO;
         let mut any = false;
+        let mut moved = false;
         let mut last_dir = self.dir;
         for (ai, a) in obj.attrs.iter().enumerate() {
             match a {
@@ -46,14 +47,20 @@ impl State {
                             }
                         }
                     };
+                    moved = true;
                     pend = pend + dir_unit(*d) * dist;
                     last_dir = *d;
                     any = true;
                 }
                 Attr::Then => {
-                    let np = *pts.last().unwrap() + pend;
-                    pts.push(np);
+                    // after a `to` nothing is pending: `continue to A then
+                    // to B` adds A and B, not A twice (dpic)
+                    if moved {
+                        let np = *pts.last().unwrap() + pend;
+                        pts.push(np);
+                    }
                     pend = Point::ZERO;
+                    moved = false;
                 }
                 Attr::To(pos) => {
                     if pend != Point::ZERO {
@@ -63,15 +70,18 @@ impl State {
                     }
                     pts.push(self.eval_pos(pos)?);
                     any = true;
+                    moved = false;
                 }
                 Attr::By(pos) => {
                     let dp = self.eval_pos(pos)?;
+                    moved = true;
                     pend = pend + (dp - Point::ZERO);
                     any = true;
                 }
                 Attr::Dist(e, _) => {
                     let dist = self.expr_dim(e)?;
                     if bare_dist_counts(&obj.attrs, ai) {
+                        moved = true;
                         pend = pend + dir_unit(last_dir) * dist;
                         any = true;
                     }

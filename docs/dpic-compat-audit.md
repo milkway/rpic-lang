@@ -285,6 +285,24 @@ whose only difference is dpic's grey names (below). The one left,
   3 s (dpic: 5 s and 1 s); what is left is the copy of the variables each
   block makes.
 
+With Circuit_macros 11.2 (CTAN, 2026-12-20) the set has 146 files. dpic
+compiles 142 of them as the table above builds them; `LgateDPV`,
+`LT3724DPV`, `TimerDPV` and `xcsDPV` want more than that one m4 line. rpic
+compiles the same 142, six of them with `--allow-sh` (`ColdControlDPV`,
+`cscDPV`, `LoadflowDPV`, `LoglogDPV`, `SmithchartDPV`, `SocketsDPV` run
+`sh` through `dpictools.pic`, and `InclepsDPV` writes a file). The ink
+agrees in 115 with the same page and in 25 with another; `randomDPV` is
+the one left. Two more rules came from it:
+
+- `continue to A then to B` adds A once. rpic put it twice, which is a
+  corner in a spline (`WindingsDPV`, whose windings are continued in a
+  loop).
+- `print "text" > "file"` writes the line to a file and `>>` appends
+  (`InclepsDPV`). rpic does it for a source trusted to run commands
+  (`--allow-sh`, `Trust::shell`) — dpic's safe mode refuses it as well —
+  and otherwise leaves it undone with a note, so the picture still
+  compiles. The file is written where `copy` and `sh` resolve.
+
 What still differs, and is not a rule to copy:
 
 - dpic writes `fill 0.25`, `0.5` and `0.75` as the SVG names `darkgray`,

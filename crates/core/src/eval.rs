@@ -1219,6 +1219,28 @@ impl State {
                     }
                 }
             }
+            Stmt::PrintTo {
+                text,
+                file,
+                append,
+                span,
+            } => {
+                if !self.includes.trust.shell {
+                    self.note_skipped("print", span.as_ref());
+                } else {
+                    let line = self.eval_stringexpr(text)?;
+                    let name = self.eval_stringexpr(file)?;
+                    if let Err(what) = self.write_print_file(&name, &line, *append) {
+                        let msg = format!("`print` to \"{name}\": {what}");
+                        return Err(EvalError {
+                            info: span.as_ref().map(|sp| {
+                                Box::new(Diagnostic::new("directive", msg.clone()).at(sp.clone()))
+                            }),
+                            msg,
+                        });
+                    }
+                }
+            }
             Stmt::Print(item) => match item {
                 PrintItem::Expr(e) => {
                     let v = self.eval_expr(e)?;
@@ -2005,6 +2027,11 @@ impl State {
                     "remove it, run the command before calling rpic, or pass --allow-sh \
                      for a source you trust",
                 )
+            } else if directive == "print" {
+                (
+                    "`print` to a file was skipped: rpic writes a file only when asked to",
+                    "remove the redirection, or pass --allow-sh for a source you trust",
+                )
             } else {
                 (
                     "`command` was skipped: rpic copies raw text into its output only \
@@ -2063,6 +2090,35 @@ impl State {
         let raw = out.status.code().unwrap_or(-1);
         let failed = (!out.status.success()).then(|| out.status.to_string());
         Ok((raw, failed))
+    }
+
+    /// `print … > "file"`: one line, written beside the source (where
+    /// `copy` and `sh` resolve), so a `copy` or a `sh` after it finds it.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn write_print_file(&mut self, name: &str, line: &str, append: bool) -> Result<(), String> {
+        use std::io::Write;
+        let path = match self
+            .includes
+            .dir
+            .as_ref()
+            .filter(|d| !d.as_os_str().is_empty())
+        {
+            Some(dir) => dir.join(name),
+            None => std::path::PathBuf::from(name),
+        };
+        let mut f = std::fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .append(append)
+            .truncate(!append)
+            .open(&path)
+            .map_err(|e| e.to_string())?;
+        writeln!(f, "{line}").map_err(|e| e.to_string())
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn write_print_file(&mut self, _name: &str, _line: &str, _append: bool) -> Result<(), String> {
+        Err("there are no files in this build".into())
     }
 
     #[cfg(target_arch = "wasm32")]
