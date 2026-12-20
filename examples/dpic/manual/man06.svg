@@ -1,27 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="358.4" height="156.8" viewBox="0 0 358.4 156.8" font-family="sans-serif" font-size="14.666667" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="399.466667" height="156.8" viewBox="0 0 399.466667 156.8" font-family="sans-serif" font-size="14.666667" fill="none">
 <g id="s0">
-<rect x="49.066667" y="5.333333" width="288" height="9.6" fill="none" stroke="black" stroke-width="1.066667"/>
+<rect x="90.133333" y="5.333333" width="288" height="9.6" fill="none" stroke="black" stroke-width="1.066667"/>
 </g>
 <g id="s1">
-<circle cx="346.666667" cy="10.133333" r="9.6" fill="none" stroke="black" stroke-width="1.066667"/>
+<circle cx="387.733333" cy="10.133333" r="9.6" fill="none" stroke="black" stroke-width="1.066667"/>
 </g>
 <g id="s2">
 </g>
 <g id="s3">
-<line x1="49.066667" y1="154.133333" x2="241.066667" y2="58.133333" stroke="black" stroke-width="1.066667"/>
+<line x1="90.133333" y1="154.133333" x2="282.133333" y2="58.133333" stroke="black" stroke-width="1.066667"/>
 </g>
 <g id="s4">
-<line x1="241.066667" y1="58.133333" x2="51.265656" y2="58.133333" stroke="black" stroke-width="1.066667"/>
-<polygon stroke-width="0" points="58.666667,60.533333 49.066667,58.133333 58.666667,55.733333" fill="black"/>
+<line x1="282.133333" y1="58.133333" x2="92.332323" y2="58.133333" stroke="black" stroke-width="1.066667"/>
+<polygon stroke-width="0" points="99.733333,60.533333 90.133333,58.133333 99.733333,55.733333" fill="black"/>
 </g>
 <g id="s5">
 </g>
 <g id="s6">
-<line x1="39.466667" y1="60.332323" x2="39.466667" y2="151.934344" stroke="black" stroke-width="1.066667"/>
-<polygon stroke-width="0" points="41.866667,144.533333 39.466667,154.133333 37.066667,144.533333" fill="black"/>
-<polygon stroke-width="0" points="37.066667,67.733333 39.466667,58.133333 41.866667,67.733333" fill="black"/>
+<line x1="80.533333" y1="60.332323" x2="80.533333" y2="151.934344" stroke="black" stroke-width="1.066667"/>
+<polygon stroke-width="0" points="82.933333,144.533333 80.533333,154.133333 78.133333,144.533333" fill="black"/>
+<polygon stroke-width="0" points="78.133333,67.733333 80.533333,58.133333 82.933333,67.733333" fill="black"/>
 </g>
 <g id="s7">
-<text font-size="11pt" stroke-width="0.266667" fill="black" x="1.066667" y="110.973333" text-anchor="end">height</text>
+<text font-size="11pt" stroke-width="0.266667" fill="black" x="77.866667" y="110.973333" text-anchor="end">height</text>
 </g>
 </svg>

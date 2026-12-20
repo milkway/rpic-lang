@@ -952,6 +952,62 @@ impl State {
             .map_err(parse_eval_error)
     }
 
+    /// Run a deferred `if`/`for` body. `cache` keeps the parsed body of a
+    /// loop between turns. A body that defines or undefines a macro inside
+    /// is read one statement at a time, each after the one before it has
+    /// run, and afresh on every turn (see `parser::body_redefines`).
+    fn run_body(
+        &mut self,
+        body: &Body,
+        cache: Option<&mut Option<Vec<Stmt>>>,
+        turns: Option<&mut Option<Macros>>,
+    ) -> ER<()> {
+        if !crate::parser::body_redefines(body) {
+            return match cache {
+                Some(slot) => {
+                    if slot.is_none() {
+                        *slot = Some(self.parse_body(body)?);
+                    }
+                    let stmts = slot.take().unwrap();
+                    let r = self.eval_stmts(&stmts);
+                    *slot = Some(stmts);
+                    r
+                }
+                None => {
+                    let stmts = self.parse_body(body)?;
+                    self.eval_stmts(&stmts)
+                }
+            };
+        }
+        // the table the body is read with: as it stood where the body was
+        // written, then as the turns of the loop before this one left it
+        let mut table = turns
+            .as_ref()
+            .and_then(|t| t.as_ref().cloned())
+            .or_else(|| crate::parser::body_macro_frame(body))
+            .unwrap_or_else(|| self.macros.clone());
+        for r in crate::parser::split_body_statements(body) {
+            let stmts = crate::parser::parse_body_chunk(
+                &body[r],
+                &mut table,
+                &mut self.macros,
+                &self.includes,
+                &self.vars,
+            )
+            .map_err(parse_eval_error)?;
+            let live = self.macros.clone();
+            self.eval_stmts(&stmts)?;
+            if !std::sync::Arc::ptr_eq(&live, &self.macros) {
+                let now = self.macros.clone();
+                crate::parser::propagate_macro_changes(&mut table, &live, &now);
+            }
+        }
+        if let Some(slot) = turns {
+            *slot = Some(table);
+        }
+        Ok(())
+    }
+
     fn eval_stmt(&mut self, s: &Stmt) -> ER<()> {
         match s {
             Stmt::Direction(d) => {
@@ -1096,11 +1152,9 @@ impl State {
                 // only the taken branch is parsed (dead branches may be
                 // syntactically invalid, e.g. an empty default-argument body)
                 if self.eval_expr(cond)? != 0.0 {
-                    let stmts = self.parse_body(then_body)?;
-                    self.eval_stmts(&stmts)?;
+                    self.run_body(then_body, None, None)?;
                 } else if let Some(e) = else_body {
-                    let stmts = self.parse_body(e)?;
-                    self.eval_stmts(&stmts)?;
+                    self.run_body(e, None, None)?;
                 }
             }
             Stmt::For {
@@ -1139,6 +1193,7 @@ impl State {
                 // a zero-iteration loop never parses (or macro-expands) its
                 // body — same deferred rule as dead `if` branches (#196).
                 let mut parsed: Option<Vec<Stmt>> = None;
+                let mut turn_table: Option<Macros> = None;
                 let up = if *mult { by >= 1.0 } else { by >= 0.0 };
                 loop {
                     let v = self.vars.get(&key).copied().unwrap_or(from);
@@ -1152,10 +1207,7 @@ impl State {
                         ));
                     }
                     iters += 1;
-                    if parsed.is_none() {
-                        parsed = Some(self.parse_body(body)?);
-                    }
-                    self.eval_stmts(parsed.as_deref().unwrap())?;
+                    self.run_body(body, Some(&mut parsed), Some(&mut turn_table))?;
                     let after = self.vars.get(&key).copied().unwrap_or(v);
                     let next = if *mult { after * by } else { after + by };
                     self.vars.insert(key.clone(), next);

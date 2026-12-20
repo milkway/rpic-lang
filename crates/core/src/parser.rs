@@ -242,11 +242,80 @@ pub fn parse_body_tokens(
     p.parse_elementlist(&[])
 }
 
-fn body_macro_frame(toks: &[Spanned]) -> Option<Macros> {
+/// Does this deferred body define or undefine a macro somewhere inside,
+/// at any depth? Then what follows in the body must be read after that
+/// statement has run (dpic reads as it executes), not expanded with it:
+/// Circuit_macros writes `if i%2 then {define m4cw {cw}} else {define m4cw
+/// {ccw}}; arc m4cw to …` in a loop.
+pub(crate) fn body_redefines(toks: &[Spanned]) -> bool {
+    toks.iter()
+        .any(|s| matches!(s.tok, Token::Kw(Kw::Define | Kw::Undef)))
+}
+
+/// The statements of a deferred body, as token ranges: cut at each newline
+/// outside braces, brackets and parentheses. A label keeps the object on
+/// the next line, and an `else` stays with its `if`.
+pub(crate) fn split_body_statements(toks: &[Spanned]) -> Vec<std::ops::Range<usize>> {
+    let mut out = Vec::new();
+    let mut depth = 0i32;
+    let mut start = 0usize;
+    let mut last_sig: Option<&Token> = None;
+    for (i, s) in toks.iter().enumerate() {
+        match &s.tok {
+            Token::LeftBrace | Token::LeftBrack | Token::Lparen | Token::CallOpen => depth += 1,
+            Token::RightBrace | Token::RightBrack | Token::Rparen | Token::CallClose => depth -= 1,
+            Token::Newline if depth <= 0 => {
+                let next_is_else = toks[i + 1..]
+                    .iter()
+                    .find(|n| n.tok != Token::Newline)
+                    .is_some_and(|n| n.tok == Token::Kw(Kw::Else));
+                let open_label = matches!(last_sig, Some(Token::Colon));
+                if last_sig.is_some() && !next_is_else && !open_label {
+                    out.push(start..i + 1);
+                    start = i + 1;
+                    last_sig = None;
+                }
+                continue;
+            }
+            _ => {}
+        }
+        if s.tok != Token::Newline {
+            last_sig = Some(&s.tok);
+        }
+    }
+    if last_sig.is_some() {
+        out.push(start..toks.len());
+    }
+    out
+}
+
+/// One statement of a body that redefines macros (see `body_redefines`):
+/// expanded against `table`, the macro table as the body has left it so
+/// far, with what it defines written to `table` and to the live table.
+pub(crate) fn parse_body_chunk(
+    toks: &[Spanned],
+    table: &mut Macros,
+    macros: &mut Macros,
+    includes: &IncludeCtx,
+    vars: &std::collections::HashMap<String, f64>,
+) -> Result<Vec<Stmt>, ParseError> {
+    let before = table.clone();
+    let mut input = toks.to_vec();
+    input.push(Spanned::new(Token::Eof, 0, 0));
+    let expanded = expand(&input, table, 0, includes)?;
+    if !Arc::ptr_eq(&before, table) {
+        propagate_macro_changes(macros, &before, table);
+    }
+    let mut p = Parser::new(expanded);
+    p.seed_assigned(vars);
+    p.parse_elementlist(&[])
+}
+
+pub(crate) fn body_macro_frame(toks: &[Spanned]) -> Option<Macros> {
     toks.iter().find_map(|s| s.macro_frame.clone())
 }
 
-fn propagate_macro_changes(macros: &mut Macros, before: &Macros, after: &Macros) {
+pub(crate) fn propagate_macro_changes(macros: &mut Macros, before: &Macros, after: &Macros) {
     let live = Arc::make_mut(macros);
     for name in before.keys() {
         if !after.contains_key(name) {
@@ -656,10 +725,10 @@ fn expand(
             }
             Token::Kw(Kw::Undef) => {
                 i += 1;
-                if let Some(Token::Name(n)) | Some(Token::Label(n)) = toks.get(i).map(|s| &s.tok) {
-                    if macros.contains_key(n) {
-                        Arc::make_mut(macros).remove(n);
-                    }
+                if let Some(Token::Name(n)) | Some(Token::Label(n)) = toks.get(i).map(|s| &s.tok)
+                    && macros.contains_key(n)
+                {
+                    Arc::make_mut(macros).remove(n);
                 }
                 i += 1;
             }
