@@ -67,6 +67,8 @@ Conventions that make it read well:
   at most one `mono small` sublabel (port, protocol, version).
 - Containers drawn first or `behind` their first child; arrows drawn before the nodes
   they could cross.
+- **In a circuit schematic every label is LaTeX**: `"$R_1$"`, `"$v_o$"`, the polarity
+  signs `"$+$"` and `"$-$"`, with `texlabels = 1` (`references/circuits.md`).
 - Comment the source like code: a header line saying what it shows, a line per group.
 
 The style tokens and treatments (`node`, `focal`, `store`, `ext`, `group`, `flow`,
@@ -80,7 +82,7 @@ the few tokens it uses (values in `style-guide.md`).
 ```sh
 scripts/render.sh figure.pic --theme light      # → figure.svg, figure.png (2×), warnings
 scripts/render.sh circuit.pic -c                # circuit library
-scripts/render.sh paper.pic -t                  # $…$ labels as TeX math
+scripts/render.sh paper.pic -t                  # $…$ labels as TeX math (or texlabels = 1 in the source)
 ```
 
 A Circuit_macros source in m4 renders directly, `rpic -I "$CM" svg.m4 fig.m4`
