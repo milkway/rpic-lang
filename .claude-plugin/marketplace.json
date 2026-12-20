@@ -1,0 +1,22 @@
+{
+  "name": "milkway",
+  "owner": {
+    "name": "André Leite",
+    "url": "https://github.com/milkway"
+  },
+  "metadata": {
+    "description": "Agent Skills for rpic (pictures as text) and the tools around it."
+  },
+  "plugins": [
+    {
+      "name": "rpic",
+      "source": "./skills/rpic",
+      "description": "Draw diagrams, circuit schematics and map annotations as text with rpic, the pic language: SVG, PNG, PDF and GeoJSON.",
+      "homepage": "https://rpic.dev",
+      "repository": "https://github.com/milkway/rpic-lang",
+      "license": "BSD-2-Clause",
+      "keywords": ["diagrams", "pic", "circuits", "maps", "svg"],
+      "category": "design"
+    }
+  ]
+}

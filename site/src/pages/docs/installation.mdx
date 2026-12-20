@@ -42,6 +42,27 @@ rpic -I "$CM" svg.m4 fig.m4 > fig.svg  # the same with the built-in m4: a source
 rpic --version                       # `rpic X.Y.Z` (also -V); --help lists every flag
 ```
 
+## Agent Skill
+
+The repository carries an [Agent Skill](https://agentskills.io),
+[`skills/rpic`](https://github.com/milkway/rpic-lang/tree/main/skills/rpic):
+it teaches a coding agent to write pic, render it with `rpic`, look at the
+figure and deliver the source beside it — diagrams, circuit schematics and
+drawings placed on a map. It needs the `rpic` binary on the `PATH`.
+
+```sh
+# Claude Code: the repository is a plugin marketplace
+/plugin marketplace add milkway/rpic-lang
+/plugin install rpic@milkway
+
+# any agent that reads skills from a folder
+git clone --depth 1 https://github.com/milkway/rpic-lang
+cp -r rpic-lang/skills/rpic ~/.claude/skills/rpic
+```
+
+For claude.ai, zip the `skills/rpic` folder and upload it under
+Customize → Skills.
+
 ## Bindings
 
 | Language | Package | Install |

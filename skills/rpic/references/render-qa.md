@@ -9,7 +9,9 @@
 | Python | `pip install rpiclang` (`import rpic`) |
 | JS | `npm i @strategicprojects/rpic` (WASM, browser and Node) |
 | R | `install.packages("rpic")` |
-| Windows | release zip / MSI at https://github.com/milkway/rpic-lang/releases |
+| Windows | `scoop install https://raw.githubusercontent.com/milkway/rpic-lang/main/packaging/scoop/rpic.json`, or `rpic.exe` in the release zip |
+| Debian / Ubuntu | the `.deb` of the latest release (`sudo dpkg -i rpic-cli_*_amd64.deb`) |
+| Any, nothing to install | one static file per platform at https://github.com/milkway/rpic-lang/releases/latest |
 
 Check: `rpic --version`. No binary? The Python or JS binding compiles the same engine;
 and https://studio.rpic.dev renders any source pasted into it.
@@ -45,6 +47,8 @@ them with `kind` (`invalid_color`, `ignored_attribute`, `unsupported_style`, …
 | `invalid_color` warning | use a CSS name, `"#rrggbb"`, `0xrrggbb` or `rgb()` |
 | Positions off after a macro edit | labels inside `[ ]` are reached as `Blk.Label`; variables set inside a block are local (`:=` to export) |
 | Circuit element unknown | add `-c` or `copy "circuits"` as the first line after `.PS` (nothing above `.PS` is read) |
+| A `sh "…"` or `command "…"` line does nothing | they are skipped by default; `--allow-sh` / `--raw-output` run them, only for a source you trust (never one a third party wrote) |
+| An m4 source (`define(`…')`, `include(…)`, Circuit_macros) fails as pic | name it `*.m4` or pass `--m4`; see `circuits.md` |
 | `$…$` shows raw TeX | add `-t` (or `texlabels = 1` inside the picture); one backslash per command in the pic source |
 
 ## Contact sheet (several figures)
@@ -66,5 +70,7 @@ sheet.save(sys.argv[1])
 - `rpic --html -o page.html f.pic` — one HTML page that plays `animate` timelines (GSAP comes from a CDN).
 - `rpic --json=all` / `--scene` — the resolved draw list as JSON for other backends.
 - `rpic --geojson` — see `maps.md`.
+- `rpic --m4-expand -I DIR svg.m4 f.m4` — the pic text the built-in m4 produces (pic's
+  line numbers for an m4 source are those of this text).
 - Open in the Studio to iterate visually: paste the source at https://studio.rpic.dev
   (it detects `-c`/`-t` from the source; a geo source opens the Map tab).

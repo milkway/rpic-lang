@@ -3,7 +3,7 @@ name: rpic
 description: Draw diagrams, circuit schematics and map annotations as text with rpic (the pic language, Kernighan's picture language modernised — SVG/PNG/PDF, GeoJSON) in an editorial style. Use this skill whenever the user wants an architecture, flow, sequence, state, timeline, swimlane, tree, layers, quadrant, funnel, bar or Venn diagram, a circuit/schematic (resistors, op-amps, logic gates, SPICE), a drawing placed on a map (georeferenced sketch, site plan, radius, route), or asks for pic/dpic/pikchr source, "rpic", "diagrama", "circuito", "esquemático" or "mapa" — even when they just say "make me a diagram of…" without naming a tool.
 license: BSD-2-Clause
 metadata:
-  version: "0.1"
+  version: "0.2"
 ---
 
 # rpic — diagrams as text
@@ -83,6 +83,9 @@ scripts/render.sh circuit.pic -c                # circuit library
 scripts/render.sh paper.pic -t                  # $…$ labels as TeX math
 ```
 
+A Circuit_macros source in m4 renders directly, `rpic -I "$CM" svg.m4 fig.m4`
+(`references/circuits.md`).
+
 By hand: `rpic --prelude theme=/abs/path/assets/editorial-light.pic --svg -o f.svg f.pic`
 (the prelude path must be absolute: a relative one resolves against the figure's
 directory). Then **open the PNG and look**: edges clipped? a label on a stroke? two
@@ -91,7 +94,8 @@ labels colliding? the accent where the eye should land? Fix the source, re-rende
 warning-clean. Fixes for the usual symptoms: `references/render-qa.md`.
 
 No `rpic` binary: `brew install milkway/rpic/rpic`, `cargo install rpic-cli`,
-`pip install rpiclang`, `npm i @strategicprojects/rpic`; or paste the source into
+`pip install rpiclang`, `npm i @strategicprojects/rpic` (Scoop, `.deb` and static
+binaries: `references/render-qa.md`); or paste the source into
 https://studio.rpic.dev (it detects `-c`/`-t`, and opens a Map tab for geo sources).
 Text colour (`"note" shaded muted`) needs rpic ≥ 0.18.
 
