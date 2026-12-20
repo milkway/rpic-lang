@@ -273,17 +273,16 @@ whose only difference is dpic's grey names (below). The one left,
   again on every turn of a loop — dpic reads as it executes
   (`EmarrowsDPV`: `if i%2 then {define m4cw {cw}} else {define m4cw
   {ccw}}; arc m4cw to …`). A body that defines nothing is parsed once, as
-  before. Not covered: a macro a loop body defines is not seen by the
-  statements written AFTER the loop at the top level, which rpic expanded
-  before the loop ran.
+  before. (What follows such a statement: see the rules that came with
+  11.2, below.)
 - With `--raw-output`, text that uses `xlink:href` (Circuit_macros'
   hyperlinks) gets the prefix declared on the root element; without it
   the SVG was not XML (`NportDPV`, `ResistorsDPV`, `quickDPV`).
 - Time: the macro table is shared, not copied, each time a deferred body
   is parsed, and a parser is told only the variables that are extension
   words. `CrullerDPV` went from 96 s to 15 s and `DiniDPV` from 54 s to
-  3 s (dpic: 5 s and 1 s); what is left is the copy of the variables each
-  block makes.
+  3 s (dpic: 5 s and 1 s); the rest was the copy of the variables each
+  block made, gone since (below).
 
 With Circuit_macros 11.2 (CTAN, 2026-12-20) the set has 146 files. dpic
 compiles 142 of them as the table above builds them; `LgateDPV`,
@@ -302,6 +301,32 @@ the one left. Two more rules came from it:
   (`--allow-sh`, `Trust::shell`) — dpic's safe mode refuses it as well —
   and otherwise leaves it undone with a note, so the picture still
   compiles. The file is written where `copy` and `sh` resolve.
+- A justified text object placed by a corner (`"x" ljust with .w at P`) is
+  not moved by its justification: it stands `textoffset` clear of P on
+  each side the corner names (`.w` to the right of P, `.n` below it, `.ne`
+  both), and its strings are set about its own centre line whatever
+  `above` or `below` said. Placed by `at`, the justification moves it, as
+  before. 168 combinations of justification, size and corner agree with
+  dpic in the object's centre and in where the string is written.
+- dpic reads as it runs, so what follows an `if` or a `for` whose body
+  defines or undefines a macro sees the new macro (`for i=1 to 2 do {
+  define w {up} }` then `line w`). rpic expands the file before it runs
+  it; it now stops expanding at such a statement and reads the rest — up
+  to the end of the enclosing block, then what follows that block — when
+  the evaluator gets there. And a macro a block defines as it runs stays
+  defined after the block, as macros are global.
+- Time: a block no longer copies the table of variables of the scope it
+  is written in; the table is layered and shared (`crate::vars`).
+  `CrullerDPV` takes 1.9 s (dpic: 4.2 s; rpic 0.21.2: 96 s) and
+  `DiniDPV` 0.5 s (dpic: 0.8 s); the 142 files together take 7 s.
+
+Of the four that dpic does not compile from that one line: `xcsDPV.m4` is
+a library of macros, not a picture; `LgateDPV` wants `liblog.m4` on the
+line (`m4 svg.m4 liblog.m4 LgateDPV.m4`), and then its ink agrees;
+`LT3724DPV` and `TimerDPV` come out of m4 wrong in this distribution
+(`m4m4pincount` left in the text by line 201 of `icsDPV.m4`; "bad
+expression in eval: 2*((E))" at `TimerDPV.m4:18`), with GNU m4 and with
+rpic's m4 alike.
 
 What still differs, and is not a rule to copy:
 
@@ -313,8 +338,6 @@ What still differs, and is not a rule to copy:
   for a text by an estimate of its width where dpic counts nothing for a
   text with no declared `wid` (in `cbresistorDPV` it is dpic's page that
   is the wider one, by the label `100&#937;`).
-- `with .w at P` on an `ljust` text object: dpic adds `textoffset`.
-
 ## Follow-up Candidates
 
 | Candidate | Priority | Notes |

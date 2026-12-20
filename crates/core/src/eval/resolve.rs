@@ -291,7 +291,7 @@ impl State {
             Expr::Index(_) => return err("a comma subscript is only valid inside `name[...]`"),
             Expr::Var(name, subscript) => {
                 let key = self.indexed_name(name, subscript.as_deref())?;
-                self.vars.get(&key).copied().ok_or_else(|| EvalError {
+                self.vars.get(&key).ok_or_else(|| EvalError {
                     msg: format!("variable not found `{key}`"),
                     info: None,
                 })?

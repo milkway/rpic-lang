@@ -45,6 +45,7 @@ of the forms below.
 | `up` / `down` / `left` / `right` | `down` | Change the current direction for what follows |
 | `{` *statements* `}` | `{ box; arrow }` | Run the statements, then restore position and direction |
 | `print` *expr-or-string* | `print sprintf("x=%g", x)` | Write to the diagnostic stream (stderr). A number or a position is written with six decimals, trailing zeros dropped (`print 1/3` → `0.333333`), as dpic writes it |
+| `print` *string* `>` *"file"* | `print sprintf("w=%g", w) > "dims.txt"` | Write the line to a file beside the source instead; `>>` appends. As `sh`, it is done only with `rpic --allow-sh` — otherwise it is skipped and reported as a note, and the picture still compiles |
 | `copy` *"file"* | `copy "lib.pic"` | Include another file, relative to the source |
 | `reset` [*names*] | `reset boxwid, boxht` | Restore variables (or all) to their defaults |
 | `sh` *"cmd"* | `x = ( sh "test -f a" )` | Classic shell escape — skipped and reported as a note, unless `rpic --allow-sh`. In parentheses it is an expression: what C's `system` returns — on Unix the exit status times 256, so `exit 3` gives 768 — and −1 when skipped |
@@ -292,6 +293,7 @@ statement   ::= label ":" EOL* statement | object
               | "for" name "=" expr "to" expr ("by" "*"? expr)? "do"
                 "{" statement-list "}"
               | "print" (expr | string | position) | "copy" string
+              | "print" string (">" | ">>") string
               | "reset" (name ("," name)*)?
               | "define" name "{" body "}" | "undef" name
               | "sh" string | "command" string

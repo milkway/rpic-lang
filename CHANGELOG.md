@@ -59,6 +59,18 @@ resolves to the latest version.
 - `print "text" > "file"` (and `>>`) writes the line to a file, for a
   source trusted with `--allow-sh`; otherwise it is left undone with a
   note. `rpic_core::ast::Stmt` gains `PrintTo`.
+- What follows an `if` or a `for` whose body defines or undefines a macro
+  reads the macro as the body left it, at the top level and after a block
+  (dpic reads as it runs); a macro a block defines as it runs stays
+  defined after the block.
+- A justified text object placed by a corner (`"x" ljust with .w at P`)
+  stands `textoffset` clear of P on the sides the corner names, as in
+  dpic; it sat on P.
+- A block no longer copies the variables of the scope around it
+  (`rpic_core::vars::Vars`, a layered table; the parser's entry points
+  take it in place of a `HashMap`). A picture of thousands of blocks and
+  variables was quadratic: `CrullerDPV` of Circuit_macros takes 1.9 s,
+  where dpic takes 4.2 s and rpic 0.21.2 took 96 s.
 - The body of a `for` or an `if` that defines or undefines a macro is read
   one statement at a time, as it runs, and again on each turn of a loop.
 - `rpic_core::ast::Macros` is a shared (`Arc`) table and

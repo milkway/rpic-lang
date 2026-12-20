@@ -5202,3 +5202,76 @@ fn print_to_a_file_needs_the_shell_trust() {
     assert_eq!(std::fs::read_to_string(&file).unwrap(), "w=0.75\nagain\n");
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn a_justified_text_placed_by_a_corner_stands_clear_of_the_point() {
+    // dpic: the justification does not move it; it stands `textoffset`
+    // (0.027778 at the default) off the point on each side the corner
+    // names, and is set about its own centre line
+    let c = |s: &str| printed(&format!("T: \"abc\" {s} (0,0)\nprint T.c"));
+    assert_eq!(c("ljust with .w at"), ["(0.027778,0)"]);
+    assert_eq!(c("ljust with .e at"), ["(-0.027778,0)"]);
+    assert_eq!(c("rjust with .w at"), ["(0.027778,0)"]);
+    assert_eq!(c("above with .s at"), ["(0,0.078194)"]);
+    assert_eq!(c("ljust above with .ne at"), ["(-0.027778,-0.078194)"]);
+    assert_eq!(c("ljust wid 1 ht 0.4 with .w at"), ["(0.527778,0)"]);
+    assert_eq!(c("ljust with .c at"), ["(0,0)"]);
+    // not justified: placed as written
+    assert_eq!(c("wid 1 with .w at"), ["(0.5,0)"]);
+    // placed by `at`, the justification moves it, as before
+    assert_eq!(c("ljust at"), ["(0.027778,0)"]);
+}
+
+#[test]
+fn what_follows_a_body_that_redefines_a_macro_reads_the_new_macro() {
+    // dpic reads as it runs: the statements after the loop see what the
+    // loop defined, at the top level and after a block
+    assert_eq!(
+        printed(
+            "define w {right}\nfor i=1 to 2 do {\n A: line w 0.1\n undef w\n \
+             define w {up}\n}\nline w 0.1\nprint last line.end"
+        ),
+        ["(0.1,0.2)"]
+    );
+    assert_eq!(
+        printed(
+            "for i=1 to 2 do { define w {up} }\nline w 0.2\ndefine w {left}\n\
+             line w 0.3\nprint last line.end"
+        ),
+        ["(-0.3,0.2)"]
+    );
+    assert_eq!(
+        printed(
+            "x=1\nif x then { define q {box wid 0.3} } else { define q {circle} }\n\
+             B: q\nprint B.wid\nundef q\ndefine q {0.25}\nprint q"
+        ),
+        ["0.3", "0.25"]
+    );
+    assert_eq!(
+        printed(
+            "B: [ [ for i=1 to 2 do { define w {up} }\nL: line w 0.2\n] with .c at (1,1)\n \
+             line w 0.1 ] with .sw at (2,2)\nprint B.ht\nline w 0.3\nprint last line.end"
+        ),
+        ["0.2", "(2,2.4)"]
+    );
+    assert_eq!(
+        printed(
+            "for i=1 to 2 do { define f { box wid $1 } }\nf(0.3)\nprint last box.wid\n\
+             define g { f($1*2) }\ng(0.2)\nprint last box.wid"
+        ),
+        ["0.3", "0.4"]
+    );
+}
+
+#[test]
+fn many_blocks_do_not_copy_the_variable_table() {
+    // CrullerDPV: 4000 variables and 4000 blocks was quadratic (the table
+    // copied per block); a regression makes this test take minutes
+    let t = std::time::Instant::now();
+    let out = printed(
+        "for i=1 to 4000 do { v[i] = i }\n\
+         s = 0\nfor i=1 to 4000 do { [ t = v[i]; s := s + t; box wid 0.01 ht 0.01 ] }\nprint s",
+    );
+    assert_eq!(out, ["8002000"]);
+    assert!(t.elapsed().as_secs() < 20, "{:?}", t.elapsed());
+}
