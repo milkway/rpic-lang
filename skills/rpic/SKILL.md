@@ -101,9 +101,9 @@ labels colliding? the accent where the eye should land? Fix the source, re-rende
 `rpic --json f.pic` lists warnings (`invalid_color`, `ignored_attribute`): deliver
 warning-clean. Fixes for the usual symptoms: `references/render-qa.md`.
 
-No `rpic` binary: `brew install milkway/rpic/rpic`, `cargo install rpic-cli`,
-`pip install rpiclang`, `npm i @strategicprojects/rpic` (Scoop, `.deb` and static
-binaries: `references/render-qa.md`); or paste the source into
+No `rpic` binary: do not install it yourself. Tell the user it is missing and point them
+to https://rpic.dev/docs/installation/ (Homebrew, Scoop, a `.deb`, static binaries, and
+the Python, JavaScript and R packages); meanwhile the source can be pasted into
 https://studio.rpic.dev (it detects `-c`/`-t`, and opens a Map tab for geo sources).
 Text colour (`"note" shaded muted`) needs rpic ≥ 0.18.
 

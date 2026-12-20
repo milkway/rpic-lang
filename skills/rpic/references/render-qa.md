@@ -1,17 +1,20 @@
 # Render, verify, deliver
 
-## Install (once)
+## Is rpic there?
 
-| Platform | Command |
+Installing is the user's step, not yours: when `rpic` is missing, say so and give them
+https://rpic.dev/docs/installation/. What exists, by name:
+
+| Platform | What |
 |---|---|
-| macOS / Linux | `brew install milkway/rpic/rpic` |
-| Any (Rust) | `cargo install rpic-cli` |
-| Python | `pip install rpiclang` (`import rpic`) |
-| JS | `npm i @strategicprojects/rpic` (WASM, browser and Node) |
-| R | `install.packages("rpic")` |
-| Windows | `scoop install https://raw.githubusercontent.com/milkway/rpic-lang/main/packaging/scoop/rpic.json`, or `rpic.exe` in the release zip |
-| Debian / Ubuntu | the `.deb` of the latest release (`sudo dpkg -i rpic-cli_*_amd64.deb`) |
-| Any, nothing to install | one static file per platform at https://github.com/milkway/rpic-lang/releases/latest |
+| macOS / Linux | the Homebrew formula `rpic` of the tap `milkway/rpic` |
+| Windows | the Scoop manifest in the rpic-lang repository, or `rpic.exe` in the release zip |
+| Debian / Ubuntu | the `.deb` of the latest release |
+| Any | one static file per platform at https://github.com/milkway/rpic-lang/releases/latest |
+| Rust | the crate `rpic-cli` on crates.io |
+| Python | the package `rpiclang` on PyPI (`import rpic`) |
+| JS | the npm package `@strategicprojects/rpic` (WASM, browser and Node) |
+| R | the CRAN package `rpic` |
 
 Check: `rpic --version`. No binary? The Python or JS binding compiles the same engine;
 and https://studio.rpic.dev renders any source pasted into it.

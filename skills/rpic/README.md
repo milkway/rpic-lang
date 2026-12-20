@@ -19,15 +19,13 @@ again next year.
 ## What it needs and what it does on your machine
 
 The skill has no hooks, no MCP server and no network access of its own. It asks Claude to
-run the `rpic` command line program, which you install yourself (Homebrew, Scoop, a `.deb`,
-`cargo install rpic-cli`, or a static binary from the releases page — see
-[the installation page](https://rpic.dev/docs/installation/)). rpic reads the source you
+run the `rpic` command line program, which you install yourself: the Homebrew formula
+`rpic` of the tap `milkway/rpic`, the Scoop manifest of the rpic-lang repository, a `.deb`,
+the crate `rpic-cli` on crates.io, or a static binary from the releases page of
+`milkway/rpic-lang` on GitHub — each with its steps on
+[the installation page](https://rpic.dev/docs/installation/). The skill installs nothing. rpic reads the source you
 give it and writes the picture; it sends nothing anywhere. Circuit_macros sources (m4) are
 expanded by rpic's built-in m4, which reads files and runs no commands.
-
-## Install
-
-In Claude Code: `/plugin marketplace add milkway/rpic-lang`, then `/plugin install rpic@milkway`.
 
 ## Credits and licence
 
