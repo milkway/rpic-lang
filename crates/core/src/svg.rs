@@ -121,8 +121,16 @@ impl Svg {
     fn render(&mut self, d: &Drawing) {
         let frame = canvas_frame(d);
         let (w, h) = (frame.w * PPI, frame.h * PPI);
+        // Raw `command` text written for dpic may use `xlink:href` (dpic's
+        // root element declares the prefix; Circuit_macros' hyperlinks do):
+        // declare it when such text is copied in, or the SVG is not XML.
+        let xlink = if d.raw.iter().any(|r| r.text.contains("xlink:")) {
+            " xmlns:xlink=\"http://www.w3.org/1999/xlink\""
+        } else {
+            ""
+        };
         self.out.push_str(&format!(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\" viewBox=\"0 0 {} {}\" font-family=\"sans-serif\" font-size=\"{}\" fill=\"none\">\n",
+            "<svg xmlns=\"http://www.w3.org/2000/svg\"{xlink} width=\"{}\" height=\"{}\" viewBox=\"0 0 {} {}\" font-family=\"sans-serif\" font-size=\"{}\" fill=\"none\">\n",
             num(w),
             num(h),
             num(w),

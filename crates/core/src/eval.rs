@@ -2033,8 +2033,10 @@ impl State {
             .unwrap_or(self.dir)
     }
 
+    /// The last `from` written decides (dpic: `line from A from B to C`
+    /// starts at B).
     fn find_from(&mut self, obj: &Object) -> ER<Option<Point>> {
-        for a in &obj.attrs {
+        for a in obj.attrs.iter().rev() {
             if let Attr::From(pos) = a {
                 return Ok(Some(self.eval_pos(pos)?));
             }
@@ -2042,8 +2044,10 @@ impl State {
         Ok(None)
     }
 
+    /// Where an arc ends: the last `to` written (dpic; Circuit_macros'
+    /// `arc to N0 -> ccw from A to B` in `sfg.m4` ends at B).
     fn dest_of(&mut self, obj: &Object) -> ER<Option<Point>> {
-        for a in &obj.attrs {
+        for a in obj.attrs.iter().rev() {
             if let Attr::To(pos) = a {
                 return Ok(Some(self.eval_pos(pos)?));
             }

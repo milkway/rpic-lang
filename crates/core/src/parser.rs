@@ -3146,10 +3146,14 @@ impl Parser {
             }
             Token::LineType(lt) => {
                 self.bump();
-                Attr::LineStyle(
-                    lt,
-                    self.opt_attr_expr(allow_fit, allow_brace, allow_hatch, allow_close)?,
-                )
+                // `dashed` and `dotted` take a length; `solid` and `invis`
+                // take nothing (dpic), so `line invis 0.1` is a line of 0.1
+                let operand = if matches!(lt, LineType::Solid | LineType::Invis) {
+                    None
+                } else {
+                    self.opt_attr_expr(allow_fit, allow_brace, allow_hatch, allow_close)?
+                };
+                Attr::LineStyle(lt, operand)
             }
             Token::Kw(Kw::Chop) => {
                 self.bump();

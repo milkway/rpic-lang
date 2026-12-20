@@ -33,7 +33,7 @@ impl State {
         let mut pend = Point::ZERO;
         let mut any = false;
         let mut last_dir = self.dir;
-        for a in &obj.attrs {
+        for (ai, a) in obj.attrs.iter().enumerate() {
             match a {
                 Attr::Direction(d, opt) => {
                     let dist = match opt {
@@ -71,8 +71,10 @@ impl State {
                 }
                 Attr::Dist(e, _) => {
                     let dist = self.expr_dim(e)?;
-                    pend = pend + dir_unit(last_dir) * dist;
-                    any = true;
+                    if bare_dist_counts(&obj.attrs, ai) {
+                        pend = pend + dir_unit(last_dir) * dist;
+                        any = true;
+                    }
                 }
                 _ => {}
             }
@@ -391,7 +393,7 @@ impl State {
         let mut pend = Point::ZERO;
         let mut any = false;
         let mut last_dir = self.dir;
-        for a in &obj.attrs {
+        for (ai, a) in obj.attrs.iter().enumerate() {
             match a {
                 Attr::Direction(d, opt) => {
                     let dist = match opt {
@@ -414,8 +416,10 @@ impl State {
                 }
                 Attr::Dist(e, _) => {
                     let dist = self.expr_dim(e)?;
-                    pend = pend + dir_unit(last_dir) * dist;
-                    any = true;
+                    if bare_dist_counts(&obj.attrs, ai) {
+                        pend = pend + dir_unit(last_dir) * dist;
+                        any = true;
+                    }
                 }
                 _ => {}
             }
@@ -525,7 +529,7 @@ impl State {
         let mut pend_by = false;
         let mut to_idx: Option<usize> = None;
 
-        for a in &obj.attrs {
+        for (ai, a) in obj.attrs.iter().enumerate() {
             if matches!(a, Attr::Direction(..) | Attr::By(_) | Attr::Dist(..)) {
                 after_to = false;
                 asked = true;
@@ -649,8 +653,10 @@ impl State {
                         return err("polygon is closed");
                     }
                     let dist = self.expr_dim(e)?;
-                    pend = pend + dir_unit(last_dir) * dist;
-                    any = true;
+                    if bare_dist_counts(&obj.attrs, ai) {
+                        pend = pend + dir_unit(last_dir) * dist;
+                        any = true;
+                    }
                 }
                 Attr::Close => {
                     if pend != Point::ZERO {
