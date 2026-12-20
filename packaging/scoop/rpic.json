@@ -1,12 +1,12 @@
 {
-  "version": "0.21.2",
+  "version": "0.22.0",
   "description": "The pic graphics language rendered to SVG/PNG/PDF.",
   "homepage": "https://github.com/milkway/rpic-lang",
   "license": "BSD-2-Clause",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/milkway/rpic-lang/releases/download/v0.21.2/rpic-x86_64-pc-windows-msvc.zip",
-      "hash": "f4eb5f059af024c1ce6789ee09d56142d52b0aea2379fbf56167e8a0eba263d9"
+      "url": "https://github.com/milkway/rpic-lang/releases/download/v0.22.0/rpic-x86_64-pc-windows-msvc.zip",
+      "hash": "d42b9c79596e95171eee68dd8780f018b743492710b4357f50f43082011abee8"
     }
   },
   "bin": "rpic.exe",
