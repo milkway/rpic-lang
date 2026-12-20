@@ -41,3 +41,6 @@ bindings/python/dist/
 # maturin develop (editable) drops the extension next to the package
 bindings/python/python/rpic/*.so
 bindings/python/python/rpic/*.pyd
+
+# results of `claude plugin eval`
+skills/*/evals/results/
