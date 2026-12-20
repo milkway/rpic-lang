@@ -87,7 +87,7 @@ jobs:
       # a change to the language that breaks what the skill teaches fails here.
       - name: Skill snippets render
         if: runner.os == 'Linux'
-        run: PATH="$PWD/target/release:$PATH" python3 skills/rpic/scripts/check_snippets.py
+        run: PATH="$PWD/target/release:$PATH" python3 .github/scripts/check_skill_snippets.py
 
   # The oldest Rust the manifests promise (`rust-version`). A dependency that
   # raises its own floor fails here, so the declaration moves with it.

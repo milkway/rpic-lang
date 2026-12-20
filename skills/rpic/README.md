@@ -13,9 +13,7 @@ again next year.
 
 - `SKILL.md` — the method: decide the kind of picture, write, render, look, fix, deliver.
 - `references/` — one page per family (diagrams, circuits, maps), the language notes, the
-  editorial themes, and how to render and check a figure.
-- `assets/` — two theme preludes (light and dark).
-- `scripts/check_snippets.py` — renders every example of the skill; the project's CI runs it.
+  two editorial themes printed in full, and how to render and check a figure.
 - `evals/` — three tasks with graders, for `claude plugin eval`.
 
 ## What it needs and what it does on your machine

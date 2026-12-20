@@ -28,6 +28,11 @@ resolves to the latest version.
 
 ### Changed
 
+- `skills/rpic` holds text only, as Anthropic's directory asks: the two editorial themes
+  are printed in `references/themes.md` (one `awk` line writes one to a file), `render.sh`
+  is replaced by the three `rpic` commands it ran, and the examples' checker is
+  `.github/scripts/check_skill_snippets.py`.
+
 - `skills/rpic` follows 0.21: Circuit_macros sources in m4 (the built-in
   m4, where the macros are found, a macro name inside a pic string), `sh`
   and `command` skipped unless allowed, Scoop and the `.deb` in the install

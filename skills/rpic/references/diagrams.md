@@ -1,8 +1,8 @@
 # Diagram recipes
 
 Each recipe is a complete figure that renders with the light theme
-(`scripts/render.sh fig.pic --theme light`); swap `--theme dark` and add `page(w, h)`
-first for dark paper. Replace the content, keep the grammar. Pick the type by what
+(`rpic --prelude theme=/abs/path/theme.pic …`, the file written from `themes.md`); take
+the dark theme and add `page(w, h)` first for dark paper. Replace the content, keep the grammar. Pick the type by what
 the reader must see:
 
 | Showing | Recipe |
@@ -274,5 +274,5 @@ circle rad 0.9 at (0.5, 0) outlined ink shaded paper2 opacity 0.6
   yourself with `alabel("…", P)`, `alabelw` (left of a vertical stroke) or `alabele`.
 - An elbow is one `then`: `flow(A.s, (A, B.w) then to B.w)` passes the whole path as
   the macro's second argument (no auto label on an elbow: add one with `alabel`).
-- Theme macros are plain pic: open `assets/editorial-light.pic` and add one when a
+- Theme macros are plain pic: read the theme in `themes.md` and add one to your figure when a
   recipe needs a treatment twice.

@@ -5,14 +5,13 @@ paper, jet-black ink, one burnt-tangerine accent, blue-slate for everything seco
 No shadows, no glows, no gradients on nodes, no pills. The drawing is done when nothing
 can be removed.
 
-The tokens live in `assets/editorial-light.pic` and `assets/editorial-dark.pic` as pic
-variables and macros. Load one as a **named prelude** so the figure's own line numbers
+The tokens are pic variables and macros, printed whole in `themes.md` (light and dark).
+Write one to a file as that page says and load it as a **named prelude** so the figure's own line numbers
 never shift (an absolute path: `--prelude` resolves a relative FILE against the
 *figure's* directory, not the shell's):
 
 ```sh
-rpic --prelude theme=/abs/path/skills/rpic/assets/editorial-light.pic --svg -o fig.svg fig.pic
-scripts/render.sh fig.pic --theme light          # the same, plus PNG and warnings
+rpic --prelude theme=/abs/path/theme.pic --svg -o fig.svg fig.pic
 ```
 
 A figure that must stand alone (a gist, a docs example) inlines the tokens it uses
