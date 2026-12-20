@@ -839,7 +839,7 @@ pub(super) fn fmt_print(v: f64) -> String {
     s.trim_end_matches('0').trim_end_matches('.').to_string()
 }
 
-pub(super) fn install_dpic_compat_vars(vars: &mut HashMap<String, f64>) {
+pub(super) fn install_dpic_compat_vars(vars: &mut crate::vars::Vars) {
     // dpic backend option constants are ONE-based (oracle: `dpic -v` prints
     // optMFpic=1 … optSVG=9 … optxfig=12), matching the branch order of the
     // dpic suite's own `case(dpicopt, ...)` dispatch. rpic renders SVG.

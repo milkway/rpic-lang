@@ -154,7 +154,7 @@ pub fn eval_with_limits(pic: &Picture, limits: EvalLimits) -> ER<Drawing> {
         .iter()
         .map(|&e| (e.name().to_string(), st.env.get(e)))
         .collect();
-    vars.extend(st.vars.iter().map(|(k, v)| (k.clone(), *v)));
+    vars.extend(st.vars.to_map());
     let mut d = Drawing {
         shapes: st.shapes,
         shape_layers: st.shape_layers,
@@ -698,8 +698,11 @@ fn bbox_point(bb: &Bbox, c: Corner) -> Point {
 struct State {
     pos: Point,
     dir: Dir,
-    vars: HashMap<String, f64>,
-    inherited_vars: HashSet<String>,
+    vars: crate::vars::Vars,
+    /// The variables this block started with (the scope it is written
+    /// in), less those it has since made its own.
+    inherited_base: crate::vars::Frozen,
+    uninherited: HashSet<String>,
     export_vars: HashSet<String>,
     /// Outer variables a block updated (`x += 1`) before making the name
     /// its own (`x = 9`): the value the outer variable keeps.
@@ -868,13 +871,14 @@ impl State {
     }
 
     fn with_limits(limits: EvalLimits) -> Self {
-        let mut vars = HashMap::new();
+        let mut vars = crate::vars::Vars::new();
         install_dpic_compat_vars(&mut vars);
         State {
             pos: Point::ZERO,
             dir: Dir::Right,
             vars,
-            inherited_vars: HashSet::new(),
+            inherited_base: None,
+            uninherited: HashSet::new(),
             export_vars: HashSet::new(),
             export_frozen: Vec::new(),
             env: EnvVars::new(limits),
@@ -911,6 +915,21 @@ impl State {
             limits,
             rng: GlibcRand::new(1),
         }
+    }
+
+    /// Whether this block got the variable from the scope around it and
+    /// has not made it its own.
+    pub(crate) fn is_inherited(&self, name: &str) -> bool {
+        !self.uninherited.contains(name) && crate::vars::frozen_has(&self.inherited_base, name)
+    }
+
+    /// Stop counting the variable as inherited; says whether it was.
+    fn take_inherited(&mut self, name: &str) -> bool {
+        let was = self.is_inherited(name);
+        if was {
+            self.uninherited.insert(name.to_string());
+        }
+        was
     }
 
     fn eval_stmts(&mut self, stmts: &[Stmt]) -> ER<()> {
@@ -1196,7 +1215,7 @@ impl State {
                 let mut turn_table: Option<Macros> = None;
                 let up = if *mult { by >= 1.0 } else { by >= 0.0 };
                 loop {
-                    let v = self.vars.get(&key).copied().unwrap_or(from);
+                    let v = self.vars.get(&key).unwrap_or(from);
                     if if up { v > to } else { v < to } {
                         break;
                     }
@@ -1208,7 +1227,7 @@ impl State {
                     }
                     iters += 1;
                     self.run_body(body, Some(&mut parsed), Some(&mut turn_table))?;
-                    let after = self.vars.get(&key).copied().unwrap_or(v);
+                    let after = self.vars.get(&key).unwrap_or(v);
                     let next = if *mult { after * by } else { after + by };
                     self.vars.insert(key.clone(), next);
                     // a step that changes nothing (`by 0`, `by *1`) on a
@@ -1750,7 +1769,7 @@ impl State {
             Expr::Var(name, None) => self.vars.contains_key(name),
             Expr::Var(name, Some(_)) => {
                 let prefix = format!("{name}[");
-                self.vars.keys().any(|k| k.starts_with(&prefix))
+                self.vars.any_key_starts_with(&prefix)
             }
             Expr::Unary(_, a) => self.names_are_variables(a),
             Expr::Bin(_, a, b) => self.names_are_variables(a) && self.names_are_variables(b),
@@ -1768,9 +1787,9 @@ impl State {
     /// outer `x`. What an earlier `x += 1` already gave the outer `x`
     /// stays given.
     fn make_block_local(&mut self, key: &str) {
-        if self.inherited_vars.remove(key)
+        if self.take_inherited(key)
             && self.export_vars.remove(key)
-            && let Some(v) = self.vars.get(key).copied()
+            && let Some(v) = self.vars.get(key)
         {
             self.export_frozen.push((key.to_string(), v));
         }
@@ -1781,7 +1800,7 @@ impl State {
         match &a.target {
             AssignTarget::Var(name, subscript) => {
                 let key = self.indexed_name(name, subscript.as_ref())?;
-                let cur = match self.vars.get(&key).copied() {
+                let cur = match self.vars.get(&key) {
                     Some(v) => v,
                     None if matches!(a.op, AssignOp::Set) => 0.0,
                     None => return err(format!("variable not found `{key}`")),
@@ -1789,7 +1808,7 @@ impl State {
                 let val = apply_op(a.op, cur, rhs)?;
                 if matches!(a.op, AssignOp::Set) {
                     self.make_block_local(&key);
-                } else if self.inherited_vars.contains(&key) {
+                } else if self.is_inherited(&key) {
                     self.export_vars.insert(key.clone());
                 }
                 self.vars.insert(key, val);
@@ -2543,7 +2562,7 @@ impl State {
             // colours can be held in variables and computed. Variables win over
             // a same-named macro; a bareword that is neither stays a literal
             // colour name (`colored crimson`), so existing sources are inert.
-            if let Some(&v) = self.vars.get(name) {
+            if let Some(v) = self.vars.get(name) {
                 return num_to_color(v);
             }
             if let Some(body) = self.macros.get(name).cloned() {

@@ -1197,7 +1197,7 @@ impl State {
         // dpic: a text object with no `at` is centred ON the current
         // position (a box starts there); the position then moves on by
         // half the text's extent.
-        let at = self.place_center(obj, dir, 0.0, w, h)?;
+        let mut at = self.place_center(obj, dir, 0.0, w, h)?;
         // dpic: justification moves the text object itself, not only its
         // ink. `"P" at X ljust above` is an object whose box starts at X —
         // its centre, the place a label names and the current position
@@ -1219,6 +1219,19 @@ impl State {
             Some(Corner::Ne) => (1.0, -1.0),
             _ => (0.0, 0.0),
         };
+        // dpic: a justified text placed by a corner (`"x" ljust with .w at
+        // P`) is not moved by its justification. It stands `textoffset`
+        // clear of P on each side the corner names, and its strings are
+        // set about its centre line, whatever `above`/`below` said.
+        if let Some(WithAnchor::Corner(c)) = plan.with
+            && text.iter().any(|l| l.halign != 0 || l.valign != 0)
+        {
+            let side = corner_offset(*c, 2.0, 2.0);
+            at = at - Point::new(side.x * toff, side.y * toff);
+            for line in &mut text {
+                line.valign = 0;
+            }
+        }
         let center = at + Point::new(-jh * (w / 2.0 + toff), jv * (h / 2.0 + toff));
         let mut bb = Bbox::new();
         bb.add(center - Point::new(w / 2.0, h / 2.0));
@@ -1272,8 +1285,11 @@ impl State {
         // a block starts in the direction current where it is written
         // (dpic: `up; [line]` draws a vertical line)
         sub.dir = self.dir;
-        sub.vars = self.vars.clone();
-        sub.inherited_vars = self.vars.keys().cloned().collect();
+        // shared, not copied: see `crate::vars`
+        let frozen = self.vars.freeze();
+        sub.vars = crate::vars::Vars::from_frozen(&frozen);
+        sub.inherited_base = frozen;
+        sub.uninherited.clear();
         sub.export_vars.clear();
         sub.export_frozen.clear();
         sub.macros = self.macros.clone();
@@ -1286,6 +1302,8 @@ impl State {
             sub.outer_labels.insert(name.clone(), self.detached(i));
         }
         sub.eval_stmts(stmts)?;
+        // macros are global (dpic): what the block defined as it ran stays
+        self.macros = sub.macros.clone();
         // Variables, parameters and direction changes inside `[ ... ]` are
         // local to the block. Random draws still consume the shared sequence.
         self.rng = sub.rng.clone();
@@ -1299,14 +1317,14 @@ impl State {
         }
         for (key, val) in std::mem::take(&mut sub.export_frozen) {
             self.vars.insert(key.clone(), val);
-            if self.inherited_vars.contains(&key) {
+            if self.is_inherited(&key) {
                 self.export_vars.insert(key);
             }
         }
         for key in &sub.export_vars {
-            if let Some(val) = sub.vars.get(key).copied() {
+            if let Some(val) = sub.vars.get(key) {
                 self.vars.insert(key.clone(), val);
-                if self.inherited_vars.contains(key) {
+                if self.is_inherited(key) {
                     self.export_vars.insert(key.clone());
                 }
             }

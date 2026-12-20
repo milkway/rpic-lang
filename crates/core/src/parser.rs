@@ -225,7 +225,7 @@ pub fn parse_body_tokens(
     toks: &[Spanned],
     macros: &mut Macros,
     includes: &IncludeCtx,
-    vars: &std::collections::HashMap<String, f64>,
+    vars: &crate::vars::Vars,
 ) -> Result<Vec<Stmt>, ParseError> {
     // Both are pointer copies; `expand` writes to its own map only when the
     // body defines or undefines a macro.
@@ -297,7 +297,7 @@ pub(crate) fn parse_body_chunk(
     table: &mut Macros,
     macros: &mut Macros,
     includes: &IncludeCtx,
-    vars: &std::collections::HashMap<String, f64>,
+    vars: &crate::vars::Vars,
 ) -> Result<Vec<Stmt>, ParseError> {
     let before = table.clone();
     let mut input = toks.to_vec();
@@ -336,7 +336,7 @@ pub(crate) fn parse_exec_source(
     macros: &mut Macros,
     includes: &IncludeCtx,
     arg_frame: Option<&[Vec<Spanned>]>,
-    vars: &std::collections::HashMap<String, f64>,
+    vars: &crate::vars::Vars,
 ) -> Result<Vec<Stmt>, ParseError> {
     // Not registered in the compilation's SourceTable: exec text is built
     // at run time (possibly a fresh string per loop iteration), so keeping
@@ -599,7 +599,7 @@ fn preprocess(
     includes: &IncludeCtx,
 ) -> Result<(Vec<Spanned>, Macros), ParseError> {
     let mut macros: Macros = builtin_unit_macros();
-    let out = expand(&input, &mut macros, 0, includes)?;
+    let out = expand_with(&input, &mut macros, 0, includes, true)?;
     Ok((out, macros))
 }
 
@@ -639,6 +639,65 @@ fn expand(
     depth: usize,
     includes: &IncludeCtx,
 ) -> Result<Vec<Spanned>, ParseError> {
+    expand_with(toks, macros, depth, includes, false)
+}
+
+/// After an `if` or a `for` whose body defines or undefines a macro, what
+/// follows cannot be expanded yet: dpic reads it after the body has run
+/// (`for i=1 to 2 do { define w {up} }` then `line w`). The text up to the
+/// end of the enclosing block, or of the file, is set aside as the body of
+/// an `if 1 then { … }`, which the evaluator reads when it gets there, with
+/// the macro table as it then stands.
+fn defer_tail(toks: &[Spanned], i: &mut usize, out: &mut Vec<Spanned>) -> bool {
+    let mut nest = 0usize;
+    let mut end = *i;
+    while let Some(s) = toks.get(end) {
+        match &s.tok {
+            Token::LeftBrace | Token::LeftBrack | Token::Lparen => nest += 1,
+            Token::RightBrace | Token::RightBrack | Token::Rparen => {
+                if nest == 0 {
+                    break;
+                }
+                nest -= 1;
+            }
+            Token::Eof | Token::DotPE => break,
+            _ => {}
+        }
+        end += 1;
+    }
+    // stopped at the end of a block: what follows that block waits too
+    let inside = !matches!(
+        toks.get(end).map(|s| &s.tok),
+        None | Some(Token::Eof | Token::DotPE)
+    );
+    let tail = &toks[*i..end];
+    let Some(at) = tail.iter().find(|s| s.tok != Token::Newline) else {
+        return inside;
+    };
+    let mk = |tok: Token| {
+        let mut s = Spanned::new(tok, at.line, at.col);
+        s.file = at.file.clone();
+        s
+    };
+    out.push(mk(Token::Newline));
+    out.push(mk(Token::Kw(Kw::If)));
+    out.push(mk(Token::Float(1.0)));
+    out.push(mk(Token::Kw(Kw::Then)));
+    out.push(mk(Token::LeftBrace));
+    out.extend(tail.iter().cloned());
+    out.push(mk(Token::RightBrace));
+    out.push(mk(Token::Newline));
+    *i = end;
+    inside
+}
+
+fn expand_with(
+    toks: &[Spanned],
+    macros: &mut Macros,
+    depth: usize,
+    includes: &IncludeCtx,
+    defer_rest: bool,
+) -> Result<Vec<Spanned>, ParseError> {
     if depth > 64 {
         return Err(ParseError::new(
             "macro expansion too deep (recursive define?)",
@@ -646,6 +705,9 @@ fn expand(
         ));
     }
     let mut out = Vec::new();
+    // a deferred tail ended at the close of a block: defer after it too
+    let mut defer_outer = false;
+    let mut outer_nest = 0usize;
     let mut i = 0;
     while i < toks.len() {
         match &toks[i].tok {
@@ -737,6 +799,7 @@ fn expand(
             // along the branch/iteration that actually runs. The condition/range
             // is still expanded so macros there work.
             Token::Kw(Kw::If) => {
+                let stmt_start = i;
                 let if_tok = toks[i].clone();
                 out.push(toks[i].clone());
                 i += 1;
@@ -786,8 +849,12 @@ fn expand(
                     out.push(toks[j].clone());
                     i = copy_braced(toks, j + 1, &mut out, macros)?;
                 }
+                if defer_rest && body_redefines(&toks[stmt_start..i]) {
+                    defer_outer = defer_tail(toks, &mut i, &mut out);
+                }
             }
             Token::Kw(Kw::For) => {
+                let stmt_start = i;
                 out.push(toks[i].clone());
                 i += 1;
                 let Some(de) = find_kw_depth0(toks, i, Kw::Do) else {
@@ -796,6 +863,9 @@ fn expand(
                 out.extend(expand(&toks[i..de], macros, depth + 1, includes)?);
                 out.push(toks[de].clone()); // `do`
                 i = copy_braced(toks, de + 1, &mut out, macros)?;
+                if defer_rest && body_redefines(&toks[stmt_start..i]) {
+                    defer_outer = defer_tail(toks, &mut i, &mut out);
+                }
             }
             Token::Name(n) | Token::Label(n) if macros.contains_key(n) => {
                 let body = macros.get(n).unwrap().clone();
@@ -875,8 +945,25 @@ fn expand(
                 }
             }
             _ => {
-                out.push(toks[i].clone());
+                let tok = toks[i].clone();
                 i += 1;
+                if defer_outer {
+                    // past the close of that block, at the end of its
+                    // statement (`] with .c at P`), the rest waits as well
+                    match &tok.tok {
+                        Token::LeftBrace | Token::LeftBrack | Token::Lparen => outer_nest += 1,
+                        Token::RightBrace | Token::RightBrack | Token::Rparen => {
+                            outer_nest = outer_nest.saturating_sub(1);
+                        }
+                        Token::Newline if outer_nest == 0 => {
+                            out.push(tok);
+                            defer_outer = defer_tail(toks, &mut i, &mut out);
+                            continue;
+                        }
+                        _ => {}
+                    }
+                }
+                out.push(tok);
             }
         }
     }
@@ -1743,7 +1830,7 @@ pub(crate) fn parse_copy_now(
     span: Option<&Span>,
     macros: &mut Macros,
     includes: &IncludeCtx,
-    vars: &std::collections::HashMap<String, f64>,
+    vars: &crate::vars::Vars,
 ) -> Result<Vec<Stmt>, ParseError> {
     let span = span.cloned().unwrap_or_else(|| Span::new(0, 0, 0));
     let mut toks = include_file(includes, fname, macros, 0, span)?;
@@ -2121,9 +2208,9 @@ impl Parser {
     /// as an rpic attribute are live variables (the only names `assigned` is
     /// asked about). A loop body is parsed on every turn: copying every
     /// variable name here cost more than the loop itself.
-    fn seed_assigned(&mut self, vars: &std::collections::HashMap<String, f64>) {
+    fn seed_assigned(&mut self, vars: &crate::vars::Vars) {
         for w in EXT_ATTR_WORDS.iter().chain(std::iter::once(&"close")) {
-            if vars.contains_key(*w) {
+            if vars.contains_key(w) {
                 self.assigned.insert((*w).to_string());
             }
         }

@@ -26,6 +26,7 @@ pub mod scene;
 pub mod svg;
 mod textmarkup;
 pub mod token;
+pub mod vars;
 
 pub use ast::{IncludeCtx, IncludePolicy, Trust};
 pub use diagnostic::{CompileError, Diagnostic, Span};
