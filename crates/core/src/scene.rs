@@ -993,10 +993,16 @@ impl<'a> Sc<'a> {
                 w,
                 h,
                 standalone,
+                shift,
                 ..
             } => {
                 self.out.push_str(&format!(",\"at\":{}", spoint(*at)));
-                let dims = if *standalone { Some((*w, *h)) } else { None };
+                let dims = if *standalone {
+                    let x0 = crate::ir::standalone_text_x(at.x, shift.x, *w, text);
+                    Some((*w, *h, x0))
+                } else {
+                    None
+                };
                 let has_text = self.text_json(*at, text, dims, span);
                 if !has_text {
                     self.out.push_str(",\"hidden\":true");
@@ -1285,16 +1291,15 @@ impl<'a> Sc<'a> {
         &mut self,
         center: Point,
         lines: &[TextLine],
-        standalone_dims: Option<(f64, f64)>,
+        standalone_dims: Option<(f64, f64, f64)>,
         span: Option<Span>,
     ) -> bool {
         if lines.is_empty() {
             return false;
         }
-        let standalone = standalone_dims.is_some();
         let v = stack_divisor(lines);
         let lineskip = standalone_dims
-            .map(|(_, h)| h)
+            .map(|(_, h, _)| h)
             .filter(|_| v.abs() > 1e-12)
             .map(|h| h / v)
             .unwrap_or(FONT_PT_CLASSIC / 72.0);
@@ -1305,23 +1310,18 @@ impl<'a> Sc<'a> {
         let mut parts: Vec<String> = Vec::new();
         for (row, line) in lines.iter().enumerate() {
             let just_offset = xheight / 2.0 + line.text_offset;
-            let standalone_half_width = standalone_dims
-                .map(|(w, _)| {
-                    if w.abs() > 1e-12 {
-                        w / 2.0
-                    } else {
-                        line.text_offset
-                    }
-                })
-                .unwrap_or(0.0);
-            let x = center.x
-                + match line.halign {
-                    -1 if standalone => standalone_half_width,
-                    1 if standalone => -standalone_half_width,
-                    -1 => line.text_offset,
-                    1 => -line.text_offset,
-                    _ => 0.0,
-                };
+            let x = match standalone_dims {
+                // a text object: one x for all its lines (`standalone_text_x`)
+                Some((_, _, x0)) => x0,
+                None => {
+                    center.x
+                        + match line.halign {
+                            -1 => line.text_offset,
+                            1 => -line.text_offset,
+                            _ => 0.0,
+                        }
+                }
+            };
             let baseline_y = y + (line.valign as f64) * just_offset;
             y -= lineskip;
             if line.s.is_empty() && line.math.is_none() {

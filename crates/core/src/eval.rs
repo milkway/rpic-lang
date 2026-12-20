@@ -878,7 +878,7 @@ impl State {
             export_vars: HashSet::new(),
             export_frozen: Vec::new(),
             env: EnvVars::new(limits),
-            macros: HashMap::new(),
+            macros: Macros::default(),
             includes: IncludeCtx::default(),
             outer_labels: HashMap::new(),
             shapes: Vec::new(),

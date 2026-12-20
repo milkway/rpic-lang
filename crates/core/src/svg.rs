@@ -494,10 +494,12 @@ impl Svg {
                 w,
                 h,
                 standalone,
+                shift,
                 ..
             } => {
                 if *standalone {
-                    self.standalone_text(*at, text, *w, *h);
+                    let x0 = crate::ir::standalone_text_x(at.x, shift.x, *w, text);
+                    self.standalone_text(*at, text, *w, *h, x0);
                 } else {
                     self.text(*at, text);
                 }
@@ -868,15 +870,15 @@ impl Svg {
         self.write_text(center, lines, None);
     }
 
-    fn standalone_text(&mut self, center: Point, lines: &[TextLine], w: f64, h: f64) {
-        self.write_text(center, lines, Some((w, h)));
+    fn standalone_text(&mut self, center: Point, lines: &[TextLine], w: f64, h: f64, x0: f64) {
+        self.write_text(center, lines, Some((w, h, x0)));
     }
 
     fn write_text(
         &mut self,
         center: Point,
         lines: &[TextLine],
-        standalone_dims: Option<(f64, f64)>,
+        standalone_dims: Option<(f64, f64, f64)>,
     ) {
         if lines.is_empty() {
             return;
@@ -884,7 +886,7 @@ impl Svg {
         let standalone = standalone_dims.is_some();
         let v = stack_divisor(lines);
         let lineskip = standalone_dims
-            .map(|(_, h)| h)
+            .map(|(_, h, _)| h)
             .filter(|_| v.abs() > 1e-12)
             .map(|h| h / v)
             .unwrap_or(FONT_PT / 72.0);
@@ -898,23 +900,18 @@ impl Svg {
                 _ => "middle",
             };
             let just_offset = xheight / 2.0 + line.text_offset;
-            let standalone_half_width = standalone_dims
-                .map(|(w, _)| {
-                    if w.abs() > 1e-12 {
-                        w / 2.0
-                    } else {
-                        line.text_offset
-                    }
-                })
-                .unwrap_or(0.0);
-            let x = center.x
-                + match line.halign {
-                    -1 if standalone => standalone_half_width,
-                    1 if standalone => -standalone_half_width,
-                    -1 => line.text_offset,
-                    1 => -line.text_offset,
-                    _ => 0.0,
-                };
+            let x = match standalone_dims {
+                // a text object: one x for all its lines (`standalone_text_x`)
+                Some((_, _, x0)) => x0,
+                None => {
+                    center.x
+                        + match line.halign {
+                            -1 => line.text_offset,
+                            1 => -line.text_offset,
+                            _ => 0.0,
+                        }
+                }
+            };
             let baseline_y = y + (line.valign as f64) * just_offset;
             let p = self.p(Point::new(x, baseline_y));
             // rpic `texlabels` extension: a typeset math line is embedded as a
@@ -1173,10 +1170,19 @@ fn shape_svg_bounds(sh: &Shape, page: bool) -> Bbox {
             w,
             h,
             standalone,
+            shift,
             ..
         } => {
             if *standalone {
-                out.union(&standalone_text_bounds(*at, text, *w, *h));
+                let x0 = crate::ir::standalone_text_x(at.x, shift.x, *w, text);
+                out.union(&standalone_text_bounds(
+                    *at,
+                    text,
+                    *w,
+                    *h,
+                    x0,
+                    at.x + shift.x,
+                ));
             } else {
                 out.union(bbox);
             }
@@ -1185,7 +1191,7 @@ fn shape_svg_bounds(sh: &Shape, page: bool) -> Bbox {
     out
 }
 
-fn standalone_text_bounds(at: Point, text: &[TextLine], w: f64, h: f64) -> Bbox {
+fn standalone_text_bounds(at: Point, text: &[TextLine], w: f64, h: f64, x0: f64, cx: f64) -> Bbox {
     let mut bb = Bbox::new();
     if text.is_empty() {
         return bb;
@@ -1211,17 +1217,7 @@ fn standalone_text_bounds(at: Point, text: &[TextLine], w: f64, h: f64) -> Bbox 
             continue;
         }
         let just_offset = xheight / 2.0 + line.text_offset;
-        let standalone_half_width = if w.abs() > 1e-12 {
-            w / 2.0
-        } else {
-            line.text_offset
-        };
-        let x = at.x
-            + match line.halign {
-                -1 => standalone_half_width,
-                1 => -standalone_half_width,
-                _ => 0.0,
-            };
+        let x = x0;
         if let Some(m) = &line.math {
             let (min_x, max_x) = match line.halign {
                 -1 => (x, x + m.width),
@@ -1242,7 +1238,8 @@ fn standalone_text_bounds(at: Point, text: &[TextLine], w: f64, h: f64) -> Bbox 
         }
         let y = baseline_y + (line.valign as f64) * just_offset;
         let (min_x, max_x) = if explicit_w {
-            (at.x - half_w, at.x + half_w)
+            // the object's own box, where justification put it
+            (cx - half_w, cx + half_w)
         } else {
             let gw = line.ink_width_in();
             match line.halign {

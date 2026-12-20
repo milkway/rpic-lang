@@ -13,7 +13,12 @@ use crate::token::{
 
 /// Macro definitions (name → body tokens), carried from parse to eval so that
 /// `if`/`for` bodies can be expanded lazily along the executed path.
-pub type Macros = std::collections::HashMap<String, Vec<Spanned>>;
+/// The macro table by name. Shared and copied on write: a snapshot (the
+/// frame an `if`/`for` body keeps, the table a block starts from) is a
+/// pointer copy, and only a `define`/`undef` pays for a new map.
+pub type Macros = std::sync::Arc<MacroMap>;
+/// The map behind [`Macros`].
+pub type MacroMap = std::collections::HashMap<String, Vec<Spanned>>;
 
 /// A deferred block of statements, kept as raw tokens until the branch/iteration
 /// that contains it actually runs (so dead branches and recursive macro calls
