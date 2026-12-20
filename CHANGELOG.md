@@ -28,6 +28,10 @@ resolves to the latest version.
 
 ### Changed
 
+- In the `milkway` marketplace the plugins of dune and rm4 are `dune-spice` and
+  `rm4-macros`: Anthropic's directory has a `dune` already and refuses `rm4` as too close
+  to other names. `rpic` keeps its name.
+
 - `skills/rpic` holds text only, as Anthropic's directory asks: the two editorial themes
   are printed in `references/themes.md` (one `awk` line writes one to a file), `render.sh`
   is replaced by the three `rpic` commands it ran, and the examples' checker is
