@@ -19,9 +19,10 @@ and https://studio.rpic.dev renders any source pasted into it.
 ## The loop
 
 1. **Write** `figure.pic` (the source is the deliverable; keep it tidy and commented).
-2. **Render**: `scripts/render.sh figure.pic [--theme light|dark] [-c] [-t]` → `figure.svg`,
-   `figure.png` (2×) and the warning list. By hand: `rpic --svg -o f.svg f.pic`,
-   `rpic --png --scale 2 -o f.png f.pic`, `rpic --json f.pic` (warnings, objects).
+2. **Render** with the same flags each time (`--prelude theme=/abs/path/theme.pic`, `-c`,
+   `-t` as the figure needs): `rpic --svg -o f.svg f.pic`, `rpic --png --scale 2 -o f.png
+   f.pic`, and `rpic --json f.pic` for the warning list (a compile error rides there too,
+   as `"error"`, with exit status 0).
 3. **Look at the PNG** (the Read tool shows images). Check: nothing clipped at the edges,
    no label on a stroke, no two labels colliding, arrows meet the boxes, the one accent
    is where the eye should go. An SVG that compiles is not a figure that works.

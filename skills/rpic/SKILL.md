@@ -3,7 +3,7 @@ name: rpic
 description: Draw diagrams, circuit schematics and map annotations as text with rpic (the pic language, Kernighan's picture language modernised — SVG/PNG/PDF, GeoJSON) in an editorial style. Use this skill whenever the user wants an architecture, flow, sequence, state, timeline, swimlane, tree, layers, quadrant, funnel, bar or Venn diagram, a circuit/schematic (resistors, op-amps, logic gates, SPICE), a drawing placed on a map (georeferenced sketch, site plan, radius, route), or asks for pic/dpic/pikchr source, "rpic", "diagrama", "circuito", "esquemático" or "mapa" — even when they just say "make me a diagram of…" without naming a tool.
 license: BSD-2-Clause
 metadata:
-  version: "0.2"
+  version: "0.3"
 ---
 
 # rpic — diagrams as text
@@ -43,7 +43,7 @@ cover a construct.
 ## 2. Write the source
 
 Start from the nearest recipe. Keep the grammar, replace the content (this one uses
-the theme's macros, so it renders with `scripts/render.sh … --theme light`):
+the light theme's macros, so it renders with `--prelude theme=…`, step 3):
 
 ```pic theme=light
 margin = 0.15
@@ -73,24 +73,30 @@ Conventions that make it read well:
 
 The style tokens and treatments (`node`, `focal`, `store`, `ext`, `group`, `flow`,
 `flowhot`, `flowapi`, `flowopt`, `alabel`, `eyebrow`, `title`, `callout`, dark `page`)
-come from a **theme prelude**, `assets/editorial-light.pic` or `-dark.pic` — loaded as a
-named prelude, so your line numbers never shift. A figure that must stand alone inlines
+come from a **theme prelude**, light or dark, printed in `references/themes.md` — written
+to a file once and loaded as a named prelude, so your line numbers never shift. A figure that must stand alone inlines
 the few tokens it uses (values in `style-guide.md`).
 
 ## 3. Render and look
 
 ```sh
-scripts/render.sh figure.pic --theme light      # → figure.svg, figure.png (2×), warnings
-scripts/render.sh circuit.pic -c                # circuit library
-scripts/render.sh paper.pic -t                  # $…$ labels as TeX math (or texlabels = 1 in the source)
+# once per figure folder: the theme, from this skill's folder (prelude=dark for dark paper)
+awk '/^```pic prelude=light/{f=1;next} /^```/{f=0} f' references/themes.md > "$PWD/theme.pic"
+
+rpic --prelude theme="$PWD/theme.pic" --svg -o figure.svg figure.pic
+rpic --prelude theme="$PWD/theme.pic" --png --scale 2 -o figure.png figure.pic
+rpic --prelude theme="$PWD/theme.pic" --json figure.pic | grep -o '"warnings":\[[^]]*\]\|"error":"[^"]*"'
 ```
+
+The last line must print `"warnings":[]`. Drop `--prelude …` for a figure without a theme;
+add `-c` for the circuit library and `-t` for `$…$` labels as TeX math (or `texlabels = 1`
+in the source). Use the same flags in the three commands.
 
 A Circuit_macros source in m4 renders directly, `rpic -I "$CM" svg.m4 fig.m4`
 (`references/circuits.md`).
 
-By hand: `rpic --prelude theme=/abs/path/assets/editorial-light.pic --svg -o f.svg f.pic`
-(the prelude path must be absolute: a relative one resolves against the figure's
-directory). Then **open the PNG and look**: edges clipped? a label on a stroke? two
+The prelude path must be absolute: a relative one resolves against the figure's
+directory. Then **open the PNG and look**: edges clipped? a label on a stroke? two
 labels colliding? the accent where the eye should land? Fix the source, re-render.
 `rpic --json f.pic` lists warnings (`invalid_color`, `ignored_attribute`): deliver
 warning-clean. Fixes for the usual symptoms: `references/render-qa.md`.
