@@ -10,6 +10,23 @@ resolves to the latest version.
 
 ## [Unreleased]
 
+### Added
+
+- The repository is a Claude Code plugin marketplace
+  (`.claude-plugin/marketplace.json`): `/plugin marketplace add
+  milkway/rpic-lang`, then `/plugin install rpic@milkway`, installs the
+  `skills/rpic` Agent Skill. The README and the installation page say how
+  to install it elsewhere.
+- CI renders every example of the skill with the engine of the commit
+  (step "Skill snippets render").
+
+### Changed
+
+- `skills/rpic` follows 0.21: Circuit_macros sources in m4 (the built-in
+  m4, where the macros are found, a macro name inside a pic string), `sh`
+  and `command` skipped unless allowed, Scoop and the `.deb` in the install
+  table (the MSI is gone), figures in m4 that simulate.
+
 ## [0.21.2] - 2026-12-19
 
 ### Changed

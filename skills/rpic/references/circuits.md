@@ -59,8 +59,33 @@ Bin: B - (1.2, 0)                       # name the far end: macro arguments are 
 resistor(B, Bin); "Rb" above at (0.5 between B and Bin) + (0, 0.18)
 ```
 
-For pins as **labels** (`Q1.B`, `Q1.C`) wrap the device in a block (`Q1: [ npn(...); B: ...; C: ... ]`),
-or draw a Circuit_macros source directly: `rpic -I <circuit-macros dir> svg.m4 fig.m4`.
+For pins as **labels** (`Q1.B`, `Q1.C`) wrap the device in a block (`Q1: [ npn(...); B: ...; C: ... ]`).
+
+## Circuit_macros sources (m4)
+
+The `-c` library is the short road. When the user has, or asks for, a **Circuit_macros**
+source (Aplevich's m4 macros: `resistor(right_ elen_); llabel(,R_1,)`, `cct_init`), rpic
+draws it as written — it carries its own m4 (rm4, GNU m4 compatible), no other program:
+
+```sh
+rpic -I "$CM" svg.m4 fig.m4 -o fig.svg        # a source named *.m4 is expanded first
+rpic --m4 -I "$CM" svg.m4 - < fig.m4 --png -o fig.png
+rpic --m4-expand -I "$CM" svg.m4 fig.m4       # the pic text m4 produced, to debug
+```
+
+- `$CM` is the Circuit_macros directory: a full TeX Live has it at
+  `texmf-dist/doc/latex/circuit-macros` (TinyTeX and other slim installs leave it out);
+  otherwise download it from https://ctan.org/pkg/circuit-macros. `svg.m4` is its
+  configuration for an SVG processor and goes first; every file before the last is read
+  as a library.
+- No `-c` for an m4 source: the elements come from Circuit_macros. `-t` still typesets
+  its `$…$` labels.
+- m4 expands a macro name wherever it stands outside a `#` comment — **inside a pic
+  string too**, with no error: `"the resistor here"` comes out as pic code. Quote such a
+  word m4's way, `` "the `resistor' here" ``, and LOOK at the render.
+- pic errors carry the line of the expanded text, not of the `.m4` file.
+
+Docs: https://rpic.dev/docs/circuit-macros.
 
 ## Composition patterns
 
@@ -86,8 +111,13 @@ touching a lead is a connection, so draw honest topology.
 - **Sources**: a scalar value (`DC 5`, or `AC 1` under `.ac`) gets a slider; a waveform
   (`PULSE(…)`, `SIN(…)`, `EXP(…)`, `SFFM(…)`, `PWL(…)`) opens an editor with one field
   per argument written in the source — so spell out the arguments you want to tune.
-- **Working examples**: the Studio's Examples menu has five under the *Simulation* tag
-  (RC step with `.measure`, RLC `.ac`, rectifier, BJT amplifier, CMOS inverter).
+- **Working examples**: the Studio's Examples menu, under the *Simulation* tag (RC step
+  with `.measure`, RLC `.ac`, rectifier with `.four`, BJT amplifier, CMOS inverter, a
+  tolerance run with a seed, and Circuit_macros figures in m4).
+- **A Circuit_macros figure simulates too**: `include(libspice.m4)` and wrap each element
+  with its SPICE name and value — ``spice_elem(R1, 1k, `resistor(right_ elen_)')`` — the
+  Studio and `dune pic --m4` serve that file. The simulator is dune
+  (https://milkway.github.io/dune/): netlists, cards and expressions are documented there.
 
 ```pic skip
 spice = 1

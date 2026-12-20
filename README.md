@@ -303,6 +303,32 @@ math-enabled build so `texlabels` typeset `$…$` labels in the browser.
 Compile errors throw with structured `err.errorInfo` (span, kind,
 did-you-mean hint) for editor integrations.
 
+## Agent Skill
+
+[`skills/rpic`](skills/rpic) is an [Agent Skill](https://agentskills.io): it
+teaches a coding agent to write pic, render it with `rpic`, look at the
+result and deliver the source with its figure — diagrams, circuit
+schematics (the `-c` library or Circuit_macros in m4) and drawings placed on
+a map.
+
+```sh
+# Claude Code: this repository is a plugin marketplace
+/plugin marketplace add milkway/rpic-lang
+/plugin install rpic@milkway
+# or in one step (Claude Code 2.1.275 or newer)
+/plugin install rpic --marketplace milkway/rpic-lang
+
+# without the plugin system: the folder is the skill
+git clone --depth 1 https://github.com/milkway/rpic-lang
+cp -r rpic-lang/skills/rpic ~/.claude/skills/rpic
+
+# claude.ai: zip the folder and upload it under Customize → Skills
+(cd rpic-lang/skills && zip -r rpic.zip rpic)
+```
+
+The skill needs the `rpic` binary on the `PATH` (see [Install](#install)).
+CI renders every example in it with the engine of the same commit.
+
 ## Build from source
 
 ```sh
