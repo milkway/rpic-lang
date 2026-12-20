@@ -77,7 +77,7 @@ plays the manifest in one go:
 <div id="stage"></div>
 <script type="module">
   import { ready, compile, animate } from
-    'https://cdn.jsdelivr.net/npm/@strategicprojects/rpic@0.21.2/index.js';
+    'https://cdn.jsdelivr.net/npm/@strategicprojects/rpic@0.22.0/index.js';
   import { gsap } from 'https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm';
 
   await ready();                      // the .wasm is fetched from the CDN
@@ -110,7 +110,7 @@ the classic GSAP header pattern:
   <div id="stage"><!-- paste the `svg` string here --></div>
   <script type="module">
     import { animate } from
-      'https://cdn.jsdelivr.net/npm/@strategicprojects/rpic@0.21.2/player.js';
+      'https://cdn.jsdelivr.net/npm/@strategicprojects/rpic@0.22.0/player.js';
     gsap.registerPlugin(MotionPathPlugin); // only with the plugin above
     const animations = [/* paste the `animations` array here */];
     animate(document.querySelector('#stage'), animations, gsap);
