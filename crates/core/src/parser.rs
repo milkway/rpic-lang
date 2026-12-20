@@ -2652,7 +2652,23 @@ impl Parser {
     fn parse_print(&mut self) -> PResult<Stmt> {
         self.expect_kw(Kw::Print)?;
         let item = if self.at_string_start() {
-            PrintItem::Str(self.parse_stringexpr()?)
+            let text = self.parse_stringexpr()?;
+            if self.cur() == &Token::Gt {
+                let span = Some(self.cur_span());
+                self.bump();
+                let append = self.cur() == &Token::Gt;
+                if append {
+                    self.bump();
+                }
+                let file = self.parse_stringexpr()?;
+                return Ok(Stmt::PrintTo {
+                    text,
+                    file,
+                    append,
+                    span,
+                });
+            }
+            PrintItem::Str(text)
         } else {
             // A scalar first (`print A.x`, `print (1+2)*3`); when that does
             // not parse to the end of the statement, a position

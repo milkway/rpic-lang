@@ -612,8 +612,8 @@ fn print_help() {
          -D, --define NAME[=VALUE]  m4: define a macro (repeatable)\n    \
          --m4-expand         print the pic text m4 produces, and stop\n    \
          --allow-sh          run `sh` (statement or `( sh … )` expression) with the system shell, and let a `copy`\n    \
-         \x20                   wait for a file they write (off by default: only for a source\n    \
-         \x20                   you trust)\n    \
+         \x20                   wait for a file they write; also lets `print \"…\" > \"file\"`\n    \
+         \x20                   write its file (off by default: only for a source you trust)\n    \
          --raw-output        copy `command` text into the SVG as written (off by\n    \
          \x20                   default: only for a source you trust)\n    \
          -o, --output FILE   write to FILE (default: stdout)\n    \

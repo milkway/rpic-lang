@@ -56,6 +56,9 @@ resolves to the latest version.
     segment (`line 0.3 left 0.5` goes 0.5 to the left);
   - `solid` and `invis` take no operand (`line invis 0.1` is a line of
     0.1).
+- `print "text" > "file"` (and `>>`) writes the line to a file, for a
+  source trusted with `--allow-sh`; otherwise it is left undone with a
+  note. `rpic_core::ast::Stmt` gains `PrintTo`.
 - The body of a `for` or an `if` that defines or undefines a macro is read
   one statement at a time, as it runs, and again on each turn of a loop.
 - `rpic_core::ast::Macros` is a shared (`Arc`) table and
@@ -68,6 +71,8 @@ resolves to the latest version.
 - A comment after the string of `command "…"` or `sh "…"` no longer makes
   rpic read raw text to the end of the file, and `\#` at the end of a line
   continues it.
+- `continue to A then to B` adds A once (it was added twice: a corner in
+  a continued spline).
 - With `--raw-output`, raw text that uses `xlink:href` gets the `xlink`
   prefix declared on the root element.
 
