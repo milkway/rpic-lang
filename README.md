@@ -249,6 +249,9 @@ cargo install --git https://github.com/milkway/rpic-lang rpic-cli
 # Homebrew (macOS / Linux)
 brew install milkway/rpic/rpic
 
+# winget (Windows)
+winget install milkway.rpic
+
 # Scoop (Windows)
 scoop install https://raw.githubusercontent.com/milkway/rpic-lang/main/packaging/scoop/rpic.json
 

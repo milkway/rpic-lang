@@ -44,7 +44,7 @@ DIST_DIR=/tmp/rpic-packaging ./packaging/update-hashes.sh --dry-run 9.9.9
 | **Homebrew** | `brew install milkway/rpic/rpic` | ✅ live — tap [milkway/homebrew-rpic](https://github.com/milkway/homebrew-rpic) |
 | **Scoop** | `scoop install https://raw.githubusercontent.com/milkway/rpic-lang/main/packaging/scoop/rpic.json` | ✅ manifest filled (`scoop/rpic.json`) |
 | **Debian** | download `.deb` from Releases, `sudo dpkg -i` | ✅ built per release |
-| **winget** | `winget install milkway.rpic` | ⏳ manifests ready (`winget/`); needs a PR to `microsoft/winget-pkgs` |
+| **winget** | `winget install milkway.rpic` | ✅ published since 0.22.0 — [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs/tree/master/manifests/m/milkway/rpic) |
 | GitHub Releases | tarballs/zip/.deb | ✅ per tag |
 
 Homebrew needs nothing by hand either, once the repository has the secret
@@ -60,31 +60,29 @@ to `main` with the new version and the hash of the Windows zip (a pre-release
 tag leaves it alone). The install line reads the manifest from `main`; the
 `checkver`/`autoupdate` block is there for a bucket that runs Scoop's updater.
 
-### winget (no Windows required)
+### winget
 
-The winget PR is just YAML added to
-[microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs); validation and
-the sandbox install test run on Microsoft's CI, not your machine. Two ways, both
-cross-platform:
+`milkway.rpic` is in
+[microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs/tree/master/manifests/m/milkway/rpic)
+since version 0.22.0 (the first submission, PR #473298, was made by hand with
+[Komac](https://github.com/russellbanks/Komac), which runs on macOS and Linux
+too). The package is the release zip, installed as a portable `rpic.exe`.
 
-1. **Automated** — `.github/workflows/winget.yml` runs the
-   [WinGet Releaser](https://github.com/marketplace/actions/winget-releaser)
-   action (Komac, on a GitHub-hosted Windows runner) on each published release.
-   One-time setup: create a GitHub **PAT** (classic `public_repo`, or
-   fine-grained with fork + PR) and add it as the repo secret **`WINGET_TOKEN`**.
-   Then it auto-opens the PR; trigger it for v0.0.2 via *Actions → winget → Run
-   workflow* (tag `v0.0.2`).
-2. **From your Mac/Linux** — [Komac](https://github.com/russellbanks/Komac) is
-   cross-platform:
-   ```sh
-   brew install komac
-   komac update milkway.rpic --version 0.0.2 \
-     --urls https://github.com/milkway/rpic-lang/releases/download/v0.0.2/rpic-x86_64-pc-windows-msvc.zip \
-     --submit --token <YOUR_GITHUB_PAT>
-   ```
-   (Use `komac new milkway.rpic ...` for the very first submission.)
+A new version is submitted by `.github/workflows/winget.yml`: it starts when
+the Release workflow of a tag ends and runs the
+[WinGet Releaser](https://github.com/marketplace/actions/winget-releaser)
+action, which opens a pull request in `microsoft/winget-pkgs` from the fork
+`milkway/winget-pkgs` with the repository secret `WINGET_TOKEN`. Microsoft's
+validation and a moderator's approval come after that, so winget follows a
+release by some days. To submit a tag again: *Actions → winget → Run workflow*
+with the tag, or `gh workflow run winget.yml -f tag=vX.Y.Z`.
 
-The `winget/` manifests here are a hand-written reference/fallback.
+Never submit a version older than 0.21.1: up to 0.21.0 `rpic.exe` needs the
+Visual C++ Redistributable, which the manifest does not declare; since 0.21.1
+the C runtime is linked statically.
+
+The manifests in `winget/` are an old hand-written reference (0.0.2) and are
+not used by this flow.
 
 ## Manual checks
 
